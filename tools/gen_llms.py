@@ -23,6 +23,7 @@ PROSE = [
     ("README.md", "README"),
     ("DESIGN.md", "DESIGN"),
     ("docs/CHEATSHEET.md", "Cheat sheet (nom name -> nanom name)"),
+    ("docs/EXTENSIONS.md", "Extension headers & protocol toolkit (arrow, record, wire_codec, testing, framing, debug)"),
     ("docs/WRITERS.md", "Writing & crafting with nanom"),
     ("docs/PERF_NETWORK.md", "Network decode & crafting performance"),
     ("docs/BENCH_RUST_NOM.md", "Benchmark: nanom vs stable Rust nom (streaming pcapng)"),

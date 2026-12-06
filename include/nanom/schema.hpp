@@ -56,6 +56,32 @@ constexpr dkind scalar_kind() {
   }
 }
 
+template <class F>
+  requires CustomWireCodec<F>
+constexpr auto custom_column_value(const F& v) {
+  using C = wire_codec<std::remove_cvref_t<F>>;
+  if constexpr (requires { C::to_arrow(v); }) {
+    return C::to_arrow(v);
+  } else if constexpr (std::is_enum_v<std::remove_cvref_t<F>>) {
+    return static_cast<std::underlying_type_t<std::remove_cvref_t<F>>>(v);
+  } else if constexpr (requires { C::encode(v); }) {
+    using R = std::remove_cvref_t<decltype(C::encode(v))>;
+    if constexpr (requires(const R& r) { r.has_value(); *r; }) {
+      using V = std::remove_cvref_t<decltype(*C::encode(v))>;
+      auto r = C::encode(v);
+      return r ? *r : V{};
+    } else {
+      return C::encode(v);
+    }
+  } else {
+    return std::bit_cast<std::array<std::byte, sizeof(F)>>(v);
+  }
+}
+
+template <class F>
+  requires CustomWireCodec<F>
+using custom_column_t = std::remove_cvref_t<decltype(custom_column_value(std::declval<const F&>()))>;
+
 template <Described T> struct schema_holder;
 
 template <class F>
@@ -63,7 +89,12 @@ constexpr schema_field field_schema(std::string_view name) {
   schema_field s{};
   s.name = name;
   s.bits = std::uint32_t(wire<F>::bits);
-  if constexpr (Described<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    using ColT = custom_column_t<F>;
+    auto sub = field_schema<ColT>(name);
+    sub.bits = std::uint32_t(wire<F>::bits);
+    return sub;
+  } else if constexpr (Described<F>) {
     s.kind = dkind::record;
     s.nested = &schema_holder<F>::node;
   } else if constexpr (is_std_array_v<F>) {
@@ -192,7 +223,9 @@ namespace detail {
 
 template <class F>
 void json_value(const F& v, std::string& out) {
-  if constexpr (Described<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    json_value(custom_column_value(v), out);
+  } else if constexpr (Described<F>) {
     out += '{';
     bool first = true;
     for_each_field<F>([&](auto f) {
@@ -247,7 +280,7 @@ void json_value(const F& v, std::string& out) {
 
 template <class F>
 void csv_names(std::string prefix, std::string_view name, std::string& out, bool& first) {
-  if constexpr (Described<F>) {
+  if constexpr (Described<F> && !CustomWireCodec<F>) {
     std::string p2 = prefix + std::string(name) + ".";
     for_each_field<F>([&](auto f) {
       csv_names<member_t<decltype(f)::mem_ptr>>(p2, decltype(f)::name.sv(), out, first);
@@ -262,7 +295,7 @@ void csv_names(std::string prefix, std::string_view name, std::string& out, bool
 
 template <class F>
 void csv_value(const F& v, std::string& out, bool& first) {
-  if constexpr (Described<F>) {
+  if constexpr (Described<F> && !CustomWireCodec<F>) {
     for_each_field<F>([&](auto f) { csv_value(v.*(decltype(f)::mem_ptr), out, first); });
   } else {
     if (!first) out += ',';

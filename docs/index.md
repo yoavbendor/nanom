@@ -84,8 +84,13 @@ profile stays within best-of-5 noise on this workload. Reproduce with
 - **Runtime JSONL layouts & AUTOSAR I-PDU / E2E.** `layout.hpp` compiles JSON Lines signal maps
   (Intel + Motorola sawtooth bits, scaling, mux, update bits) into encode/decode plans + AUTOSAR
   E2E protection (P01–P22) and nullable Arrow tables ([guide](LAYOUT_GUIDE.md), [reference](LAYOUT.md)).
-- **Schemas for free.** `schema_of<T>()`, Arrow C-data format strings, `avro_schema<T>()`,
-  `to_json`/`csv_row`, and `soa<T>` — column-wise chunked accumulation ready for Arrow/Lance buffers.
+- **Schemas & zero-copy Arrow for free.** `schema_of<T>()`, Arrow C-data format strings, `avro_schema<T>()`,
+  `to_json`/`csv_row`, `soa<T>` (`push_wire` / `push_wire_batch`), and `nanom/arrow.hpp` (`ArrowArrayStream`
+  export directly into nanoarrow / Polars / Lance).
+- **Extensible, self-testing & debuggable.** `wire_codec<T>` for custom sensor types (fixed-point,
+  `float16`, enums), `record.hpp` for declarative variable-length/conditional structs, `framing.hpp`
+  (COBS/SLIP/HDLC) + `crc_custom`, `testing.hpp` (`check_roundtrip<T>`), and `debug.hpp` (`explain<T>`,
+  `trace`) ([details](EXTENSIONS.md)).
 - **Segmented input, still zero-copy.** `segmented.hpp` parses a logical buffer split across
   *disjoint* spans (reassembled IP fragments, scatter-gather I/O) with `strct_seg<T>()` — pointer
   reads inside a span, a bounded stack gather only when a struct straddles a seam, never a whole-

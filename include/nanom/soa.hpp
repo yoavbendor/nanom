@@ -48,7 +48,9 @@ struct soa_build_one {
   }
 
   static consteval auto make() {
-    if constexpr (Described<M>) {
+    if constexpr (CustomWireCodec<M>) {
+      return std::tuple<soa_leaf_col<full_name(), custom_column_t<M>>>{};
+    } else if constexpr (Described<M>) {
       return soa_flatten<M, full_name(), true>::make();
     } else {
       return std::tuple<soa_leaf_col<full_name(), typename wire<M>::decoded>>{};
@@ -96,10 +98,12 @@ consteval void diagnose_unknown_soa_column(std::tuple<Cols...>) {
 
 
 /// Number of leaf columns soa<T> flattens F into (a nested described struct recurses, everything
-/// else -- scalars, be/le, bit fields, fixed arrays -- is one column).
+/// else -- scalars, be/le, bit fields, fixed arrays, CustomWireCodec -- is one column).
 template <class F>
 consteval std::size_t soa_leaf_count() {
-  if constexpr (Described<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    return 1;
+  } else if constexpr (Described<F>) {
     std::size_t n = 0;
     for_each_field<F>([&](auto f) { n += soa_leaf_count<member_t<decltype(f)::mem_ptr>>(); });
     return n;
@@ -117,7 +121,9 @@ consteval std::size_t soa_leaf_offset() {
 /// Bytes per row of one leaf column of type F.
 template <class F>
 consteval std::size_t soa_elem_bytes() {
-  if constexpr (is_std_array_v<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    return sizeof(custom_column_t<F>);
+  } else if constexpr (is_std_array_v<F>) {
     static_assert(!Described<typename F::value_type>,
                   "nanom::soa: arrays of Described structs are not supported as a single leaf column");
     return std::tuple_size_v<F> * sizeof(typename wire<typename F::value_type>::decoded);
@@ -350,6 +356,44 @@ class soa {
     if (++open_.rows == chunk_rows_) [[unlikely]] seal();
   }
 
+  /// Parse one T directly from wire `in` into columns without materializing an intermediate T.
+  /// Returns done{unit, rest} on success or an error / streaming incomplete on short input.
+  result<unit> push_wire(input in, std::endian dflt = std::endian::native) {
+    static_assert(detail::layout_ok<T>(),
+                  "struct layout invalid: non-bit fields must be byte-aligned, total whole bytes");
+    constexpr std::size_t n = wire_size_v<T>;
+    if (in.size() < n) return make_incomplete(in, n - in.size());
+#if NANOM_GENERATION
+    detail::check_wire_access(in.arena, in.gen, in.first, n, "soa::push_wire");
+#endif
+    if (open_.rows == open_.cap_) [[unlikely]] grow_();
+    put_view_<0, T, 0>(in.first, dflt, open_.rows);
+    if (++open_.rows == chunk_rows_) [[unlikely]] seal();
+    return done{unit{}, in.advance(n)};
+  }
+
+  /// Batch-decode every complete packed T record in `in` directly into columns with pre-reservation,
+  /// returning the remaining unconsumed trailing bytes (< wire_size_v<T>).
+  input push_wire_batch(input in, std::endian dflt = std::endian::native) {
+    static_assert(detail::layout_ok<T>(),
+                  "struct layout invalid: non-bit fields must be byte-aligned, total whole bytes");
+    constexpr std::size_t n = wire_size_v<T>;
+    if constexpr (n == 0) return in;
+    const std::size_t count = in.size() / n;
+    if (count == 0) return in;
+#if NANOM_GENERATION
+    detail::check_wire_access(in.arena, in.gen, in.first, count * n, "soa::push_wire_batch");
+#endif
+    reserve(count);
+    const std::byte* p = in.first;
+    for (std::size_t i = 0; i < count; ++i, p += n) {
+      if (open_.rows == open_.cap_) [[unlikely]] grow_();
+      put_view_<0, T, 0>(p, dflt, open_.rows);
+      if (++open_.rows == chunk_rows_) [[unlikely]] seal();
+    }
+    return in.advance(count * n);
+  }
+
   /// Make room for `n` more rows in the open chunk now (capped at chunk_rows), so the next pushes
   /// do not grow it. Purely an optimization; pushes work without it.
   void reserve(std::size_t n) {
@@ -452,7 +496,10 @@ class soa {
   // ---- the append path: one fixed-size store per leaf column, unrolled at compile time ----
   template <std::size_t C, class F>
   void put_(const F& v, std::size_t r) noexcept {
-    if constexpr (Described<F>) {
+    if constexpr (CustomWireCodec<F>) {
+      const auto col_v = detail::custom_column_value(v);
+      std::memcpy(base_[C] + r * sizeof(col_v), &col_v, sizeof(col_v));
+    } else if constexpr (Described<F>) {
       put_fields_<C>(v, r, std::make_index_sequence<detail::field_count_v<F>>{});
     } else if constexpr (detail::is_std_array_v<F>) {
       if constexpr (std::tuple_size_v<F> > 0) {
@@ -478,7 +525,11 @@ class soa {
   // the same stores, decoding each leaf straight from the wire bytes at its compile-time offset
   template <std::size_t C, class F, std::size_t BitOff>
   void put_view_(const std::byte* p, std::endian dflt, std::size_t r) noexcept {
-    if constexpr (Described<F>) {
+    if constexpr (CustomWireCodec<F>) {
+      const F decoded_v = detail::decode_field_at<F, BitOff>(p, dflt);
+      const auto col_v = detail::custom_column_value(decoded_v);
+      std::memcpy(base_[C] + r * sizeof(col_v), &col_v, sizeof(col_v));
+    } else if constexpr (Described<F>) {
       put_view_fields_<C, F, BitOff>(p, dflt, r, std::make_index_sequence<detail::field_count_v<F>>{});
     } else if constexpr (detail::is_byte_array_v<F>) {
       if constexpr (std::tuple_size_v<F> > 0) {
@@ -510,7 +561,7 @@ class soa {
   // ---- column metadata (runtime names/Arrow formats, built once) ----
   template <class F>
   void build_columns(std::string prefix, std::string_view name = "") {
-    if constexpr (Described<F>) {
+    if constexpr (Described<F> && !CustomWireCodec<F>) {
       build_nested<F>(name.empty() ? prefix : prefix + std::string(name) + ".");
     } else {
       schema_field s = detail::field_schema<F>(name);
@@ -526,7 +577,7 @@ class soa {
         ci.arrow = arrow_format(bin);
       } else {
         ci.kind = s.kind;
-        ci.elem_bytes = sizeof(typename detail::wire<F>::decoded);
+        ci.elem_bytes = detail::soa_elem_bytes<F>();
         ci.arrow = arrow_format(s);
       }
       columns_.push_back(std::move(ci));

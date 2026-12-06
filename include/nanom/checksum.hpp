@@ -280,14 +280,14 @@ constexpr std::uint16_t update32(std::uint16_t csum, std::uint32_t old_value, st
 
 /// A CRC in the Rocksoft parameter model. `T` is the register (uint8/16/32/64_t, W = its width),
 /// `Poly` the normal (MSB-first) polynomial, `Reflected` = refin = refout.
-template <class T, T Poly, T Init, bool Reflected, T XorOut, T Check>
+template <class T, T Poly, T Init, bool Reflected, T XorOut, T Check = T{0}>
   requires(std::unsigned_integral<T> && sizeof(T) <= 8)
 struct crc_params {
   using type = T;
   static constexpr unsigned width = 8 * sizeof(T);
   static constexpr T poly = Poly, init = Init, xorout = XorOut;
   static constexpr bool reflected = Reflected;
-  static constexpr T check = Check;  ///< the CRC of the ASCII string "123456789"
+  static constexpr T check = Check;  ///< the CRC of the ASCII string "123456789" (0 if unspecified)
 };
 
 namespace detail {
@@ -438,6 +438,20 @@ using crc32_p4 = crc<crc_params<std::uint32_t, 0xF4ACFB13, 0xFFFFFFFF, true, 0xF
 /// AUTOSAR CRC64 = CRC-64/XZ: the ECMA-182 polynomial 0x42F0E1EBA9EA3693, init/xorout all ones,
 /// reflected. Check 0x995DC9BBDF1939FA.
 using crc64 = crc<crc_params<std::uint64_t, 0x42F0E1EBA9EA3693ull, ~0ull, true, ~0ull, 0x995DC9BBDF1939FAull>>;
+
+/// Define any custom Rocksoft-model CRC (width 8/16/32/64, slicing-by-8 constexpr table) in one line.
+template <class T, T Poly, T Init, bool Reflected, T XorOut>
+using crc_custom = crc<crc_params<T, Poly, Init, Reflected, XorOut>>;
+
+// Common non-AUTOSAR sensor, serial (UART/RS-485/1-Wire), and storage/network CRCs:
+/// CRC-8/MAXIM (1-Wire / Dallas sensors): poly 0x31, init 0x00, reflected, xorout 0x00. Check 0xA1.
+using crc8_maxim = crc<crc_params<std::uint8_t, 0x31, 0x00, true, 0x00, 0xA1>>;
+/// CRC-16/MODBUS (RS-485 / industrial UART): poly 0x8005, init 0xFFFF, reflected, xorout 0x0000. Check 0x4B37.
+using crc16_modbus = crc<crc_params<std::uint16_t, 0x8005, 0xFFFF, true, 0x0000, 0x4B37>>;
+/// CRC-16/XMODEM (UART / telemetry): poly 0x1021, init 0x0000, not reflected, xorout 0x0000. Check 0x31C3.
+using crc16_xmodem = crc<crc_params<std::uint16_t, 0x1021, 0x0000, false, 0x0000, 0x31C3>>;
+/// CRC-32C (Castagnoli — iSCSI / NVMe / Ethernet sensors): poly 0x1EDC6F41, init/xorout ~0, reflected. Check 0xE3069283.
+using crc32c = crc<crc_params<std::uint32_t, 0x1EDC6F41u, 0xFFFFFFFFu, true, 0xFFFFFFFFu, 0xE3069283u>>;
 
 }  // namespace nanom
 

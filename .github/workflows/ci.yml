@@ -262,6 +262,11 @@ jobs:
           /tmp/tour
       - name: generate llms-full.txt (fetch-once LLM context)
         run: python3 tools/gen_llms.py --out llms-full.txt --single nanom-single.hpp
+      - name: verify offline pitch deck script (zero external URLs)
+        run: |
+          ./tools/build_pitch_deck.sh /tmp/nanom_pitch_deck_ci.html
+          test -s /tmp/nanom_pitch_deck_ci.html
+          ! grep -Eq 'https?://' /tmp/nanom_pitch_deck_ci.html
 
   # ---- python bindings: soa<T> -> zero-copy Arrow (nanobind) example -------
   #      advisory (pip deps + a compiled extension). First the pure-C++ ASan/UBSan
