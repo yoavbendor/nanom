@@ -260,9 +260,20 @@ static void test_lsb0_and_soa_wire_batch() {
   CHECK(tbl.chunk_count() == 3);
   CHECK(tbl.chunk_at(0).span<"ts">()[0] == 1000);
   CHECK(tbl.chunk_at(2).span<"l4.port">()[1] == 5009);
+
+  // push_wire on short streaming input -> incomplete with exact needed bytes
+  auto short_r = tbl.push_wire(nm::streaming(nm::from(std::span<const std::byte>(stream).first(3))));
+  CHECK(!short_r && short_r.error().kind == nm::errk::incomplete &&
+        short_r.error().needed == nm::wire_size_v<arrow_pkt> - 3);
 }
 
 static void test_arrow_export() {
+  // 0. Schema-only export (zero rows required)
+  ArrowSchema empty_schema{};
+  nm::arrow::export_schema<arrow_pkt>(&empty_schema, {.name_separator = "/"});
+  CHECK(empty_schema.n_children == 4 && std::string_view(empty_schema.children[1]->name) == "l4/port");
+  empty_schema.release(&empty_schema);
+
   auto tbl = std::make_shared<nm::soa<arrow_pkt>>(3);
   for (u32 i = 0; i < 7; ++i) {
     tbl->push(arrow_pkt{100 + i, {u16(8000 + i), u8(6)}, {192, 168, 1, u8(i)}});
@@ -277,6 +288,7 @@ static void test_arrow_export() {
   CHECK(std::string_view(schema.children[1]->name) == "l4/port");
   CHECK(std::string_view(schema.children[1]->format) == "S");
   CHECK(std::string_view(schema.children[3]->format) == "w:4");
+  CHECK(stream.get_last_error(&stream) == nullptr);
 
   std::size_t total_rows = 0;
   std::size_t batches = 0;
@@ -294,7 +306,22 @@ static void test_arrow_export() {
   schema.release(&schema);
   stream.release(&stream);
 
-  // 2. Child-outlives-parent safety: move child out, release parent + drop local shared_ptr
+  // 1b. Rvalue ownership transfer overload export_stream(soa<T>&&, ...)
+  nm::soa<arrow_pkt> owned_tbl(2);
+  owned_tbl.push(arrow_pkt{777, {u16(443), u8(6)}, {1, 2, 3, 4}});
+  ArrowArrayStream moved_stream{};
+  nm::arrow::export_stream(std::move(owned_tbl), &moved_stream);
+  ArrowArray mb{};
+  CHECK(moved_stream.get_next(&moved_stream, &mb) == 0 && mb.release && mb.length == 1);
+  CHECK(static_cast<const u32*>(mb.children[0]->buffers[1])[0] == 777);
+  mb.release(&mb);
+  moved_stream.release(&moved_stream);
+
+  // 2. Out-of-bounds chunk index refused cleanly
+  ArrowArray oob_arr{};
+  CHECK(!nm::arrow::export_chunk(tbl, 99, nullptr, &oob_arr));
+
+  // 3. Child-outlives-parent safety: move child out, release parent + drop local shared_ptr
   ArrowArray chunk_arr{};
   CHECK(nm::arrow::export_chunk(tbl, 0, nullptr, &chunk_arr));
   ArrowArray moved_child = *chunk_arr.children[0];
@@ -338,14 +365,27 @@ static void test_declarative_record() {
   auto pr2 = nm::parse_record<var_sensor_pkt>()(nm::from(buf2));
   CHECK(pr2 && !pr2->value.ext.has_value() && pr2->value.payload.size() == 1 && pr2->value.items.empty());
 
-  // Error cases: bad magic, inconsistent present_if, hostile count on streaming
-  buf[0] = std::byte{0x00};
-  CHECK(!nm::parse_record<var_sensor_pkt>()(nm::from(buf)));
+  // Error cases: bad magic, inconsistent present_if, hostile count on streaming, count overflow on emit
+  std::vector<std::byte> bad_magic = buf;
+  bad_magic[0] = std::byte{0x00};
+  CHECK(!nm::parse_record<var_sensor_pkt>()(nm::from(bad_magic)));
+
+  // Hostile count (item_count = 250 with 0 item bytes left) -> incomplete, no OOM
+  std::vector<std::byte> hostile = buf2;
+  hostile[5] = std::byte{250};
+  auto hr = nm::parse_record<var_sensor_pkt>()(nm::streaming(nm::from(hostile)));
+  CHECK(!hr && hr.error().kind == nm::errk::incomplete);
 
   pkt2.ext = ext_block{1, 2};  // flags=0 but ext set -> emit must refuse
   std::vector<std::byte> bad_buf;
   nm::vector_sink bvs{&bad_buf};
   CHECK(!nm::emit_record(pkt2, bvs));
+
+  // Count overflow (300 items into u8 item_count) -> emit_record refuses naming item_count
+  var_sensor_pkt overflow_pkt{};
+  overflow_pkt.items.resize(300);
+  auto ov_err = nm::emit_record(overflow_pkt, bvs);
+  CHECK(!ov_err && ov_err.error().field == "item_count");
 
   // Streaming truncation -> incomplete
   auto trunc = nm::parse_record<var_sensor_pkt>()(
@@ -397,6 +437,9 @@ static void test_framing() {
     if (!payload.empty()) {
       auto sf = nm::slip_frame()(nm::from(slip_wire));
       CHECK(sf && sf->rest.empty() && std::ranges::equal(sf->value, payload));
+      auto spart = nm::slip_frame()(
+          nm::streaming(nm::from(std::span<const std::byte>(slip_wire).first(slip_wire.size() - 1))));
+      CHECK(!spart && spart.error().kind == nm::errk::incomplete);
     }
 
     // HDLC
@@ -406,6 +449,9 @@ static void test_framing() {
     if (!payload.empty()) {
       auto hf = nm::hdlc_frame()(nm::from(hdlc_wire));
       CHECK(hf && hf->rest.empty() && std::ranges::equal(hf->value, payload));
+      auto hpart = nm::hdlc_frame()(
+          nm::streaming(nm::from(std::span<const std::byte>(hdlc_wire).first(hdlc_wire.size() - 1))));
+      CHECK(!hpart && hpart.error().kind == nm::errk::incomplete);
     }
   };
 
@@ -421,13 +467,26 @@ static void test_framing() {
   long_nz[254] = std::byte{0x00};
   roundtrip_all(long_nz);
 
+  // Sink overflow refusals (1-byte fixed span_sink cannot hold 6-byte encoded payload)
+  std::array<std::byte, 1> tiny{};
+  nm::span_sink ts1{tiny};
+  CHECK(!nm::cobs_encode(specials, ts1));
+  nm::span_sink ts2{tiny};
+  CHECK(!nm::slip_encode(specials, ts2));
+  nm::span_sink ts3{tiny};
+  CHECK(!nm::hdlc_encode(specials, ts3));
+
   // Corrupt framing rejections
   const std::array<std::byte, 2> bad_cobs{std::byte{0x05}, std::byte{0x01}};
   CHECK(!nm::cobs_decode(bad_cobs));
+  const std::array<std::byte, 2> bad_cobs_zero{std::byte{0x02}, std::byte{0x00}};
+  CHECK(!nm::cobs_decode(bad_cobs_zero));
   const std::array<std::byte, 2> bad_slip{std::byte{0xDB}, std::byte{0x99}};
   CHECK(!nm::slip_decode(bad_slip));
   const std::array<std::byte, 1> bad_hdlc{std::byte{0x7D}};
   CHECK(!nm::hdlc_decode(bad_hdlc));
+  const std::array<std::byte, 2> no_flag{std::byte{0x01}, std::byte{0x7E}};
+  CHECK(!nm::hdlc_frame()(nm::from(no_flag)));
 }
 
 static void test_debug_tools() {
@@ -439,6 +498,19 @@ static void test_debug_tools() {
   CHECK(exp.find("checked_hdr") != std::string::npos);
   CHECK(exp.find("vid = 100") != std::string::npos);
   CHECK(exp.find("0xbeef") != std::string::npos);
+
+  // Truncated explain() reports truncated cleanly
+  const std::string trunc_exp = nm::explain<checked_hdr>(std::span<const std::byte>(wire).first(2));
+  CHECK(trunc_exp.find("<truncated:") != std::string::npos);
+
+  // Nested struct + byte array explain()
+  arrow_pkt ap{42, {u16(8080), u8(17)}, {10, 0, 0, 1}};
+  std::array<std::byte, nm::wire_size_v<arrow_pkt>> awire{};
+  CHECK(nm::emit(ap, awire).has_value());
+  const std::string aexp = nm::explain<arrow_pkt>(awire);
+  CHECK(aexp.find("l4 (nested_inner)") != std::string::npos);
+  CHECK(aexp.find("port = 8080") != std::string::npos);
+  CHECK(aexp.find("0a 00 00 01") != std::string::npos);
 
   // Dynamic tracer
   std::string log;

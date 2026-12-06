@@ -80,6 +80,7 @@ nav:
   - Raw records from a JSON layout: LAYOUT.md
   - 'Guide: JSON layouts to Arrow': LAYOUT_GUIDE.md
   - "Plan: writing (Parquet, then Lance)": WRITERS.md
+  - Extensions & protocol toolkit: EXTENSIONS.md
   - Benchmarks:
       - vs Rust nom (streaming pcapng): BENCH_RUST_NOM.md
       - Hot-path layout (input / error / result): HOT_PATH_LAYOUT.md
