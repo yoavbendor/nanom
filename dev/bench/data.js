@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796561878860,
+  "lastUpdate": 1796564533002,
   "repoUrl": "https://github.com/yoavbendor/nanom",
   "entries": {
     "nanom decode benchmarks": [
@@ -1407,6 +1407,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "bulk bulk-parallel",
             "value": 16.1,
+            "unit": "ns/pkt"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "119924118+yoavbendor@users.noreply.github.com",
+            "name": "yoavbendor",
+            "username": "yoavbendor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "181cfad75bccffbc9d10a84c6cb33649e809d55b",
+          "message": "Merge pull request #40 from yoavbendor/feat/wow-improvements\n\nfeat: arrow.hpp, record.hpp, wire_codec<T>, testing.hpp, framing.hpp, debug.hpp, crc_custom & push_wire_batch",
+          "timestamp": "2026-12-06T15:35:40+02:00",
+          "tree_id": "7b8150f76e9514f7eede158c97cfb3eeb6b8aca9",
+          "url": "https://github.com/yoavbendor/nanom/commit/181cfad75bccffbc9d10a84c6cb33649e809d55b"
+        },
+        "date": 1796564531434,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "decode nanom-overlay",
+            "value": 28.5,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "decode nanom-strct",
+            "value": 64.2,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-serial",
+            "value": 37.6,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-parallel",
+            "value": 20,
             "unit": "ns/pkt"
           }
         ]
