@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795706896989,
+  "lastUpdate": 1796561878860,
   "repoUrl": "https://github.com/yoavbendor/nanom",
   "entries": {
     "nanom decode benchmarks": [
@@ -1363,6 +1363,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "bulk bulk-parallel",
             "value": 15.1,
+            "unit": "ns/pkt"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "119924118+yoavbendor@users.noreply.github.com",
+            "name": "yoavbendor",
+            "username": "yoavbendor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3197c1603f2d6667eaf4c9d5ad2baa9d5663e7b0",
+          "message": "Merge pull request #39 from yoavbendor/docs/llms-and-offline-pitch-deck\n\ndocs: index craft/layout/e2e in llms.txt & README, add offline pitch deck builder",
+          "timestamp": "2026-12-06T14:52:31+02:00",
+          "tree_id": "9594fbdcd1453096d44d3f4f1ecc1d8557a3a36e",
+          "url": "https://github.com/yoavbendor/nanom/commit/3197c1603f2d6667eaf4c9d5ad2baa9d5663e7b0"
+        },
+        "date": 1796561877807,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "decode nanom-overlay",
+            "value": 25.2,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "decode nanom-strct",
+            "value": 55.2,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-serial",
+            "value": 31.3,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-parallel",
+            "value": 16.1,
             "unit": "ns/pkt"
           }
         ]
