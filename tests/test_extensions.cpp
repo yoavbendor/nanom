@@ -468,12 +468,12 @@ static void test_framing() {
   roundtrip_all(long_nz);
 
   // Sink overflow refusals (1-byte fixed span_sink cannot hold 6-byte encoded payload)
-  std::array<std::byte, 1> tiny{};
-  nm::span_sink ts1{tiny};
+  std::array<std::byte, 16> backing{};
+  nm::span_sink ts1{std::span<std::byte>(backing).first(1)};
   CHECK(!nm::cobs_encode(specials, ts1));
-  nm::span_sink ts2{tiny};
+  nm::span_sink ts2{std::span<std::byte>(backing).first(1)};
   CHECK(!nm::slip_encode(specials, ts2));
-  nm::span_sink ts3{tiny};
+  nm::span_sink ts3{std::span<std::byte>(backing).first(1)};
   CHECK(!nm::hdlc_encode(specials, ts3));
 
   // Corrupt framing rejections

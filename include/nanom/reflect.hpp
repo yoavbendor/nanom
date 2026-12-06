@@ -900,7 +900,7 @@ struct view {
     } else {
       using F = detail::field_type_at<T, I>;
       constexpr std::size_t off = detail::field_bit_offsets<T>()[I];
-      if constexpr (Described<F>) {
+      if constexpr (Described<F> && !CustomWireCodec<F>) {
 #if NANOM_GENERATION
         return view<F>{p + off / 8, dflt, arena, gen};
 #else

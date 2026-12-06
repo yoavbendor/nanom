@@ -723,7 +723,7 @@ struct mut_view {
     } else {
       using F = detail::field_type_at<T, I>;
       constexpr std::size_t off = detail::field_bit_offsets<T>()[I];
-      if constexpr (Described<F>) {
+      if constexpr (Described<F> && !CustomWireCodec<F>) {
         return mut_view<F>{p + off / 8, dflt};
       } else if constexpr (detail::is_byte_array_v<F>) {
         return std::span<typename F::value_type, std::tuple_size_v<F>>(
