@@ -46,7 +46,7 @@ and [threat model + checklist](THREAT_MODEL.md).
 (`-DNANOM_STRICT=1`) narrows the API at compile time — no raw `from(ptr, len)`, no
 owning-temporary parses, no GPU/bulk raw-pointer scatter, `[[clang::lifetimebound]]`
 diagnostics — so the runtime can drop generation tracking and view guards for a leaner data
-model (`input` 48→32 B, `bytes` 32→16 B). Benchmarks at parity with the unchecked build:
+model (`input` 40→24 B, `bytes` 32→16 B). Benchmarks at parity with the unchecked build:
 **compile-time-enforced memory safety at zero runtime cost**, proven by `WILL_FAIL` negative
 compile tests.
 
@@ -74,11 +74,16 @@ profile stays within best-of-5 noise on this workload. Reproduce with
 
 - **Zero-copy, always.** Parsers return spans/views into your buffer.
 - **nom names.** If you know nom, you know nanom ([cheat sheet](CHEATSHEET.md)).
-- **Structs are parsers.** Under **C++26 P2996 reflection, any eligible struct just works — zero
+- **Structs are parsers — and writers.** Under **C++26 P2996 reflection, any eligible struct just works — zero
   registration, zero macros** ([details](P2996_COMPAT.md)). Under C++23, one `NANOM_DESCRIBE` line
   registers it. Endianness (`be<>`/`le<>`) and bit fields (`ubits<>`, msb0 *and* lsb0) live in the
   field types. `strct<T>()` parses by value; `overlay<T>()` gives a zero-copy `view<T>` with
-  `v.get<"field">()`.
+  `v.get<"field">()`. Opt-in write headers (`emit.hpp`, `craft.hpp`, `checksum.hpp`) craft frames
+  from the same structs with computed lengths/checksums, in-place `overlay_mut<T>` patching, and
+  `verify_computed<T>()` ([perf](PERF_NETWORK.md)).
+- **Runtime JSONL layouts & AUTOSAR I-PDU / E2E.** `layout.hpp` compiles JSON Lines signal maps
+  (Intel + Motorola sawtooth bits, scaling, mux, update bits) into encode/decode plans + AUTOSAR
+  E2E protection (P01–P22) and nullable Arrow tables ([guide](LAYOUT_GUIDE.md), [reference](LAYOUT.md)).
 - **Schemas for free.** `schema_of<T>()`, Arrow C-data format strings, `avro_schema<T>()`,
   `to_json`/`csv_row`, and `soa<T>` — column-wise chunked accumulation ready for Arrow/Lance buffers.
 - **Segmented input, still zero-copy.** `segmented.hpp` parses a logical buffer split across
