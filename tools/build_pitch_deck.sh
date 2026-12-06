@@ -558,23 +558,23 @@ cat <<'EOF_HTML' > "${OUT_FILE}"
         <div class="grid grid-4" style="margin-bottom:16px;">
           <div class="subcard">
             <div class="mono" style="font-size:11px; color:var(--primary-text); font-weight:700;">STEP 01 · SPEC → MODEL</div>
-            <div class="stat-label">Tiny Declarative Output</div>
-            <p class="stat-desc">Instead of 500 lines of bit-shift boilerplate, the agent emits a 20-line <code>NANOM_DESCRIBE</code> struct or <code>desc.jsonl</code> from NIP/ARXML/PDF.</p>
+            <div class="stat-label">Fixed, Variable, or Custom</div>
+            <p class="stat-desc">Agent emits a <code>NANOM_DESCRIBE</code> struct, <code>record_rules&lt;T&gt;</code> (magic/sized_by/present_if), <code>wire_codec&lt;T&gt;</code> (fixed-point/f16/enums), or <code>desc.jsonl</code>.</p>
           </div>
           <div class="subcard">
             <div class="mono" style="font-size:11px; color:var(--success-text); font-weight:700;">STEP 02 · COMPILE GUARD</div>
             <div class="stat-label">Instant Compiler Feedback</div>
-            <p class="stat-desc"><code>v.get&lt;"typo"&gt;()</code> &amp; <code>calc&lt;"typo"&gt;</code> fail at compile time listing valid fields. Disjoint <code>Parser</code> vs <code>Crafter</code> concepts block mixups.</p>
+            <p class="stat-desc"><code>v.get&lt;"typo"&gt;()</code>, <code>calc&lt;"typo"&gt;</code>, &amp; <code>record_rules</code> fail at compile time. Disjoint <code>Parser</code> vs <code>Crafter</code> concepts block mixups.</p>
           </div>
           <div class="subcard">
-            <div class="mono" style="font-size:11px; color:var(--warning-text); font-weight:700;">STEP 03 · ROUND-TRIP</div>
-            <div class="stat-label">Self-Testing Codecs</div>
-            <p class="stat-desc">The agent runs <code>strct(emit(x)) == x</code>, <code>verify_computed</code>, and diffs against golden PCAPs/DBC bytes via <code>ctest</code>.</p>
+            <div class="mono" style="font-size:11px; color:var(--warning-text); font-weight:700;">STEP 03 · AUTO-VERIFY</div>
+            <div class="stat-label">1-Line Property Tests</div>
+            <p class="stat-desc"><code>nm::test::check_roundtrip&lt;T&gt;()</code> runs 256 randomized emit/parse/overlay/truncation checks; <code>nm::explain&lt;T&gt;()</code> dumps Wireshark-style diffs.</p>
           </div>
           <div class="subcard">
             <div class="mono" style="font-size:11px; color:var(--accent-text); font-weight:700;">STEP 04 · REV BUMP</div>
             <div class="stat-label">v1 → v2 in Minutes</div>
-            <p class="stat-desc">Vendor adds a 12-bit field or flips endianness? One edit updates parser, simulator crafter, verifier, and Arrow schema in lockstep.</p>
+            <p class="stat-desc">Vendor adds a 12-bit field or flips endianness? One edit updates parser, simulator crafter, verifier, and Arrow stream in lockstep.</p>
           </div>
         </div>
 
@@ -585,11 +585,11 @@ cat <<'EOF_HTML' > "${OUT_FILE}"
           </div>
           <div>
             <strong style="color:var(--fg-strong);">Machine-Readable Docs</strong>
-            <p class="stat-desc">Ships with <code>llms.txt</code>, <code>CHEATSHEET.md</code>, and <code>nanom-single.hpp</code> so agents ingest the API cleanly.</p>
+            <p class="stat-desc">Ships with <code>llms.txt</code>, <code>CHEATSHEET.md</code>, <code>EXTENSIONS.md</code>, and <code>nanom-single.hpp</code> so agents ingest the API cleanly.</p>
           </div>
           <div>
-            <strong style="color:var(--fg-strong);">Direct Arrow / Python Bridge</strong>
-            <p class="stat-desc"><code>soa&lt;T&gt;</code> &amp; <code>export_arrow</code> hand zero-copy buffers straight to nanoarrow / Polars / Lance.</p>
+            <strong style="color:var(--fg-strong);">Direct Arrow C Data / Stream</strong>
+            <p class="stat-desc"><code>soa&lt;T&gt;::push_wire_batch</code> + <code>nanom/arrow.hpp</code> hand zero-copy <code>ArrowArrayStream</code>s straight to nanoarrow / Polars / Lance.</p>
           </div>
         </div>
       </div>
@@ -619,7 +619,7 @@ cat <<'EOF_HTML' > "${OUT_FILE}"
               <li><span style="color:var(--warning-text); font-weight:700;">•</span><span><strong style="color:var(--fg-strong);">No native NIP / ARXML XML parser:</strong> <code>nanom::layout</code> consumes JSON Lines. Pair it with a thin Python/agent extractor (ARXML/NIP → <code>desc.jsonl</code> or C++ structs).</span></li>
               <li><span style="color:var(--warning-text); font-weight:700;">•</span><span><strong style="color:var(--fg-strong);">No timed sending or bus I/O:</strong> No sockets, <code>timerfd</code>/PTP, <code>SocketCAN</code>, <code>termios</code>, or <code>spidev</code>. Your simulator harness owns timing &amp; TX; <code>nanom</code> fills <code>span_sink</code>.</span></li>
               <li><span style="color:var(--warning-text); font-weight:700;">•</span><span><strong style="color:var(--fg-strong);">C++23 toolchain required:</strong> GCC ≥ 13 or Clang ≥ 18. If legacy targets are C++17/20, isolate <code>nanom</code> inside one C++23 TU behind a C/C++20 or Python API (as done in <code>nanolance</code>).</span></li>
-              <li><span style="color:var(--warning-text); font-weight:700;">•</span><span><strong style="color:var(--fg-strong);">Known codec edges:</strong> <code>craft</code> is compile-time (no runtime <code>dyn_craft</code> yet); E2E P22 lacks an external oracle (P01–P11 verified vs <code>autosar-e2e</code>); SOME/IP-TP reassembly &amp; UART COBS/SLIP are small caller helpers.</span></li>
+              <li><span style="color:var(--warning-text); font-weight:700;">•</span><span><strong style="color:var(--fg-strong);">Known codec edges:</strong> <code>craft</code> is compile-time (no runtime <code>dyn_craft</code> yet); E2E P22 lacks an external oracle (P01–P11 verified vs <code>autosar-e2e</code>); SOME/IP-TP segmentation reassembly is caller-side.</span></li>
             </ul>
           </div>
 
@@ -907,25 +907,20 @@ assert(rx.check(pdu) == e2e::status::ok);
 lay::export_arrow(lay::decode(vd, stream, {.physical = true}).value(), &s, &a);`
       },
       {
-        label: 'UART / Serial Streams', fit: 'Strong Fit · Streaming Built-In',
+        label: 'UART / Serial Streams', fit: 'First-Class · Streaming + COBS/SLIP/HDLC',
         highlights: [
           'nm::streaming + errk::incomplete(needed) handles arbitrary chunked serial reads cleanly.',
-          'tag() / take_until() for sync preambles; length_data() for variable payloads; checksum.hpp for CRC8/16/32.',
-          'Note: COBS / SLIP / HDLC byte-stuffing is not pre-packaged (~20 lines to add as a helper).'
+          'nanom/framing.hpp ships COBS, SLIP (RFC 1055), and HDLC encode/decode + streaming *_frame() parsers.',
+          'checksum.hpp includes crc16_modbus, crc16_xmodem, crc8_maxim, and 1-line crc_custom<...>.'
         ],
-        code: `// Incremental UART sensor frame parser (handles partial serial reads)
-struct uart_hdr { std::array<u8, 2> sync; u8 msg_id; nm::le<u16> len; };
-NANOM_DESCRIBE(uart_hdr, sync, msg_id, len);
-
-auto frame_p = nm::flat_map(
-  nm::verify(nm::strct<uart_hdr>(), [](auto& h) { return h.sync == sync_magic; }),
-  [](uart_hdr h) {
-    return nm::seq(nm::value(h), nm::take(h.len), nm::le_u16); // payload + CRC16
-  });
-
-auto r = frame_p(nm::streaming(nm::from(ring_buf, have_bytes)));
+        code: `// Incremental COBS/SLIP/HDLC + Modbus CRC16 UART framing (nanom/framing.hpp)
+auto r = nm::cobs_frame()(nm::streaming(nm::from(ring_buf, have_bytes)));
 if (!r && r.error().kind == nm::errk::incomplete)
-  read_more_from_uart(r.error().needed); // bounded, deterministic`
+  read_more_from_uart(r.error().needed);
+
+// Declarative variable-length packet with magic + length-bound payload (record.hpp):
+auto pkt = nm::parse_record<uart_sensor_pkt>()(nm::from(r->value));
+auto crc = nm::crc16_modbus::compute(r->value);`
       },
       {
         label: 'SPI / Register Frames', fit: 'Strong Fit · Packed Bitfields',

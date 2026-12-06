@@ -139,7 +139,9 @@ inline constexpr bool has_computed_v =
 
 template <class F>
 consteval bool has_bitfields_v() {
-  if constexpr (requires { F::order; F::bits; }) {
+  if constexpr (CustomWireCodec<F>) {
+    return has_bitfields_v<typename wire_codec<std::remove_cvref_t<F>>::wire_type>();
+  } else if constexpr (requires { F::order; F::bits; }) {
     return true;
   } else if constexpr (Described<F>) {
     bool any = false;
@@ -154,9 +156,18 @@ consteval bool has_bitfields_v() {
   }
 }
 
+template <class R>
+struct is_codec_expected : std::false_type {};
+template <class T, class E>
+struct is_codec_expected<expected<T, E>> : std::true_type {};
+
 template <class F>
 consteval bool field_emit_can_fail() {
-  if constexpr (requires { F::order; F::bits; }) {
+  if constexpr (CustomWireCodec<F>) {
+    using C = wire_codec<std::remove_cvref_t<F>>;
+    using R = decltype(C::encode(std::declval<const F&>()));
+    return is_codec_expected<std::remove_cvref_t<R>>::value || field_emit_can_fail<typename C::wire_type>();
+  } else if constexpr (requires { F::order; F::bits; }) {
     return F::bits < 64;
   } else if constexpr (Described<F>) {
     bool any = false;
@@ -179,7 +190,9 @@ NANOM_ALWAYS_INLINE constexpr void zero_struct_bitfields(std::byte* p);
 
 template <class F, std::size_t BitOff>
 NANOM_ALWAYS_INLINE constexpr void zero_field_bitfields(std::byte* p) {
-  if constexpr (requires { F::order; F::bits; }) {
+  if constexpr (CustomWireCodec<F>) {
+    zero_field_bitfields<typename wire_codec<std::remove_cvref_t<F>>::wire_type, BitOff>(p);
+  } else if constexpr (requires { F::order; F::bits; }) {
     constexpr std::size_t first_byte = BitOff / 8;
     constexpr std::size_t last_byte = (BitOff + F::bits - 1) / 8;
     for (std::size_t b = first_byte; b <= last_byte; ++b) p[b] = std::byte{0};
@@ -263,7 +276,19 @@ NANOM_ALWAYS_INLINE constexpr bool emit_fields_at(const T& v, std::byte* p, std:
 template <class F, std::size_t BitOff, bool AssumeZero = false>
 NANOM_ALWAYS_INLINE constexpr const char* emit_field_at(const F& v, std::byte* p, std::endian dflt,
                                                         std::string_view& bad_field) {
-  if constexpr (requires { v.raw; typename F::value_type; F::order; }) {  // be / le: wire bytes
+  if constexpr (CustomWireCodec<F>) {
+    using C = wire_codec<std::remove_cvref_t<F>>;
+    using W = typename C::wire_type;
+    auto enc = C::encode(v);
+    if constexpr (is_codec_expected<std::remove_cvref_t<decltype(enc)>>::value) {
+      if (!enc) [[unlikely]] return enc.error();
+      W w = W(*enc);
+      return emit_field_at<W, BitOff, AssumeZero>(w, p, dflt, bad_field);
+    } else {
+      W w = W(enc);
+      return emit_field_at<W, BitOff, AssumeZero>(w, p, dflt, bad_field);
+    }
+  } else if constexpr (requires { v.raw; typename F::value_type; F::order; }) {  // be / le: wire bytes
     if consteval {
       for (std::size_t i = 0; i < v.raw.size(); ++i) p[BitOff / 8 + i] = v.raw[i];
     } else {
@@ -317,7 +342,19 @@ NANOM_ALWAYS_INLINE constexpr const char* emit_field_at(const F& v, std::byte* p
 /// Write one field value at runtime bitoff (used for non-byte std::array elements).
 template <class F>
 constexpr const char* emit_field(const F& v, std::byte* p, std::size_t bitoff, std::endian dflt) {
-  if constexpr (requires { v.raw; typename F::value_type; F::order; }) {  // be / le: wire bytes
+  if constexpr (CustomWireCodec<F>) {
+    using C = wire_codec<std::remove_cvref_t<F>>;
+    using W = typename C::wire_type;
+    auto enc = C::encode(v);
+    if constexpr (is_codec_expected<std::remove_cvref_t<decltype(enc)>>::value) {
+      if (!enc) [[unlikely]] return enc.error();
+      W w = W(*enc);
+      return emit_field<W>(w, p, bitoff, dflt);
+    } else {
+      W w = W(enc);
+      return emit_field<W>(w, p, bitoff, dflt);
+    }
+  } else if constexpr (requires { v.raw; typename F::value_type; F::order; }) {  // be / le: wire bytes
     if consteval {
       for (std::size_t i = 0; i < v.raw.size(); ++i) p[bitoff / 8 + i] = v.raw[i];
     } else {
