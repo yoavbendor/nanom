@@ -395,30 +395,32 @@ inline std::vector<std::pair<std::string, std::string>> arrow_metadata(const cha
   return out;
 }
 
-/// Move `t` into Arrow C Data structs (out params are overwritten; release them when done).
-inline void export_arrow(table&& t, ArrowSchema* out_schema, ArrowArray* out_array,
-                         const arrow_options& o = {}) {
-  using namespace arrow_detail;
-  auto st = std::make_shared<state>();
-  st->t = std::move(t);
-  const table& tb = st->t;
-  const auto rows = std::int64_t(tb.rows());
-  auto is_dict = [&](std::size_t c) {
+namespace arrow_detail {
+// One export: the lambdas of export_arrow as methods sharing the table, the options and the cursor.
+struct exporter {
+  std::shared_ptr<state> st;
+  const table& tb;
+  const arrow_options& o;
+  std::int64_t rows;
+  std::size_t k = 0;    // next column slot in st->cols
+  std::size_t cur = 0;  // table column being exported (validity)
+
+  bool is_dict(std::size_t c) const {
     const field& f = tb.column_field(c);
     return o.enums != enum_mode::integer && f.fam == family::enumeration && f.enums && f.enums->size();
-  };
+  }
   // signals: 0 = raw only, 1 = physical only, 2 = physical + raw sibling
-  auto sig_mode = [&](std::size_t c) {
+  int sig_mode(std::size_t c) const {
     if (tb.physical(c).empty() || o.signals == signal_mode::raw) return 0;
     return o.signals == signal_mode::physical ? 1 : 2;
-  };
-  std::size_t n = 0;
-  for (std::size_t c = 0; c < tb.columns(); ++c)
-    n += sig_mode(c) ? std::size_t(sig_mode(c) == 2 ? 2 : 1) : 1 + (is_dict(c) && o.enums == enum_mode::both);
-  st->cols.resize(n);
-  std::size_t k = 0;
-  std::size_t cur = 0;  // table column being exported (validity)
-  auto leaf = [&](column& col, const char* format) {
+  }
+  std::size_t arrow_columns(std::size_t c) const {
+    if (const int sm = sig_mode(c)) return std::size_t(sm == 2 ? 2 : 1);
+    return 1 + (is_dict(c) && o.enums == enum_mode::both);
+  }
+  static void set_bits(std::vector<std::uint8_t>& bits, std::size_t r) { bits[r / 8] |= std::uint8_t(1u << (r % 8)); }
+
+  void leaf(column& col, const char* format) {
     const auto v = tb.validity(cur);
     std::int64_t flags = 0;
     if (!v.empty()) {  // multiplexed / update-bit signal: nullable, Arrow validity bitmap
@@ -427,7 +429,7 @@ inline void export_arrow(table&& t, ArrowSchema* out_schema, ArrowArray* out_arr
       if (col.nulls) {
         col.validity.assign((v.size() + 7) / 8, 0);
         for (std::size_t r = 0; r < v.size(); ++r)
-          if (v[r]) col.validity[r / 8] |= std::uint8_t(1u << (r % 8));
+          if (v[r]) set_bits(col.validity, r);
         col.buffers[0] = col.validity.data();
       }
     }
@@ -435,8 +437,9 @@ inline void export_arrow(table&& t, ArrowSchema* out_schema, ArrowArray* out_arr
                              flags, 0, nullptr, nullptr, &release_child_schema, new holder(st)};
     col.array = ArrowArray{rows, col.nulls, 0, 2, 0, col.buffers.data(), nullptr, nullptr, &release_child_array,
                            new holder(st)};
-  };
-  auto physical = [&](std::size_t c, std::string name) {
+  }
+
+  void physical(std::size_t c, std::string name) {
     column& col = st->cols[k++];
     const field& f = tb.column_field(c);
     col.name = std::move(name);
@@ -445,44 +448,51 @@ inline void export_arrow(table&& t, ArrowSchema* out_schema, ArrowArray* out_arr
     col.metadata = encode_metadata(md);
     col.buffers = {nullptr, tb.physical(c).data()};
     leaf(col, "g");
-  };
-  auto plain = [&](std::size_t c, std::string name, bool with_names) {
+  }
+
+  static std::string enum_names_json(const field& f) {
+    std::string j = "{";
+    for (const auto& [v, nm] : f.enums->entries()) {
+      if (j.size() > 1) j += ',';
+      append_json_string(j, std::to_string(v));
+      j += ':';
+      append_json_string(j, nm);
+    }
+    return j + "}";
+  }
+
+  std::string plain_metadata(const field& f, bool with_names) const {
+    if (f.fam == family::enumeration) {
+      auto md = enum_metadata(f);
+      if (with_names && f.enums && f.enums->size()) md.emplace_back("nanom.enum.names", enum_names_json(f));
+      signal_metadata(tb.source(), f, md, "raw");
+      return encode_metadata(md);
+    }
+    if (!f.sig.any) return {};
+    std::vector<std::pair<std::string, std::string>> md{{"nanom.layout.type", f.type},
+                                                        {"nanom.layout.storage", storage_name(f.st)}};
+    signal_metadata(tb.source(), f, md, "raw");
+    return encode_metadata(md);
+  }
+
+  void plain(std::size_t c, std::string name, bool with_names) {
     column& col = st->cols[k++];
     const field& f = tb.column_field(c);
-    const storage s = f.st;
     col.name = std::move(name);
     const void* data = tb.bytes(c).data();
-    if (s == storage::boolean) {
+    if (f.st == storage::boolean) {
       col.bitmap.assign((tb.rows() + 7) / 8, 0);
       const auto v = tb.column<bool>(c);
       for (std::size_t r = 0; r < v.size(); ++r)
-        if (v[r]) col.bitmap[r / 8] |= std::uint8_t(1u << (r % 8));
+        if (v[r]) set_bits(col.bitmap, r);
       data = col.bitmap.data();
     }
-    if (f.fam == family::enumeration) {
-      auto md = enum_metadata(f);
-      if (with_names && f.enums && f.enums->size()) {
-        std::string j = "{";
-        for (const auto& [v, nm] : f.enums->entries()) {
-          if (j.size() > 1) j += ',';
-          append_json_string(j, std::to_string(v));
-          j += ':';
-          append_json_string(j, nm);
-        }
-        md.emplace_back("nanom.enum.names", j + "}");
-      }
-      signal_metadata(tb.source(), f, md, "raw");
-      col.metadata = encode_metadata(md);
-    } else if (f.sig.any) {
-      std::vector<std::pair<std::string, std::string>> md{{"nanom.layout.type", f.type},
-                                                          {"nanom.layout.storage", storage_name(f.st)}};
-      signal_metadata(tb.source(), f, md, "raw");
-      col.metadata = encode_metadata(md);
-    }
+    col.metadata = plain_metadata(f, with_names);
     col.buffers = {nullptr, data};
-    leaf(col, arrow_format(s));
-  };
-  auto dictionary = [&](std::size_t c, std::string name) {
+    leaf(col, arrow_format(f.st));
+  }
+
+  void dictionary(std::size_t c, std::string name) {
     column& col = st->cols[k++];
     const field& f = tb.column_field(c);
     col.name = std::move(name);
@@ -506,26 +516,41 @@ inline void export_arrow(table&& t, ArrowSchema* out_schema, ArrowArray* out_arr
                                 nullptr, &release_leaf_array, new holder(st)};
     col.schema.dictionary = &col.dict_schema;
     col.array.dictionary = &col.dict_array;
-  };
-  for (std::size_t c = 0; c < tb.columns(); ++c) {
+  }
+
+  void export_column(std::size_t c) {
     cur = c;
     const std::string name = arrow_column_name(tb.column_field(c).column, o.separator);
     if (const int sm = sig_mode(c)) {
       physical(c, name);
       if (sm == 2) plain(c, name + o.raw_suffix, false);
-      continue;
+      return;
     }
-    if (!is_dict(c)) { plain(c, name, o.enums == enum_mode::integer); continue; }
+    if (!is_dict(c)) { plain(c, name, o.enums == enum_mode::integer); return; }
     dictionary(c, name);
     if (o.enums == enum_mode::both) plain(c, name + o.raw_suffix, false);
   }
+};
+}  // namespace arrow_detail
+
+/// Move `t` into Arrow C Data structs (out params are overwritten; release them when done).
+inline void export_arrow(table&& t, ArrowSchema* out_schema, ArrowArray* out_array,
+                         const arrow_options& o = {}) {
+  using namespace arrow_detail;
+  auto st = std::make_shared<state>();
+  st->t = std::move(t);
+  exporter ex{st, st->t, o, std::int64_t(st->t.rows())};
+  std::size_t n = 0;
+  for (std::size_t c = 0; c < ex.tb.columns(); ++c) n += ex.arrow_columns(c);
+  st->cols.resize(n);
+  for (std::size_t c = 0; c < ex.tb.columns(); ++c) ex.export_column(c);
   for (auto& col : st->cols) {
     st->child_schema_ptr.push_back(&col.schema);
     st->child_array_ptr.push_back(&col.array);
   }
   *out_schema = ArrowSchema{"+s", "", nullptr, 0, std::int64_t(n), st->child_schema_ptr.data(),
                             nullptr, &release_schema, new holder(st)};
-  *out_array = ArrowArray{rows, 0, 0, 1, std::int64_t(n), st->struct_buffers.data(),
+  *out_array = ArrowArray{ex.rows, 0, 0, 1, std::int64_t(n), st->struct_buffers.data(),
                           st->child_array_ptr.data(), nullptr, &release_array, new holder(st)};
 }
 

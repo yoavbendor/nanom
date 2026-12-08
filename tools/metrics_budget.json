@@ -61,10 +61,6 @@
    "lines": 63,
    "cc": 26
   },
-  "nanom/layout/arrow.hpp::export_arrow#1": {
-   "lines": 131,
-   "cc": 34
-  },
   "nanom/layout/decode.hpp::finish_signals": {
    "lines": 92,
    "cc": 32
