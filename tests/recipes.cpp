@@ -11,8 +11,10 @@
 #include <nanom/record.hpp>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -405,6 +407,177 @@ static void test_text() {
   CHECK(r && r->value.size() == 2 && r->value[1].first == "bc" && r->value[1].second == -20);
 }
 
+// [snippet:ipv4_udp]
+// IPv4 (RFC 791) and UDP (RFC 768) headers, described once from the RFC diagrams
+struct ipv4_header {
+  nm::ubits<4> version, ihl;                    // ihl: header length in 32-bit words
+  nm::ubits<6> dscp;
+  nm::ubits<2> ecn;
+  nm::be<std::uint16_t> total_length, ident;
+  nm::ubits<3> flags;
+  nm::ubits<13> frag_offset;
+  std::uint8_t ttl, protocol;
+  nm::be<std::uint16_t> checksum;
+  std::array<std::uint8_t, 4> src, dst;
+};
+NANOM_DESCRIBE(ipv4_header, version, ihl, dscp, ecn, total_length, ident, flags, frag_offset, ttl,
+               protocol, checksum, src, dst);
+struct udp_header { nm::be<std::uint16_t> src_port, dst_port, length, checksum; };
+NANOM_DESCRIBE(udp_header, src_port, dst_port, length, checksum);
+
+// Writing: lengths and checksums are computed. The UDP checksum covers a pseudo-header with the IP
+// addresses, which the UDP header does not carry, so UDP gets its own context (nanom fills payload).
+struct udp_ctx {
+  std::span<const std::byte> payload{};
+  std::array<std::uint8_t, 4> src{}, dst{};
+};
+template <> struct nm::computed<ipv4_header> {
+  static constexpr auto fields = std::tuple{
+      nm::calc<"total_length">([](const ipv4_header& h, const nm::emit_ctx& c) { return h.ihl * 4 + c.payload.size(); }),
+      nm::checksum<"checksum">([](std::span<const std::byte> hdr, const nm::emit_ctx&) { return nm::inet::checksum(hdr); })};
+};
+template <> struct nm::computed<udp_header> {
+  static constexpr auto fields = std::tuple{
+      nm::calc<"length">([](const udp_header&, const udp_ctx& c) { return 8 + c.payload.size(); }),
+      nm::checksum<"checksum">([](std::span<const std::byte> hdr, const udp_ctx& c) {
+        const auto pseudo = nm::inet::pseudo_header_v4(c.src, c.dst, 17, std::uint16_t(8 + c.payload.size()));
+        return nm::inet::udp_checksum({pseudo, hdr, c.payload});   // a computed 0 is sent as 0xFFFF
+      })};
+};
+
+auto craft_udp_ipv4(std::array<std::uint8_t, 4> src, std::array<std::uint8_t, 4> dst, std::uint16_t sport,
+                    std::uint16_t dport, std::uint16_t ident, std::span<const std::byte> payload) {
+  const ipv4_header ip{4, 5, 0, 0, 0, ident, 0, 0, 64, 17, 0, src, dst};   // computed fields: 0
+  const udp_header udp{sport, dport, 0, 0};
+  // inside out: each framed_by writes its header in front of what is already there
+  return nc::to_vector(nc::put_bytes(payload) | nc::framed_by(udp, udp_ctx{{}, src, dst}) | nc::framed_by(ip));
+}
+
+// Negative test: a datagram from craft_udp_ipv4 with its IPv4 checksum off by one, the rest intact.
+std::vector<std::byte> with_bad_ip_checksum(std::vector<std::byte> wire) {
+  auto ip = nm::overlay_mut<ipv4_header>(std::span(wire).first(20));
+  (void)ip->set<"checksum">(std::uint16_t(ip->get<"checksum">() + 1));   // patched in place
+  return wire;
+}
+
+// Reading, options included: a fixed struct, then the parts its fields size.
+struct ipv4_packet {
+  ipv4_header hdr;
+  nm::bytes options, payload;
+};
+nm::result<ipv4_packet> parse_ipv4(nm::input in) {
+  auto h = nm::strct<ipv4_header>()(in);
+  if (!h) return nm::unexp(h.error());
+  const std::size_t hlen = h->value.ihl * 4u, total = h->value.total_length;
+  if (h->value.version != 4 || hlen < 20 || total < hlen) return nm::make_err(in, "IPv4: version 4, IHL >= 5");
+  auto header = nm::take(hlen)(in);                       // the whole header, options included
+  if (!header) return nm::unexp(header.error());
+  if (!nm::inet::verify(std::span<const std::byte>(header->value.data(), hlen)))
+    return nm::make_err(in.advance(10), "IPv4 header checksum");
+  auto payload = nm::take(total - hlen)(header->rest);   // bytes after total_length stay in rest
+  if (!payload) return nm::unexp(payload.error());
+  return nm::done{ipv4_packet{h->value, header->value.subspan(20), payload->value}, payload->rest};
+}
+// [/snippet:ipv4_udp]
+
+static std::vector<std::byte> hex_bytes(std::string_view h) {   // test helper: "0a0b" -> {0x0a, 0x0b}
+  std::vector<std::byte> out;
+  auto nib = [](char c) { return c <= '9' ? c - '0' : c - 'a' + 10; };
+  for (std::size_t i = 0; i + 1 < h.size(); i += 2) out.push_back(std::byte(nib(h[i]) << 4 | nib(h[i + 1])));
+  return out;
+}
+
+static void test_ipv4_udp() {
+  SECTION("IPv4 + UDP: computed lengths and checksums, a bad copy, parsing with options");
+  const std::array<std::byte, 2> hi{std::byte{'h'}, std::byte{'i'}};
+  auto wire = craft_udp_ipv4({10, 0, 0, 1}, {10, 0, 0, 2}, 1000, 2000, 0x4242, hi);
+  // scapy: IP(src="10.0.0.1", dst="10.0.0.2", id=0x4242)/UDP(sport=1000, dport=2000)/b"hi"
+  CHECK(wire && *wire == hex_bytes("4500001e424200004011248b0a0000010a00000203e807d0000a77b66869"));
+  auto p = parse_ipv4(nm::from(*wire));
+  CHECK(p && p->value.hdr.ttl == 64 && p->value.options.size() == 0 && p->value.payload.size() == 10);
+  if (!wire) return;
+  auto bad = with_bad_ip_checksum(*wire);
+  CHECK(bad[11] == std::byte{0x8c} && std::equal(bad.begin() + 12, bad.end(), wire->begin() + 12));
+  CHECK(!parse_ipv4(nm::from(bad)));
+  auto opts = hex_bytes("46000020424200004011000001020304050607080101010003e8");   // IHL 6: one option word
+  opts.resize(32);
+  auto sum = nm::inet::checksum(std::span<const std::byte>(opts).first(24));
+  opts[10] = std::byte(sum >> 8), opts[11] = std::byte(sum & 0xff);
+  auto o = parse_ipv4(nm::from(opts));
+  CHECK(o && o->value.options.size() == 4 && o->value.payload.size() == 8 && o->rest.empty());
+}
+
+// [snippet:record_crc]
+// sync AA 55, then a record, then CRC-16/MODBUS over the record, little-endian
+struct telemetry {
+  std::uint8_t node;
+  std::uint8_t flags;                               // bit 0: timestamp present (keep it in step)
+  std::optional<nm::be<std::uint32_t>> timestamp;
+  std::uint8_t count;
+  std::vector<nm::be<std::int16_t>> samples;
+};
+NANOM_DESCRIBE(telemetry, node, flags, timestamp, count, samples);
+template <> struct nm::record_rules<telemetry> {
+  static constexpr auto rules = std::tuple{
+      nm::present_if<"timestamp">([](const telemetry& r) { return (r.flags & 1u) != 0; }),
+      nm::counted_by<"samples", "count">()};
+};
+
+// consumed(p) yields {the bytes p read, its value}: the CRC is checked over exactly those bytes
+auto telemetry_frame = nm::map(
+    nm::verify(nm::preceded(nm::tag("\xAA\x55"),
+                            nm::pair(nm::consumed(nm::parse_record<telemetry>(std::endian::big)), nm::le_u16)),
+               [](const auto& p) {
+                 const nm::bytes covered = p.first.first;
+                 return p.second == nm::crc16_modbus::compute(std::span<const std::byte>(covered.data(), covered.size()));
+               }),
+    [](const auto& p) { return p.first.second; });
+
+std::optional<std::vector<std::byte>> craft_telemetry(const telemetry& r) {
+  std::vector<std::byte> body;                      // count is filled in by emit_record
+  nm::vector_sink sink{&body};
+  if (!nm::emit_record(r, sink, std::endian::big)) return std::nullopt;
+  auto out = nc::to_vector(nc::put_lit("\xAA\x55") + nc::put_bytes(body) +
+                           nc::put_le16(nm::crc16_modbus::compute(body)));
+  return out ? std::optional(*out) : std::nullopt;
+}
+// [/snippet:record_crc]
+
+static void test_record_crc() {
+  SECTION("record + CRC trailer, both ways");
+  const telemetry r{3, 1, 1700000000u, 0, {nm::be<std::int16_t>{-2}, nm::be<std::int16_t>{300}}};
+  auto wire = craft_telemetry(r);
+  CHECK(wire && wire->size() == 2 + 1 + 1 + 4 + 1 + 4 + 2);
+  if (!wire) return;
+  CHECK(*wire == hex_bytes("aa5503016553f10002fffe012c42b8"));   // the CRC as Python computes it
+  auto back = nm::all_consuming(telemetry_frame)(nm::from(*wire));
+  CHECK(back && back->value.node == 3 && back->value.timestamp && *back->value.timestamp == 1700000000u &&
+        back->value.samples.size() == 2 && back->value.samples[0] == -2);
+  (*wire)[3] = std::byte{0};                          // flags: the timestamp vanishes, the CRC no longer fits
+  CHECK(!nm::all_consuming(telemetry_frame)(nm::from(*wire)));
+  const telemetry no_ts{9, 0, std::nullopt, 0, {}};
+  auto small = craft_telemetry(no_ts);
+  CHECK(small && small->size() == 2 + 3 + 2 && nm::all_consuming(telemetry_frame)(nm::from(*small)));
+}
+
+// [snippet:csv]
+// rows of numbers: "1,-2.5\n3e2,0.25\n" (the last '\n' optional); nothing else is accepted
+auto number   = nm::verify(nm::double_, [](double d) { return std::isfinite(d); });   // from_chars takes inf/nan
+auto csv_rows = nm::all_consuming(nm::terminated(
+    nm::separated_list1(nm::chr('\n'), nm::separated_list1(nm::chr(','), number)), nm::opt(nm::chr('\n'))));
+// csv_rows(nm::from(text)) -> std::vector<std::vector<double>>
+// [/snippet:csv]
+
+static void test_csv() {
+  SECTION("CSV of numbers");
+  auto ok = [](std::string_view t) { return bool(csv_rows(nm::from(t))); };
+  auto r = csv_rows(nm::from(std::string_view("1,-2.5\n3e2,0.25\n")));
+  CHECK(r && r->value.size() == 2 && r->value[0][1] == -2.5 && r->value[1][0] == 300.0);
+  CHECK(ok("7") && ok("1,2\n3") && ok("1.\n"));
+  for (std::string_view bad : {"", "\n", "1,,2", "1,2\n\n", "1, 2", "inf", "1,nan", "+1", "1\n,2", "1;2"})
+    CHECK(!ok(bad));
+}
+
 // [snippet:columns]
 // many records -> columns (Arrow-ready buffers), plus schemas and debug dumps for free
 void to_columns(std::span<const vlan_tag> tags) {
@@ -545,6 +718,9 @@ int main() {
   test_errors();
   test_streaming();
   test_text();
+  test_ipv4_udp();
+  test_record_crc();
+  test_csv();
   test_columns();
   test_runtime_endian();
   test_ext_parser_crafter();

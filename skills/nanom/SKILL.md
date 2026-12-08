@@ -41,9 +41,12 @@ checkout they are in `docs/RECIPES.md`; online at the URL under "Where to look".
 | chunks with a CRC each (PNG) | `flat_map` + `verify` + `many0` + `all_consuming` | Chunk stream |
 | length/checksum fields to fill in | `nm::computed<T>` + `nc::framed_by` | Computed fields |
 | a deliberately wrong field | `nm::keep<"field">()`, `overlay_mut<T>(...)->set<"f">(x)` | Bad packets |
+| IPv4 / UDP (options, lengths, checksums, a broken copy) | described headers, `computed<T>`, `framed_by`, a custom context for the pseudo-header | IPv4 and UDP |
 | magic, optional fields, counts | `nm::record_rules<T>` + `parse_record` / `emit_record` | Records |
+| a record, then a CRC over it | `verify(pair(consumed(parse_record<T>()), le_u16), ...)`; emit + `put_le16(crc)` | Record + CRC |
 | varints (LEB128, MIDI VLQ) | `uleb128<T>()`, `vlq<T>()`; `put_uleb128`, `put_vlq` | Varints |
-| text (CSV, numbers) | `separated_list1`, `dec<T>()`, `double_` | Text |
+| text (key=value, numbers) | `separated_list1`, `dec<T>()`, `double_` | Text |
+| CSV rows | `separated_list1` inside `separated_list1`, `terminated(..., opt(chr('\n')))`, `all_consuming` | CSV |
 
 ## Minimal shape
 
@@ -78,7 +81,8 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
   `alt` (common type), `many0`, `many1`, `count(p, n)`, `separated_list0/1`, `length_data(np)`,
   `length_value(np, p)`, `length_count(np, p)`, `fold_many0`.
 - Modifiers: `map`, `map_res` (f returns optional/expected), `flat_map` (value → next parser),
-  `opt`, `verify(p, pred)`, `cut`, `context("name", p)`, `recognize`, `all_consuming`.
+  `opt`, `verify(p, pred)`, `cut`, `context("name", p)`, `recognize` (the bytes p read), `consumed`
+  (bytes + value), `all_consuming`.
 - Write side: `nc::put_*`, `+`, `nc::each(range, fn)`, `nc::when(cond, c)`, `nc::padded_to(n)`,
   `nc::write(c, sink)`, `nc::size_of(c)`, `nm::emit_record(v, sink)`, `nm::to_bytes(v)`,
   `nm::overlay_mut<T>(span)->set<"field">(x)` (patch in place, e.g. a deliberately bad checksum).
