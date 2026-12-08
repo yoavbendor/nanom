@@ -4,7 +4,7 @@ nanom's combinators are templates: the whole parser is one type, and the compile
 Sometimes the layout is not known when you build. It is read at run time from a schema, a
 config file or a protocol description, and only the *parts* are known in advance. That needs
 type erasure. Rust nom programs reach for `Rc<dyn Fn>` / `Box<dyn Parser>`. nanom's answer is
-[`include/nanom/dyn.hpp`](../include/nanom/dyn.hpp), which the umbrella `nanom.hpp` includes.
+[`include/nanom/dyn.hpp`](https://github.com/yoavbendor/nanom/blob/main/include/nanom/dyn.hpp), which the umbrella `nanom.hpp` includes.
 
 ## The API
 
@@ -20,7 +20,7 @@ type erasure. Rust nom programs reach for `Rc<dyn Fn>` / `Box<dyn Parser>`. nano
 `map` over a `dyn` (or over any of the objects above) picks a more-constrained overload that keeps the
 thin calling convention (below). The meaning is the same as `nom.hpp`'s `map`.
 
-The showcase is [`bench/runtime_compose_bench.cpp`](../bench/runtime_compose_bench.cpp). The whole
+The showcase is [`bench/runtime_compose_bench.cpp`](https://github.com/yoavbendor/nanom/blob/main/bench/runtime_compose_bench.cpp). The whole
 spec→parser translator is about 40 lines:
 
 ```cpp
@@ -75,16 +75,16 @@ increment per copy, and copies happen at build time.
 
 ## Benchmark
 
-Spec: [`bench/runtime_compose_spec.txt`](../bench/runtime_compose_spec.txt). It uses tag
+Spec: [`bench/runtime_compose_spec.txt`](https://github.com/yoavbendor/nanom/blob/main/bench/runtime_compose_spec.txt). It uses tag
 dispatch, seq, rep, alt, lit and u8/u16be/u32le/u64be/str8. The data comes from
-[`runtime_compose_gen.py`](../bench/runtime_compose_gen.py) (1M messages, 17.3 MB, seeded).
+[`runtime_compose_gen.py`](https://github.com/yoavbendor/nanom/blob/main/bench/runtime_compose_gen.py) (1M messages, 17.3 MB, seeded).
 Three parsers produce the same hash `a6340ce4bc20a2df`:
 
 * `nm_runtime_compose_bench`: nanom, spec read at run time, `nm::dyn` tree.
 * `nm_runtime_compose_static`: nanom, the same layout written statically, no erasure.
 * `bench/rust_nom` binary `runtime_compose`: Rust nom 8, spec read at run time, `Rc<dyn Fn>` tree.
 
-[`bench/runtime_compose_check.py`](../bench/runtime_compose_check.py) generates the data, **asserts
+[`bench/runtime_compose_check.py`](https://github.com/yoavbendor/nanom/blob/main/bench/runtime_compose_check.py) generates the data, **asserts
 equal message count and hash**, then prints the timings. A 5000-message run is a ctest
 (`bench_smoke_runtime_compose`).
 

@@ -112,7 +112,9 @@ gives you everything for reading, and `craft.hpp` / `emit.hpp` / `record.hpp` ad
 **For AI assistants:** [`llms.txt`](llms.txt) (index), `llms-full.txt` on the
 [docs site](https://yoavbendor.github.io/nanom/llms-full.txt) (everything in one fetch),
 [`skills/nanom/SKILL.md`](skills/nanom/SKILL.md) (a drop-in skill) and [`AGENTS.md`](AGENTS.md)
-(working on nanom itself).
+(working on nanom itself). In the [AI first-try benchmark](eval/README.md#results), fresh agents with
+only the docs and no compiler wrote ten parsers and crafters (PNG, DNS, IPv4, MIDI, CSV, MQTT, UDP,
+...). All ten compiled and passed on the first attempt.
 
 ## Build and test
 

@@ -3,7 +3,7 @@
 """Score solutions to the AI first-try benchmark (see eval/README.md).
 
   python3 eval/run.py                                # check the reference solutions
-  python3 eval/run.py --solutions runs/2026-12-08    # score a model run
+  python3 eval/run.py --solutions runs/2026-12-08-final-b    # score a model run
   python3 eval/run.py --solutions DIR --json out.json --markdown
 
 A solutions directory has one sub-directory per task (same name as in eval/tasks/) holding

@@ -23,6 +23,17 @@ by an independent reference in [check.hpp](check.hpp) (its own CRCs, no nanom), 
 cases. `reference/` holds one nanom solution per task, written from the docs alone; CI keeps them
 passing, so the tasks are known to be solvable.
 
+## Results
+
+| run | docs | attempt 1 compiles | attempt 1 passes | solved | notes |
+|---|---|:-:|:-:|:-:|---|
+| baseline | phase 1 | 9/10 | 9/10 | 10/10 | [notes](runs/2026-12-08-baseline/NOTES.md) |
+| final A | phases 1–6 | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
+| final B | + fixes from A | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
+
+One fresh agent per task, a mid-tier general-purpose coding model, no compiler for attempt 1. The
+notes also score *idiom* (how much of each solution is nanom) and list what is still open.
+
 ## Running a model
 
 1. Give a fresh assistant **only** `llms-full.txt` (or the public docs URL) and one task's
