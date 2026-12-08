@@ -192,6 +192,14 @@ jobs:
         with:
           repository: yoavbendor/nanolance
           path: nanolance
+      - uses: actions/checkout@v4
+        with:
+          repository: yoavbendor/nanowire
+          path: nanowire
+      - uses: actions/checkout@v4
+        with:
+          repository: yoavbendor/nanocraft
+          path: nanocraft
       - name: install toolchain + python deps
         run: |
           sudo apt-get update
@@ -213,6 +221,21 @@ jobs:
             -DNANO_LANCE_WRITER_PYTHON="$(which python3)"
           cmake --build build-nl -j "$(getconf _NPROCESSORS_ONLN)"
           ctest --test-dir build-nl --output-on-failure -j "$(getconf _NPROCESSORS_ONLN)"
+      - name: nanowire against this nanom
+        run: |
+          cmake -S nanowire -B build-nw -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=g++-13 -DNANOWIRE_BUILD_TESTS=ON -DNANOWIRE_BUILD_BENCH=OFF \
+            -DFETCHCONTENT_SOURCE_DIR_NANOM="$GITHUB_WORKSPACE/nanom"
+          cmake --build build-nw -j "$(getconf _NPROCESSORS_ONLN)"
+          ctest --test-dir build-nw --output-on-failure -j "$(getconf _NPROCESSORS_ONLN)"
+      - name: nanocraft against this nanom (and nanowire main)
+        run: |
+          cmake -S nanocraft -B build-nc -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=g++-13 -DNANOCRAFT_BUILD_TESTS=ON -DNANOCRAFT_BUILD_BENCH=OFF \
+            -DFETCHCONTENT_SOURCE_DIR_NANOM="$GITHUB_WORKSPACE/nanom" \
+            -DFETCHCONTENT_SOURCE_DIR_NANOWIRE="$GITHUB_WORKSPACE/nanowire"
+          cmake --build build-nc -j "$(getconf _NPROCESSORS_ONLN)"
+          ctest --test-dir build-nc --output-on-failure -j "$(getconf _NPROCESSORS_ONLN)"
 
   # ---- every header compiles standalone (no missing includes) -----------
   header-selfcontained:
