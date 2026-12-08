@@ -155,6 +155,47 @@ static void test_crc_trailer() {
   CHECK(!checked_frame(nm::from(*frame)));
 }
 
+// [snippet:chunk_stream]
+// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32),
+// the CRC over type and data
+constexpr std::string_view png_sig{"\x89PNG\r\n\x1a\n", 8};
+struct png_chunk {
+  std::string_view type;
+  nm::bytes data;
+};
+inline std::span<const std::byte> as_span(nm::bytes b) { return {b.data(), b.size()}; }
+
+auto chunk_parser = nm::flat_map(nm::be_u32, [](std::uint32_t n) {
+  auto body = nm::verify(nm::seq(nm::take(4), nm::take(n), nm::be_u32), [](const auto& t) {
+    auto& [type, data, crc] = t;
+    return crc == nm::crc32{}.update(as_span(type)).update(as_span(data)).value();
+  });
+  return nm::map(body, [](const auto& t) { return png_chunk{nm::as_str(std::get<0>(t)), std::get<1>(t)}; });
+});
+auto png_parser = nm::all_consuming(nm::preceded(nm::tag(png_sig), nm::many0(chunk_parser)));
+
+auto craft_chunk(std::string_view type, std::span<const std::byte> data) {
+  const auto crc = nm::crc32{}.update(std::as_bytes(std::span(type))).update(data).value();
+  return nc::put_be32(std::uint32_t(data.size())) + nc::put_lit(type) + nc::put_bytes(data) +
+         nc::put_be32(crc);
+}
+// usage: nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + craft_chunk("IEND", {}))
+// [/snippet:chunk_stream]
+
+static void test_chunk_stream() {
+  SECTION("chunk stream: PNG-style chunks with a CRC each, both ways");
+  const std::array<std::byte, 3> ihdr{std::byte{1}, std::byte{2}, std::byte{3}};
+  auto file = nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + craft_chunk("IEND", {}));
+  CHECK(file && file->size() == 8 + 15 + 12);
+  if (!file) return;
+  CHECK((*file)[8 + 15 + 8] == std::byte{0xAE});        // IEND's CRC is ae426082, as in every PNG
+  auto r = png_parser(nm::from(*file));
+  CHECK(r && r->value.size() == 2 && r->value[0].type == "IHDR" && r->value[0].data.size() == 3);
+  CHECK(r && r->value[1].type == "IEND" && r->value[1].data.size() == 0);
+  (*file)[8 + 8] ^= std::byte{1};                       // corrupt one IHDR data byte
+  CHECK(!png_parser(nm::from(*file)));
+}
+
 // [snippet:computed]
 struct msg_hdr {
   nm::be<std::uint16_t> magic;
@@ -495,6 +536,7 @@ int main() {
   test_tlv();
   test_dispatch();
   test_crc_trailer();
+  test_chunk_stream();
   test_computed();
   test_bad_packet();
   test_record();

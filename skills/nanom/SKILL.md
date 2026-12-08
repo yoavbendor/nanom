@@ -27,6 +27,24 @@ have Rust nom's names. A described struct can be both parsed and written.
    them again, compare bytes.
 5. **Compile with `-Wall -Wextra -Werror`** and fix the first error that mentions your file.
 
+## Pick the idiom first
+
+Every recipe below is compiled and run by CI (`tests/recipes.cpp`), so it is safe to copy even
+when you cannot compile: start from the closest one rather than a hand-written byte loop. In a
+checkout they are in `docs/RECIPES.md`; online at the URL under "Where to look".
+
+| the format has... | use | recipe |
+|---|---|---|
+| a fixed header, bit fields | described struct + `nm::strct<T>()`; `nc::put_struct` | Describe once |
+| type/length/value items | `length_data`, `many0`; `prefixed_with` | TLV lists |
+| a CRC after a payload | `verify(pair(recognize(p), be_u32), ...)` | CRC trailer |
+| chunks with a CRC each (PNG) | `flat_map` + `verify` + `many0` + `all_consuming` | Chunk stream |
+| length/checksum fields to fill in | `nm::computed<T>` + `nc::framed_by` | Computed fields |
+| a deliberately wrong field | `nm::keep<"field">()`, `overlay_mut<T>(...)->set<"f">(x)` | Bad packets |
+| magic, optional fields, counts | `nm::record_rules<T>` + `parse_record` / `emit_record` | Records |
+| varints (LEB128, MIDI VLQ) | `uleb128<T>()`, `vlq<T>()`; `put_uleb128`, `put_vlq` | Varints |
+| text (CSV, numbers) | `separated_list1`, `dec<T>()`, `double_` | Text |
+
 ## Minimal shape
 
 ```cpp
@@ -53,8 +71,9 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - Input: `nm::from(std::array<uint8_t,N>)`, `from(std::span<const std::byte>)`, `from(std::string_view)`;
   `nm::streaming(in)` when more data may arrive (`errk::incomplete`, `error().needed`).
 - Bytes: `tag("..")`, `take(n)`, `take_while(pred)`, `take_until("..")`, `rest`, `eof`.
-- Numbers: `u8`, `be_u16..be_u64`, `le_*`, `be_i*`, `be_f32/f64`, `uleb128<T>()`, `sleb128<T>()`;
-  text: `dec<T>()`, `hex<T>()`, `float_`.
+- Numbers: `u8`, `be_u16..be_u64`, `le_*`, `be_i*`, `be_f32/f64`, `uleb128<T>()`, `sleb128<T>()`,
+  `vlq<T>(max_bytes)` (big-endian 7-bit groups, MIDI); text: `dec<T>()`, `hex<T>()`, `float_`,
+  `double_` (`std::from_chars` rules: no leading `+`, accepts `inf`/`nan`).
 - Sequence / branch / repeat: `seq` (→ `std::tuple`), `pair`, `preceded`, `terminated`, `delimited`,
   `alt` (common type), `many0`, `many1`, `count(p, n)`, `separated_list0/1`, `length_data(np)`,
   `length_value(np, p)`, `length_count(np, p)`, `fold_many0`.
@@ -63,9 +82,12 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - Write side: `nc::put_*`, `+`, `nc::each(range, fn)`, `nc::when(cond, c)`, `nc::padded_to(n)`,
   `nc::write(c, sink)`, `nc::size_of(c)`, `nm::emit_record(v, sink)`, `nm::to_bytes(v)`,
   `nm::overlay_mut<T>(span)->set<"field">(x)` (patch in place, e.g. a deliberately bad checksum).
-- Checksums (`<nanom/checksum.hpp>`): `nm::crc32::compute(span)` (the zlib/PNG CRC; streaming:
-  `nm::crc32{}.update(a).update(b).value()`), `crc32c`, `crc16_modbus`,
-  `crc_custom<T, Poly, Init, Reflected, XorOut>`, `nm::inet::checksum(span)` (0 over a valid header).
+- Checksums (`<nanom/checksum.hpp>`, all take `std::span<const std::byte>`): every CRC preset is
+  called the same way, `nm::crc32::compute(span)` / `nm::crc16_modbus::compute(span)` /
+  `crc32c`, `crc16_ccitt_false`, ..., `crc_custom<T, Poly, Init, Reflected, XorOut>`; streaming:
+  `nm::crc32{}.update(a).update(b).value()`. Internet checksum: `nm::inet::checksum(span)`,
+  `nm::inet::verify(span)` (true over a valid header), `nm::inet::pseudo_header_v4(src, dst, proto, len)`
+  and `nm::inet::udp_checksum({pseudo, udp_hdr, payload})` (maps 0 to 0xFFFF).
 - Your own parser when nothing fits (BCD, big-endian varints, ...): any lambda
   `[](nm::input in) -> nm::result<T> { ... }` returning `nm::done{value, rest}`, `nm::make_err(in, "what")`
   or `nm::unexp(r.error())`; it then composes with every combinator.
@@ -82,7 +104,7 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - Match fixed bytes (magic, signature, sync) with `nm::tag("\xAA\x55")`, not a loop.
 - `alt` branches must yield one type: map them into a `std::variant`.
 - `many0(p)` fails if `p` can succeed without consuming input.
-- `nanom.hpp` is read-only: include `craft.hpp` / `emit.hpp` / `record.hpp` / `checksum.hpp` to write.
+- Headers: `<nanom/nanom.hpp>` has every parser, but checksums need `<nanom/checksum.hpp>`; `nanom.hpp` is read-only: include `craft.hpp` / `emit.hpp` / `record.hpp` / `checksum.hpp` to write.
 - `nc::put_u8(x)` / `put_be16(x)` fail with an `encode_error` when `x` does not fit; for lengths and
   counts prefer `prefixed_with`, `each_counted`, `record_rules` or `computed<T>`.
 - A parser has a crafter for every value type (`put_be_f32`, `put_sleb128`, `put_bits<3, 13>`,
@@ -93,6 +115,8 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 
 ## Where to look
 
+In a checkout: `docs/RECIPES.md`, `docs/GOTCHAS.md`, `docs/CRAFTING.md`, `examples/` (PNG, WAV, MIDI,
+MQTT, DNS, ZIP, ...: each a complete program checked by ctest). Online:
 - Tested recipes, both directions (TLV, type dispatch, CRC trailer, computed fields, bad packets,
   records, varints, streaming, text, columns):
   https://yoavbendor.github.io/nanom/RECIPES/

@@ -43,6 +43,8 @@ nanom parser; it is also the first section of `llms-full.txt`.
   `h.vid = 100;`.
 - **Bit fields are msb0 (network order) by default.** For lsb0 hardware registers:
   `nm::ubits<4, nm::bit_order::lsb0>`.
+- **`nm::double_` follows `std::from_chars`:** no leading `+`, and `inf` / `nan` are accepted;
+  wrap it in `nm::verify` (or check the text first) when the format forbids them.
 - **`strct<T>(std::endian::big)`** sets the order of *plain* integer fields only; `be<>`/`le<>` fields
   keep their own.
 
@@ -54,7 +56,11 @@ nanom parser; it is also the first section of `llms-full.txt`.
 - **One shot or streaming:** `nm::crc32::compute(span)`, or `nm::crc32{}.update(a).update(b).value()`
   when the covered bytes are in pieces (`update` takes a byte span or a `std::string_view`).
 - **Verifying an Internet checksum:** `nm::inet::checksum(header)` over a header *including* its
-  checksum field is `0` when the header is valid.
+  checksum field is `0` when the header is valid; `nm::inet::verify(header)` says the same as a bool.
+  UDP/TCP: `nm::inet::udp_checksum({pseudo, hdr, payload})` with
+  `pseudo = nm::inet::pseudo_header_v4(src, dst, 17, udp_len)` (a computed 0 is sent as `0xFFFF`).
+- **Checksums are not in `nanom.hpp`:** include `<nanom/checksum.hpp>`. Every preset is called the
+  same way (`nm::crc16_modbus::compute(span)`), and they all take `std::span<const std::byte>`.
 
 ## Combinators
 

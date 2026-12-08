@@ -16,6 +16,7 @@ Common setup: `#include <nanom/nanom.hpp>` (parsing), `#include <nanom/craft.hpp
 | type / length / value lists | [TLV](#tlv-lists) |
 | a type byte selects the message | [Dispatch](#dispatch-on-a-type-field) |
 | a CRC after the payload | [CRC trailer](#crc-trailer) |
+| a file of chunks, each with its own CRC (PNG, RIFF-like) | [Chunk stream](#chunk-stream) |
 | length and checksum fields filled in when writing | [Computed fields](#computed-length-and-checksum) |
 | deliberately broken packets | [Bad packets](#bad-packets-for-negative-tests) |
 | magic, optional parts, length- and count-prefixed fields | [Records](#variable-length-records) |
@@ -129,6 +130,40 @@ auto craft_checked(std::span<const std::byte> payload) {
   auto body = nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16));
   return nc::to_vector(nc::put_bytes(*body) + nc::put_be32(nm::crc32::compute(*body)));
 }
+```
+
+## Chunk stream
+
+A signature, then chunks until the end: `flat_map` reads the length and builds the parser for the
+rest of the chunk, `verify` checks its CRC, and `many0` + `all_consuming` take chunks to the end of
+the input. The crafter is the same layout with `put_*`.
+
+<!-- snippet: tests/recipes.cpp#chunk_stream -->
+```cpp
+// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32),
+// the CRC over type and data
+constexpr std::string_view png_sig{"\x89PNG\r\n\x1a\n", 8};
+struct png_chunk {
+  std::string_view type;
+  nm::bytes data;
+};
+inline std::span<const std::byte> as_span(nm::bytes b) { return {b.data(), b.size()}; }
+
+auto chunk_parser = nm::flat_map(nm::be_u32, [](std::uint32_t n) {
+  auto body = nm::verify(nm::seq(nm::take(4), nm::take(n), nm::be_u32), [](const auto& t) {
+    auto& [type, data, crc] = t;
+    return crc == nm::crc32{}.update(as_span(type)).update(as_span(data)).value();
+  });
+  return nm::map(body, [](const auto& t) { return png_chunk{nm::as_str(std::get<0>(t)), std::get<1>(t)}; });
+});
+auto png_parser = nm::all_consuming(nm::preceded(nm::tag(png_sig), nm::many0(chunk_parser)));
+
+auto craft_chunk(std::string_view type, std::span<const std::byte> data) {
+  const auto crc = nm::crc32{}.update(std::as_bytes(std::span(type))).update(data).value();
+  return nc::put_be32(std::uint32_t(data.size())) + nc::put_lit(type) + nc::put_bytes(data) +
+         nc::put_be32(crc);
+}
+// usage: nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + craft_chunk("IEND", {}))
 ```
 
 ## Computed length and checksum
