@@ -20,7 +20,7 @@ struct vlan_tag {                         // describe the wire format once, as a
   nm::ubits<12>         vid;
   nm::be<std::uint16_t> eth_type;         // big-endian on the wire
 };
-NANOM_DESCRIBE(vlan_tag, pcp, dei, vid, eth_type);  // global scope; not needed under C++26
+NANOM_DESCRIBE(vlan_tag, pcp, dei, vid, eth_type);  // after the struct; not needed under C++26
 
 bool tour() {
   // parse: bytes -> struct (or an error that points at the offending byte)
@@ -114,7 +114,8 @@ gives you everything for reading, and `craft.hpp` / `emit.hpp` / `record.hpp` ad
 [`skills/nanom/SKILL.md`](skills/nanom/SKILL.md) (a drop-in skill) and [`AGENTS.md`](AGENTS.md)
 (working on nanom itself). In the [AI first-try benchmark](eval/README.md#results), fresh agents with
 only the docs and no compiler wrote ten parsers and crafters (PNG, DNS, IPv4, MIDI, CSV, MQTT, UDP,
-...). All ten compiled and passed on the first attempt.
+...). All ten compiled and passed on the first attempt in runs A and B. In run C, two failed on
+one library limitation, which has since been fixed.
 
 ## Build and test
 

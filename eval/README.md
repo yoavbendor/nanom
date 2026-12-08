@@ -30,9 +30,12 @@ passing, so the tasks are known to be solvable.
 | baseline | phase 1 | 9/10 | 9/10 | 10/10 | [notes](runs/2026-12-08-baseline/NOTES.md) |
 | final A | phases 1–6 | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
 | final B | + fixes from A | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
+| final C | + IPv4/UDP, record + CRC, CSV recipes | 8/10 | 8/10 | 10/10 after a library fix | [notes](runs/2026-12-08-final-c/NOTES.md) |
 
 One fresh agent per task, a mid-tier general-purpose coding model, no compiler for attempt 1. The
-notes also score *idiom* (how much of each solution is nanom) and list what is still open.
+notes also score *idiom* (how much of each solution is nanom) and list what is still open. In
+run C, both failures came from one library limitation (`NANOM_DESCRIBE` only worked at global
+scope). It has been removed, and the same two files now pass unchanged.
 
 ## Running a model
 
