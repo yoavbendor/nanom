@@ -104,6 +104,7 @@ nav:
       - Design: design.md
       - Hot-path layout (input / error / result): HOT_PATH_LAYOUT.md
       - "Plan: writing (Parquet, then Lance)": WRITERS.md
+      - Backlog: BACKLOG.md
   - API reference: https://yoavbendor.github.io/nanom/api/
 
 extra:
