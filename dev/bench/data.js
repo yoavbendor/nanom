@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796564533002,
+  "lastUpdate": 1796757190704,
   "repoUrl": "https://github.com/yoavbendor/nanom",
   "entries": {
     "nanom decode benchmarks": [
@@ -1451,6 +1451,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "bulk bulk-parallel",
             "value": 20,
+            "unit": "ns/pkt"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "119924118+yoavbendor@users.noreply.github.com",
+            "name": "yoavbendor",
+            "username": "yoavbendor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5de009aa6b244c2349672c28afb55522eede3fb7",
+          "message": "Merge pull request #41 from yoavbendor/claude/nanom-docs-usability-049lu4\n\nDocs, crafting symmetry, metrics and an AI first-try benchmark",
+          "timestamp": "2026-12-08T21:07:58+02:00",
+          "tree_id": "d66909d609f0105961f79511e4631dd928a685e7",
+          "url": "https://github.com/yoavbendor/nanom/commit/5de009aa6b244c2349672c28afb55522eede3fb7"
+        },
+        "date": 1796757189318,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "decode nanom-overlay",
+            "value": 17.2,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "decode nanom-strct",
+            "value": 37.7,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-serial",
+            "value": 23,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-parallel",
+            "value": 11.5,
             "unit": "ns/pkt"
           }
         ]
