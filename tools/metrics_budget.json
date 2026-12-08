@@ -41,10 +41,6 @@
    "lines": 66,
    "cc": 12
   },
-  "nanom/emit.hpp::set": {
-   "lines": 89,
-   "cc": 33
-  },
   "nanom/emit.hpp::set_computed": {
    "lines": 39,
    "cc": 18

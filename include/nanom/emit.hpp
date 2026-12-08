@@ -733,6 +733,62 @@ constexpr bool verify_computed(std::span<const std::byte> wire, const Ctx& ctx =
   return true;
 }
 
+namespace detail {
+// mut_view::set: a value of another type, range-checked into the field's type F. nullptr or what was wrong.
+template <class F, class V>
+constexpr const char* convert_bits(F& out, const V& val) {
+  using VT = typename F::value_type;
+  constexpr unsigned N = F::bits;
+  if constexpr (std::same_as<V, bool>) {
+    out = F{VT(val ? 1 : 0)};
+  } else if constexpr (std::is_signed_v<VT>) {
+    if (!std::in_range<std::int64_t>(val)) return "a value outside its signed bit field";
+    const auto s = std::int64_t(val);
+    if constexpr (N < 64) {
+      constexpr std::int64_t lo = -(std::int64_t(1) << (N - 1)), hi = (std::int64_t(1) << (N - 1)) - 1;
+      if (s < lo || s > hi) return "a value outside its signed bit field";
+    }
+    out = F{VT(s)};
+  } else {
+    if (!std::in_range<std::uint64_t>(val)) return "a value wider than its bit field";
+    const auto u = std::uint64_t(val);
+    if constexpr (N < 64) {
+      if ((u >> N) != 0) return "a value wider than its bit field";
+    }
+    out = F{VT(u)};
+  }
+  return nullptr;
+}
+
+template <class A, class B>
+inline constexpr bool both_ints_v = std::integral<A> && std::integral<B> && !std::same_as<A, bool> && !std::same_as<B, bool>;
+
+template <class F, class V>
+constexpr const char* convert_for_set(F& out, const V& val) {
+  if constexpr (requires { F::order; F::bits; }) {
+    return convert_bits(out, val);
+  } else if constexpr (requires { typename F::value_type; F::wire_bytes; F::order; }) {
+    if constexpr (std::same_as<V, bool>) {
+      out.set(typename F::value_type(val ? 1 : 0));
+    } else if (!set_computed(out, val)) {
+      return "a value that does not fit its wire integer field";
+    }
+  } else if constexpr (requires { typename F::value_type; F::order; }) {
+    using VT = typename F::value_type;
+    if constexpr (both_ints_v<VT, V>) {
+      if (!std::in_range<VT>(val)) return "a value that does not fit its wire integer field";
+    }
+    out = F{VT(val)};
+  } else {
+    if constexpr (both_ints_v<F, V>) {
+      if (!std::in_range<F>(val)) return "a value that does not fit its integer field";
+    }
+    out = static_cast<F>(val);
+  }
+  return nullptr;
+}
+}  // namespace detail
+
 /// Zero-copy mutable overlay over an existing wire buffer — the write-side twin of view<T>.
 /// Supports single-field in-place patching via set<"field">(val) at compile-time BitOff
 /// and in-place recompute(ctx) for computed<T> calc & checksum fields.
@@ -782,74 +838,10 @@ struct mut_view {
       const char* err = nullptr;
       if constexpr (std::same_as<RV, F>) {
         err = detail::emit_field_at<F, off, false>(val, p, dflt, bad_field);
-      } else if constexpr (requires { F::order; F::bits; }) {
-        using VT = typename F::value_type;
-        constexpr unsigned N = F::bits;
-        if constexpr (std::same_as<RV, bool>) {
-          F tmp{VT(val ? 1 : 0)};
-          err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-        } else if constexpr (std::is_signed_v<VT>) {
-          if (!std::in_range<std::int64_t>(val)) {
-            err = "a value outside its signed bit field";
-          } else {
-            const auto s = std::int64_t(val);
-            if constexpr (N < 64) {
-              constexpr std::int64_t lo = -(std::int64_t(1) << (N - 1)),
-                                     hi = (std::int64_t(1) << (N - 1)) - 1;
-              if (s < lo || s > hi) err = "a value outside its signed bit field";
-            }
-            if (!err) {
-              F tmp{VT(s)};
-              err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-            }
-          }
-        } else {
-          if (!std::in_range<std::uint64_t>(val)) {
-            err = "a value wider than its bit field";
-          } else {
-            const auto u = std::uint64_t(val);
-            if constexpr (N < 64) {
-              if ((u >> N) != 0) err = "a value wider than its bit field";
-            }
-            if (!err) {
-              F tmp{VT(u)};
-              err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-            }
-          }
-        }
-      } else if constexpr (requires { typename F::value_type; F::wire_bytes; F::order; }) {
-        F tmp{};
-        if constexpr (std::same_as<RV, bool>) {
-          tmp.set(typename F::value_type(val ? 1 : 0));
-          err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-        } else if (!detail::set_computed(tmp, val)) {
-          err = "a value that does not fit its wire integer field";
-        } else {
-          err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-        }
-      } else if constexpr (requires { typename F::value_type; F::order; }) {
-        using VT = typename F::value_type;
-        if constexpr (std::integral<VT> && std::integral<RV> && !std::same_as<VT, bool> && !std::same_as<RV, bool>) {
-          if (!std::in_range<VT>(val)) {
-            err = "a value that does not fit its wire integer field";
-          } else {
-            F tmp{VT(val)};
-            err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-          }
-        } else {
-          F tmp{VT(val)};
-          err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-        }
-      } else if constexpr (std::integral<F> && std::integral<RV> && !std::same_as<F, bool> && !std::same_as<RV, bool>) {
-        if (!std::in_range<F>(val)) {
-          err = "a value that does not fit its integer field";
-        } else {
-          F tmp = static_cast<F>(val);
-          err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
-        }
       } else {
-        F tmp = static_cast<F>(val);
-        err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
+        F tmp{};
+        err = detail::convert_for_set(tmp, val);
+        if (!err) err = detail::emit_field_at<F, off, false>(tmp, p, dflt, bad_field);
       }
       if (err) [[unlikely]]
         return unexpected<encode_error>(
