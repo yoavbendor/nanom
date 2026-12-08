@@ -20,3 +20,4 @@ bindings/python/**/__pycache__/
 bindings/python/nanom_shark/build/
 bindings/python/nanom_shark/*.so
 .venv-nstest/
+__pycache__/

@@ -7,7 +7,9 @@
 // Four-layer distinction from parser combinators (`nanom::`):
 //   1. Dedicated namespace `nanom::craft` (idiomatic alias `namespace nc = nanom::craft;`).
 //   2. Non-colliding, write-oriented verbs (`put_*`, `cat`, `frame`, `each`, `when`,
-//      `length_prefix`, `align_to`, `framed_by`, `prefixed_with`, `padded_to`, `write`, `size_of`).
+//      `length_prefix`, `align_to`, `framed_by`, `prefixed_with`, `padded_to`, `write`, `size_of`);
+//      floats, varints, bit fields, text numbers, C strings, counted lists and variants are in
+//      craft_values.hpp, included at the end of this file.
 //   3. Disjoint `Crafter` concept (`crafter_tag` + `.write(sink)` instead of `operator()(input)`):
 //      a Crafter can NEVER satisfy `nanom::Parser` and vice versa.
 //   4. Distinct operators: `+` for byte-stream concatenation (`c1 + c2`), and `|` ONLY with
@@ -53,6 +55,15 @@ expected<std::size_t, encode_error> size_of(const C& c) {
   return c.write(s);
 }
 
+/// A parser passed where a crafter is expected (to_vector / size_of / write).
+template <class P>
+  requires(::nanom::Parser<std::remove_cvref_t<P>> && !Crafter<P>)
+expected<std::vector<std::byte>, encode_error> to_vector(const P&) {
+  static_assert(Crafter<P>, "nanom::craft::to_vector: the argument is a parser (nm::...), which reads "
+                            "bytes; to write, build a crafter: nc::put_*(value), nc::put_struct(v), ...");
+  return unexpected(encode_error{});
+}
+
 /// Convenience helper: execute a crafter into a fresh std::vector<std::byte>.
 template <Crafter C>
 expected<std::vector<std::byte>, encode_error> to_vector(const C& c) {
@@ -95,12 +106,39 @@ struct put_uint_crafter : crafter_tag {
   }
 };
 
+/// The wire bits of integer `v` for a field of `Bits` bits: a value that fits as unsigned
+/// (0 .. 2^Bits-1) or as signed (-2^(Bits-1) .. -1, written as two's complement) is kept; anything
+/// else comes back with bits above `Bits` set, so the crafter reports it instead of truncating.
+template <std::size_t Bits, std::integral T>
+constexpr std::uint64_t wire_bits(T v) noexcept {
+  if constexpr (std::is_signed_v<T>) {
+    if (v < 0) {
+      if constexpr (Bits >= 64) {
+        return std::uint64_t(v);
+      } else {
+        constexpr std::int64_t lowest = -(std::int64_t(1) << (Bits - 1));
+        if (std::int64_t(v) < lowest) return ~std::uint64_t(0);
+        return std::uint64_t(v) & ((std::uint64_t(1) << Bits) - 1);
+      }
+    }
+  }
+  return std::uint64_t(v);
+}
+
 template <std::size_t Bytes, std::endian Order, class ArgT>
 struct put_uint_fn {
   static constexpr std::size_t fixed_size = Bytes;
 
   constexpr put_uint_crafter<Bytes, Order> operator()(ArgT v) const noexcept {
     return {{}, static_cast<std::uint64_t>(v)};
+  }
+  /// Any other integer type is range-checked instead of narrowed: `put_u8(v.size())` with 300
+  /// elements is an encode_error, not a silent 44. Negative values in the signed range are
+  /// written as two's complement (`put_be16(-2)` -> FF FE).
+  template <std::integral T>
+    requires(!std::same_as<T, ArgT>)
+  constexpr put_uint_crafter<Bytes, Order> operator()(T v) const noexcept {
+    return {{}, wire_bits<8 * Bytes>(v)};
   }
 
   /// Range-checked factory from std::size_t (used by length_prefix / prefixed_with).
@@ -430,6 +468,15 @@ constexpr detail::put_struct_crafter<H, Ctx> put_struct(const H& hdr, const Ctx&
                                                         std::endian dflt = std::endian::native) {
   return {{}, hdr, ctx, dflt};
 }
+/// Undescribed H: a fix-it message instead of "no matching function".
+template <class H, class... Rest>
+  requires(!Described<H>)
+constexpr detail::put_bytes_crafter put_struct(const H&, const Rest&...) {
+  static_assert(Described<H>, "nanom::craft::put_struct(v): the type of v is not described: add "
+                              "NANOM_DESCRIBE(T, field1, field2, ...) after the struct, at global scope "
+                              "(outside any namespace), listing every field in wire order");
+  return {};
+}
 
 // ---------------------------------------------------------------------------
 // 47. Structural crafters
@@ -473,6 +520,9 @@ constexpr detail::when_crafter<std::decay_t<C>> when(bool cond, C&& inner) {
 template <class LenFn, Crafter Body>
 constexpr detail::length_prefix_crafter<std::decay_t<LenFn>, std::decay_t<Body>> length_prefix(
     LenFn&& len_fn, Body&& body) {
+  static_assert(!::nanom::Parser<std::decay_t<LenFn>>,
+                "nanom::craft::prefixed_with / length_prefix: pass a crafter function such as "
+                "nc::put_be16 or nc::put_uleb128 (no call parentheses), not a parser like nm::be_u16");
   return {{}, std::forward<LenFn>(len_fn), std::forward<Body>(body)};
 }
 
@@ -491,6 +541,21 @@ constexpr detail::align_crafter<std::decay_t<Body>> align_to(std::size_t alignme
 template <Crafter C1, Crafter C2>
 constexpr auto operator+(C1&& a, C2&& b) {
   return cat(std::forward<C1>(a), std::forward<C2>(b));
+}
+namespace detail {
+struct parser_plus_crafter {};  // what `parser + crafter` names: not a crafter, so it never composes
+}  // namespace detail
+/// A parser on one side of `+`: say which crafter to use instead.
+template <class A, class B>
+  requires((Crafter<A> && ::nanom::Parser<std::remove_cvref_t<B>>) ||
+           (::nanom::Parser<std::remove_cvref_t<A>> && Crafter<B>))
+constexpr detail::parser_plus_crafter operator+(A&&, B&&) {
+  static_assert(Crafter<A> && Crafter<B>,
+                "nanom::craft: `+` joins crafters, but one side is a parser (nm::...). Parsers read; "
+                "to write, use the matching crafter with a value: nm::u8 -> nc::put_u8(v), "
+                "nm::be_u16 -> nc::put_be16(v), nm::tag(\"..\") -> nc::put_lit(\"..\"), "
+                "nm::strct<T>() -> nc::put_struct(v)");
+  return {};
 }
 
 /// Wrapping/framing pipe adaptor — strictly disjoint from nanom::parser_adaptor.
@@ -544,5 +609,8 @@ constexpr auto padded_to(std::size_t alignment, std::byte pad = std::byte{0}) {
 }
 
 }  // namespace nanom::craft
+
+// More leaf writers (floats, varints, bit fields, text numbers, C strings, counted lists, variants)
+#include "craft_values.hpp"
 
 #endif  // NANOM_CRAFT_HPP_INCLUDED

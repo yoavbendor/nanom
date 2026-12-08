@@ -59,8 +59,12 @@ const std::span<std::byte> wire = sink.written();
 |---|---|
 | `strct<T>()`, `overlay<T>()` | `put_struct`, `to_bytes`, `emit`, `emit_frame`, `overlay_mut<T>` |
 | combinators (`u8`, `be_u16`…, `uleb128`, `tag`, `take`, `length_data`, `many0`…) | crafters (`put_u8`, `put_be16`…, `put_uleb128`, `put_lit`, `put_bytes`, `prefixed_with`, `each`…); see the [cheat sheet](CHEATSHEET.md#crafting-counterparts) |
+| `be_i16`…, `be_f32`/`le_f64`, `sleb128`, `zigzag_varint`, `vlq` | `put_be16(-2)` (signed values in range), `put_be_f32`…`put_le_f64`, `put_sleb128`, `put_zigzag`, `put_vlq` |
+| `bits(bseq(take_bits(3), …))`, msb0 / lsb0 | `put_bits<3, 1, 12>(a, b, c)`, `put_bits_lsb0<…>` |
+| `dec<T>()`, `hex<T>()`, `double_`; C strings | `put_dec`, `put_hex(v, digits)`, `put_float`; `put_cstr` |
+| `length_count(u8, p)`; `alt` into a `std::variant` | `each_counted(put_u8, items, fn)`; `put_variant(v, fn)` |
 | `parse_record<T>()` | `emit_record`, `record_size` |
-| `verify_computed<T>()` | `computed<T>` (`calc<"f">`, `checksum<"f">`) |
+| `verify_computed<T>()` | `computed<T>` (`calc<"f">`, `checksum<"f">`); `nm::keep<"f">()` writes a chosen wrong value |
 | Thrift compact `thrift_compact<M>()` | `thrift_compact_encode`, `thrift_compact_size` ([Tagged](TAGGED.md#writing)) |
 | protobuf `protobuf<M>()` | `protobuf_encode`, `protobuf_size` ([Protobuf](PROTOBUF.md)) |
 | columnar page decoders | `rle_hybrid_encode`, `delta_binary_packed_encode`, `byte_stream_split_encode`, `delta_prefix_encode`, dictionaries, statistics, `fastlanes::pack_1024` ([Columnar](COLUMNAR.md)) |
@@ -69,13 +73,12 @@ const std::span<std::byte> wire = sink.written();
 | COBS / SLIP / HDLC `*_frame()` and `*_decode` | `cobs_encode`, `slip_encode`, `hdlc_encode` ([Extensions](EXTENSIONS.md)) |
 | `inet::checksum`, CRC presets, `crc_custom<…>` | the same functions compute what you write |
 
-**Read-only today** (planned, in this order): crafting counterparts for signed and floating-point
-numbers, signed/zigzag varints, bit-level fields, text numbers and C strings as standalone crafters
-(inside a described struct, `be<float>`, `ibits<N>` and friends already write); a way to write a
-chosen wrong length or checksum directly (today: write, then patch with `overlay_mut`); tagged
-unions, terminator-ended lists and offset fields in `record_rules`; writers in `nanom_shark` (PCAP /
-PCAPNG, IP fragmentation, SOME/IP-SD, gPTP, LLDP builders; its header structs already write with
-`put_struct`); Snappy / LZ4 compression; a runtime-composed crafter to match `dyn<T>`.
+### Read-only today (planned)
+
+In this order: tagged unions, terminator-ended lists and offset fields in `record_rules`; writers in
+`nanom_shark` (PCAP / PCAPNG files, IP fragmentation, SOME/IP-SD, gPTP, LLDP builders; its header
+structs already write with `put_struct`); Snappy / LZ4 compression; a runtime-composed crafter to
+match `dyn<T>`. The full read ↔ write map, checked by CI, is [Symmetry](SYMMETRY.md).
 
 ## Testing what you write
 

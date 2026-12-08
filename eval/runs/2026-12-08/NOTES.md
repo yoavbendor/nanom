@@ -31,9 +31,9 @@ The docs were those of commit 90c6377 (phase 1 of the docs plan).
 | unsure `crc32` is the PNG/zlib CRC; streaming `update()` only in a header comment | 01, 08 | GOTCHAS "Checksums" + RECIPES + SKILL |
 | unsure `inet::checksum` of a valid header is 0 | 03 | GOTCHAS + SKILL |
 | `nm` / `nc` aliases never stated as the convention | 07, 08 | GOTCHAS names table |
-| big-endian varint (MIDI VLQ) has no primitive | 04 | phase 3 candidate (`vlq<T>()` / `put_vlq`) |
+| big-endian varint (MIDI VLQ) has no primitive | 04 | done in phase 3: `nm::vlq<T>()` / `nc::put_vlq` (GOTCHAS: `vlq` is not `uleb128`) |
 | `record_rules` can't say "present if bit 0 of flags" + CRC over a span | 10 | phase 5 (record_rules depth) |
-| `put_u8`/`put_be16` force casts; `put_bytes` of `std::array<uint8_t,N>` unclear | 07, 10 | phase 3 (checked puts, more `put_bytes` overloads) |
+| `put_u8`/`put_be16` force casts; `put_bytes` of `std::array<uint8_t,N>` unclear | 07, 10 | checked puts done in phase 3 (out-of-range is an `encode_error`; negatives are two's complement) |
 | `to_vector` returns `expected`: everyone wrote `*` or a fallback | 06–10 | consider `to_vector_or_throw` / docs |
 
 **Reading the score.** Passing is high, but several solutions use nanom lightly (hand-written loops

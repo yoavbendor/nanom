@@ -195,12 +195,23 @@ std::vector<std::byte> craft_bad_checksum() {
   (void)hdr->set<"csum">(0xDEAD);         // in place, nothing else changes
   return wire;                            // msg_is_valid(wire) == false
 }
+
+// Or keep a value you choose while the rest is computed: a wrong length with a correct checksum.
+auto craft_bad_length() {
+  return nc::to_vector(nc::put_lit("hello") | nc::framed_by(msg_hdr{0xCAFE, 999, 0}, nm::keep<"length">()));
+}
 // [/snippet:bad_packet]
 
 static void test_bad_packet() {
   auto bad = craft_bad_checksum();
   CHECK(bad.size() == 11 && !msg_is_valid(bad));
   CHECK(nm::strct<msg_hdr>()(nm::from(bad)));  // still parses: only the checksum is wrong
+  auto bad_len = craft_bad_length();
+  CHECK(bad_len && bad_len->size() == 11 && !msg_is_valid(*bad_len));
+  auto h = nm::strct<msg_hdr>()(nm::from(*bad_len));
+  std::array<std::byte, 6> zeroed{};       // the checksum covers the header with its own field zeroed
+  std::copy_n(bad_len->begin(), 4, zeroed.begin());
+  CHECK(h && h->value.length == 999 && h->value.csum == nm::crc16_ccitt_false::compute(zeroed));
 }
 
 // [snippet:record]

@@ -179,6 +179,14 @@ nanom_exe(nanom_craft_tests tests/test_craft.cpp)
 add_test(NAME nanom_craft_tests COMMAND nanom_craft_tests)
 nanom_exe_strict(nanom_craft_tests_strict tests/test_craft.cpp)
 add_test(NAME nanom_craft_tests_strict COMMAND nanom_craft_tests_strict)
+nanom_exe(nanom_symmetry tests/symmetry.cpp)
+add_test(NAME symmetry COMMAND nanom_symmetry)
+nanom_exe(nanom_craft_values_tests tests/test_craft_values.cpp)
+add_test(NAME nanom_craft_values_tests COMMAND nanom_craft_values_tests)
+nanom_exe_strict(nanom_craft_values_tests_strict tests/test_craft_values.cpp)
+add_test(NAME nanom_craft_values_tests_strict COMMAND nanom_craft_values_tests_strict)
+nanom_exe_generation(nanom_craft_values_tests_nogen 0 tests/test_craft_values.cpp)
+add_test(NAME nanom_craft_values_tests_nogen COMMAND nanom_craft_values_tests_nogen)
 # Checksums (checksum.hpp): Internet checksum (RFC 1071/1624, pseudo-headers, scatter/gather) and
 # the AUTOSAR CRC set against bitwise references and the SWS_Crc check values; emit computed fields.
 nanom_exe(nanom_checksum_tests tests/test_checksum.cpp)
@@ -613,6 +621,12 @@ if(NANOM_BUILD_FUZZERS)
       target_compile_definitions(fuzz_${fz} PRIVATE NANOM_GENERATION=1 NANOM_GUARD_VIEWS=1)
     endif()
   endforeach()
+endif()
+
+# docs/SYMMETRY.md must list every read header with its writer and an existing test
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME symmetry_map COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_symmetry.py)
 endif()
 
 # ---- test labels: `ctest -L quick` is the edit-compile-test loop (~70 tests, a few seconds) ----

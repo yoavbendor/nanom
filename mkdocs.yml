@@ -69,6 +69,7 @@ nav:
       - Recipes (parse and craft): RECIPES.md
       - Cheat sheet (nom → nanom → craft): CHEATSHEET.md
       - Crafting (writing formats): CRAFTING.md
+      - Read ↔ write symmetry: SYMMETRY.md
       - Gotchas: GOTCHAS.md
       - Header map: HEADERS.md
       - C++26 reflection: P2996_COMPAT.md

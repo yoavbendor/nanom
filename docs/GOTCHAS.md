@@ -86,17 +86,21 @@ nanom parser; it is also the first section of `llms-full.txt`.
 - **Crafters and parsers are separate vocabularies.** Crafters live in `nanom::craft`
   (`namespace nc = nanom::craft;`), join with `+`, and wrap with `|` adaptors (`body |
   nc::framed_by(hdr)`). A crafter is never a parser, and a parser is never a crafter.
-- **`nc::put_u8` / `put_be16` / ... take their exact-width type**, so `nc::put_u8(v.size())` is
-  narrowed by C++ itself before nanom sees the value: a count of 300 is written as 44. Check that a
-  count fits before writing it, or let nanom write lengths for you: `body | nc::prefixed_with(...)`,
-  `record_rules` (`sized_by`, `counted_by`) and `computed<T>` all refuse values that do not fit.
+- **`nc::put_u8` / `put_be16` / ... check the range**: `nc::put_u8(v.size())` with 300 elements is
+  an `encode_error` ("an integer value wider than its wire width"), not a silent 44. Negative values
+  down to the signed minimum are written as two's complement, so `put_be16(-2)` is `FF FE`. For
+  counts and lengths, `nc::each_counted`, `body | nc::prefixed_with(...)`, `record_rules` and
+  `computed<T>` write the number for you.
 - **`nc::to_vector(c)` returns `expected<std::vector<std::byte>, encode_error>`**: check it, then use
   `*v`. Writing fails, rather than truncating, when a value does not fit its field.
 - **Computed fields see the payload only through a frame.** `nc::put_struct(h)` alone computes
   lengths and checksums with an empty payload; use `payload | nc::framed_by(h)` (or `emit_frame`).
-- **Deliberately wrong values** (negative tests): write the frame, then patch the field with
-  `nm::overlay_mut<T>(span)->set<"field">(value)`. See the
+- **Deliberately wrong values** (negative tests): `nc::framed_by(hdr, nm::keep<"length">())` writes
+  the length you put in `hdr` instead of computing it (the other computed fields still are); or
+  patch any field afterwards with `nm::overlay_mut<T>(span)->set<"field">(value)`. See the
   [bad-packet recipe](RECIPES.md#bad-packets-for-negative-tests).
+- **`vlq` is not `uleb128`**: both are 7 bits per byte, but `vlq` (MIDI, ASN.1 OIDs, Git) puts the
+  most significant group first. `nc::put_vlq` / `nm::vlq<T>()` vs `nc::put_uleb128` / `nm::uleb128<T>()`.
 
 ## Build
 

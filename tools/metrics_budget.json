@@ -37,10 +37,6 @@
    "lines": 63,
    "cc": 23
   },
-  "nanom/emit.hpp::emit_struct": {
-   "lines": 71,
-   "cc": 14
-  },
   "nanom/emit.hpp::recompute#1": {
    "lines": 66,
    "cc": 12

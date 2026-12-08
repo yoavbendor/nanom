@@ -167,9 +167,10 @@ static_assert(!nm::Parser<PutU8>);
 static_assert(nm::Parser<decltype(nm::u8)>);
 static_assert(!nc::Crafter<decltype(nm::u8)>);
 
-// Mixing parsers and crafters with `+` or `|` MUST NOT compile!
+// Mixing parsers and crafters with `+` or `|` MUST NOT compile! (`parser + crafter` is declared, so
+// that using it stops at a static_assert naming the crafter to use; it never yields a crafter.)
 template <class A, class B>
-concept can_add = requires(A a, B b) { a + b; };
+concept can_add = requires(A a, B b) { { a + b } -> nc::Crafter; };
 template <class A, class B>
 concept can_pipe = requires(A a, B b) { a | b; };
 

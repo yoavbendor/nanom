@@ -176,6 +176,11 @@ std::vector<std::byte> craft_bad_checksum() {
   (void)hdr->set<"csum">(0xDEAD);         // in place, nothing else changes
   return wire;                            // msg_is_valid(wire) == false
 }
+
+// Or keep a value you choose while the rest is computed: a wrong length with a correct checksum.
+auto craft_bad_length() {
+  return nc::to_vector(nc::put_lit("hello") | nc::framed_by(msg_hdr{0xCAFE, 999, 0}, nm::keep<"length">()));
+}
 ```
 
 ## Variable-length records

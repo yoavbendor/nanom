@@ -25,6 +25,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace nm = nanom;
@@ -171,7 +172,8 @@ API("binary numbers", parser_of<decltype(nm::u8), std::uint8_t> && parser_of<dec
         parser_of<decltype(nm::uint_<std::uint32_t>(std::endian::big)), std::uint32_t>);
 API("variable-length integers", parser_of<decltype(nm::uleb128()), std::uint64_t> && parser_of<decltype(nm::sleb128()), std::int64_t> &&
         nm::Parser<decltype(nm::zigzag_varint<std::int32_t>())> && parser_of<decltype(nm::varint_u64), std::uint64_t> &&
-        nm::Parser<decltype(nm::varint_u32)>);
+        nm::Parser<decltype(nm::varint_u32)> && parser_of<decltype(nm::vlq()), std::uint32_t> &&
+        parser_of<decltype(nm::vlq<std::uint64_t>(10)), std::uint64_t>);
 API("text numbers", parser_of<decltype(nm::dec<std::uint32_t>()), std::uint32_t> &&
         parser_of<decltype(nm::hex<std::uint32_t>()), std::uint32_t> && parser_of<decltype(nm::float_), float> &&
         parser_of<decltype(nm::double_), double>);
@@ -326,6 +328,10 @@ API("mut_view<T>: valid / raw / as_view / get / set / recompute", requires(nm::m
 });
 // constexpr encoding (docs: "to_bytes ... constexpr")
 API("to_bytes_exact usable in constant expressions", nm::to_bytes_exact(plain{0x1234, {5, 6}})[0] == std::byte{0x12});
+API("keep<\"f\"...>(ctx): write the given value of a computed field", requires {
+  { nm::keep<"length">() } -> std::derived_from<nm::emit_ctx>;
+  { nm::keep<"a", "b">(nm::emit_ctx{}) } -> std::same_as<nm::keep_ctx<nm::emit_ctx, "a", "b">>;
+});
 API("to_bytes with computed fields is constexpr", (*nm::to_bytes(api_len{}, nm::emit_ctx{}))[1] == std::byte{4});
 }  // namespace emit_surface
 
@@ -360,6 +366,19 @@ API_SAME("write(crafter, sink)", decltype(nc::write(std::declval<const Bytes&>()
          nm::expected<std::size_t, nm::encode_error>);
 API_SAME("size_of(crafter)", decltype(nc::size_of(std::declval<const Bytes&>())), nm::expected<std::size_t, nm::encode_error>);
 API_SAME("to_vector(crafter)", decltype(nc::to_vector(std::declval<const Bytes&>())), nm::expected<std::vector<std::byte>, nm::encode_error>);
+// craft_values.hpp (included by craft.hpp): the writers of the remaining value parsers
+API("put_{be,le}_f{32,64}", nc::Crafter<decltype(nc::put_be_f32(1.f))> && nc::Crafter<decltype(nc::put_le_f32(1.f))> &&
+        nc::Crafter<decltype(nc::put_be_f64(1.0))> && nc::Crafter<decltype(nc::put_le_f64(1.0))>);
+API("put_sleb128 / put_zigzag / put_vlq", nc::Crafter<decltype(nc::put_sleb128(-1))> && nc::Crafter<decltype(nc::put_zigzag(-1))> &&
+        nc::Crafter<decltype(nc::put_vlq(1u))>);
+API("put_bits<W...> / put_bits_lsb0<W...>", nc::Crafter<decltype(nc::put_bits<4, 4>(1, 2))> &&
+        nc::Crafter<decltype(nc::put_bits_lsb0<3, 5>(1, 2))>);
+API("put_dec / put_hex / put_float / put_cstr", nc::Crafter<decltype(nc::put_dec(-12))> && nc::Crafter<decltype(nc::put_hex(255u, 4))> &&
+        nc::Crafter<decltype(nc::put_float(1.5))> && nc::Crafter<decltype(nc::put_cstr("x"))>);
+API("each_counted(count_fn, range, fn)", nc::Crafter<decltype(nc::each_counted(nc::put_u8, std::declval<std::vector<int>&>(),
+                                                                                [](int) { return nc::put_u8(1); }))>);
+API("put_variant(variant, fn)", nc::Crafter<decltype(nc::put_variant(std::declval<const std::variant<int, float>&>(),
+                                                                     [](auto) { return nc::put_u8(1); }))>);
 }  // namespace craft_surface
 
 // =====================================================================================

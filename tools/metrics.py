@@ -47,7 +47,7 @@ TIERS = [
         ("nanom/schema.hpp", "R"), ("nanom/soa.hpp", "R"), ("nanom/arrow.hpp", "R"),
         ("nanom/bulk.hpp", "R"), ("nanom/debug.hpp", "R"), ("nanom/testing.hpp", "B")]),
     ("Write & craft", "emit/patch structs, compose frames, two-way records, CRCs, serial framing", [
-        ("nanom/sink.hpp", "W"), ("nanom/emit.hpp", "W"), ("nanom/craft.hpp", "W"),
+        ("nanom/sink.hpp", "W"), ("nanom/emit.hpp", "W"), ("nanom/craft.hpp", "W"), ("nanom/craft_values.hpp", "W"),
         ("nanom/record.hpp", "B"), ("nanom/checksum.hpp", "B"), ("nanom/framing.hpp", "B")]),
     ("Data formats", "Thrift, protobuf, columnar pages, codecs, Parquet/Lance models", [
         ("nanom/tagged.hpp", "R"), ("nanom/tagged_encode.hpp", "W"), ("nanom/protobuf.hpp", "R"),

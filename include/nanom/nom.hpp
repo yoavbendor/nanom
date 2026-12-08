@@ -1033,9 +1033,20 @@ constexpr result<V> alt_step(input in, const error* best, const P& p, const Ps&.
 /// alt(p1, p2, …) — first parser that succeeds wins. Backtracks on
 /// recoverable errors; a cut() failure aborts the whole alt (nom semantics).
 /// All alternatives must yield a common value type.
+namespace detail {
+template <class... Ts> struct alt_value { using type = void; };
+template <class... Ts>
+  requires requires { typename std::common_type<Ts...>::type; }
+struct alt_value<Ts...> { using type = std::common_type_t<Ts...>; };
+}  // namespace detail
 template <Parser P, Parser... Ps>
 constexpr auto alt(P p, Ps... ps) {
-  using V = std::common_type_t<parsed_t<P>, parsed_t<Ps>...>;
+  using common = typename detail::alt_value<parsed_t<P>, parsed_t<Ps>...>::type;
+  static_assert(!std::is_void_v<common>,
+                "nanom::alt: the alternatives produce different types with no common type. Map each "
+                "into one type first, e.g. nm::map(p, [](auto v) { return my_variant{v}; }) "
+                "(docs/RECIPES.md#dispatch-on-a-type-field)");
+  using V = std::conditional_t<std::is_void_v<common>, int, common>;
   return [p, ps...](input in) -> result<V> {
     return detail::alt_step<V>(in, nullptr, p, ps...);
   };
@@ -1947,6 +1958,24 @@ constexpr auto zigzag_varint() {
     return done{S(wide), r->rest};
   };
 }
+/// vlq<U>(max_bytes) — big-endian base-128 ("variable-length quantity": MIDI delta times, ASN.1
+/// tags and OID arcs): 7 bits per byte, most significant group first, the high bit set on every
+/// byte but the last. More than max_bytes bytes, or a value wider than U, is an error.
+template <std::unsigned_integral U = std::uint32_t>
+constexpr auto vlq(std::size_t max_bytes = leb128_max_bytes<U>) {
+  return [max_bytes](input in) -> result<U> {
+    U v = 0;
+    for (std::size_t i = 0; i < in.size(); ++i) {
+      if (i == max_bytes) return make_err(in, "variable-length quantity of at most max_bytes bytes");
+      if ((v >> (8 * sizeof(U) - 7)) != 0) return make_err(in, "variable-length quantity fitting the target width");
+      const std::uint8_t b = in[i];
+      v = U((v << 7) | (b & 0x7fu));
+      if (!(b & 0x80u)) return done{v, in.advance(i + 1)};
+    }
+    return make_incomplete(in.advance(in.size()), 1);
+  };
+}
+
 inline constexpr auto varint_u32 = [](input in) { return detail::read_uleb128<std::uint32_t>(in); };
 inline constexpr auto varint_u64 = [](input in) { return detail::read_uleb128<std::uint64_t>(in); };
 

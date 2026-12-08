@@ -951,6 +951,17 @@ struct view {
   }
 };
 
+/// Undescribed T: stop with a fix-it message instead of "no matching function". (These overloads
+/// exist only to be diagnosed; nothing checks whether strct<T>() is callable.)
+template <class T>
+  requires(!Described<T>)
+constexpr auto strct(std::endian = std::endian::native) {
+  static_assert(Described<T>, "nanom::strct<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
+                              "field2, ...) after the struct, at global scope (outside any namespace), "
+                              "listing every field in wire order");
+  return [](input in) -> result<int> { return make_err(in, "undescribed"); };
+}
+
 /// overlay<T>() — parser yielding a view<T> (bounds-checked, zero-copy).
 template <Described T>
 constexpr auto overlay(std::endian dflt = std::endian::native) {
@@ -966,6 +977,14 @@ constexpr auto overlay(std::endian dflt = std::endian::native) {
     return done{view<T>{in.first, dflt}, in.advance(need)};
 #endif
   };
+}
+template <class T>
+  requires(!Described<T>)
+constexpr auto overlay(std::endian = std::endian::native) {
+  static_assert(Described<T>, "nanom::overlay<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
+                              "field2, ...) after the struct, at global scope (outside any namespace), "
+                              "listing every field in wire order");
+  return [](input in) -> result<int> { return make_err(in, "undescribed"); };
 }
 }  // namespace nanom
 

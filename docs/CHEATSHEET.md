@@ -99,25 +99,31 @@ Orders: `bit_order::msb0` (default, network; nom's only mode) and
 
 Writing uses its own vocabulary in `nanom::craft` (`#include <nanom/craft.hpp>`,
 `namespace nc = nanom::craft;`). Crafters join with `+` and run with `nc::write(c, sink)`,
-`nc::to_vector(c)` or `nc::size_of(c)`. More in [Crafting](CRAFTING.md).
+`nc::to_vector(c)` or `nc::size_of(c)`. More in [Crafting](CRAFTING.md); which modules are two-way
+is in [Read ↔ write symmetry](SYMMETRY.md).
 
 | parse | craft |
 |---|---|
-| `u8`, `be_u16` `be_u24` `be_u32` `be_u48` `be_u64`, `le_*` | `nc::put_u8`, `nc::put_be16` `put_be24` `put_be32` `put_be48` `put_be64`, `nc::put_le*` (each takes its exact-width type) |
+| `u8`, `be_u16` `be_u24` `be_u32` `be_u48` `be_u64`, `le_*` | `nc::put_u8`, `nc::put_be16` `put_be24` `put_be32` `put_be48` `put_be64`, `nc::put_le*`; a value that does not fit the width is an `encode_error` |
+| `be_i*`, `le_i*` | the same `put_*`: a negative value is written as two's complement |
+| `be_f32` `be_f64` `le_f32` `le_f64` | `nc::put_be_f32` `put_be_f64` `put_le_f32` `put_le_f64` |
 | `uleb128<T>()`, `varint_u32` / `varint_u64` | `nc::put_uleb128(v)` |
+| `sleb128<T>()`, `zigzag_varint<T>()`, `vlq<T>()` (MIDI, most significant group first) | `nc::put_sleb128(v)`, `nc::put_zigzag(v)`, `nc::put_vlq(v)` |
+| `bits(bseq(take_bits<T>(3), ...))` | `nc::put_bits<3, 1, 12>(a, b, c)`; `nc::put_bits_lsb0<...>` for `bit_order::lsb0` |
+| `dec<T>()`, `hex<T>()`, `double_` | `nc::put_dec(v)`, `nc::put_hex(v [, min_digits])`, `nc::put_float(v)` |
+| `terminated(take_until("\0"), tag("\0"))` (C string) | `nc::put_cstr(s)` |
 | `tag("...")` | `nc::put_lit("...")` |
 | `take(n)`, `rest` | `nc::put_bytes(span)` |
 | `length_data(np)`, `length_value(np, p)` | `body \| nc::prefixed_with(nc::put_be16)` (any fixed-width `put_*`) |
-| `length_count(np, p)` | `nc::put_uleb128(v.size()) + nc::each(v, fn)`; with a fixed-width count, check it fits first (see [Gotchas](GOTCHAS.md#writing)) |
+| `length_count(np, p)` | `nc::each_counted(nc::put_be16, v, fn)` (a count too large for the prefix is an error) |
 | `seq`, `pair`, `preceded`, `terminated`, `delimited` | `a + b + c`, `nc::cat(a, b, c)` |
 | `many0`, `count`, `separated_list0` | `nc::each(range, [](auto& x) { return crafter; })` |
 | `opt(p)`, `cond(b, p)` | `nc::when(b, c)` |
-| `alt(...)` into a `std::variant` | `std::visit` returning a crafter per alternative ([recipe](RECIPES.md#dispatch-on-a-type-field)) |
+| `alt(...)` into a `std::variant` | `nc::put_variant(v, fn)`: `fn` gets the active alternative and returns its crafter ([recipe](RECIPES.md#dispatch-on-a-type-field)) |
 | skipping padding | `nc::put_pad(n [, fill])`, `body \| nc::padded_to(n)`, `nc::align_to(n, body)` |
 | `strct<T>()`, `overlay<T>()` | `nc::put_struct(v)`, `nm::to_bytes(v)`, `nm::emit(v, span)`; in place: `nm::overlay_mut<T>(span)->set<"f">(x)` |
-| `verify_computed<T>(wire)` | `nm::computed<T>` + `body \| nc::framed_by(hdr)` fill lengths and checksums in |
+| `verify_computed<T>(wire)` | `nm::computed<T>` + `body \| nc::framed_by(hdr)` fill lengths and checksums in; `nc::framed_by(hdr, nm::keep<"length">())` writes the value you gave instead (negative tests) |
 | `parse_record<T>()` | `nm::emit_record(v, sink)`, `nm::record_size(v)` |
-| `be_i*`, `le_i*`, `be_f32` / `f64`, `sleb128`, `zigzag_varint`, `take_bits`, `dec` / `hex` / `float_` | no standalone crafter yet (planned). Inside a described struct, `be<std::int16_t>`, `be<float>`, `ibits<N>` fields already write via `put_struct` |
 | errors: `error`, `render(in)` | `encode_error{what, message, field}` |
 
 ## runtime composition (nom: `Rc<dyn Fn>`) — `<nanom/dyn.hpp>`

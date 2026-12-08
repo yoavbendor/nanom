@@ -18,7 +18,8 @@ have Rust nom's names. A described struct can be both parsed and written.
    `v.get<"field">()`), and compose variable parts with combinators (`length_data`, `many0`, `alt`,
    `flat_map`, `verify`, `context`, `cut`).
 3. **Craft** with `nanom::craft` (`<nanom/craft.hpp>`): `nc::put_struct(v)`, `put_u8/be16/…`,
-   `put_bytes`, `put_lit`, joined with `+`; `body | nc::prefixed_with(nc::put_be16)` for length
+   `put_bytes`, `put_lit`, `put_bits<…>`, `put_cstr`, joined with `+`; `nc::each` / `each_counted`
+   for lists, `nc::put_variant` for alternatives; `body | nc::prefixed_with(nc::put_be16)` for length
    prefixes; `nm::computed<T>` + `body | nc::framed_by(hdr)` for length/checksum fields filled in
    automatically; `nm::record_rules<T>` for magic / optional / length- and count-prefixed fields in
    both directions.
@@ -82,8 +83,11 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - `alt` branches must yield one type: map them into a `std::variant`.
 - `many0(p)` fails if `p` can succeed without consuming input.
 - `nanom.hpp` is read-only: include `craft.hpp` / `emit.hpp` / `record.hpp` / `checksum.hpp` to write.
-- `nc::put_u8(x)` / `put_be16(x)` take the exact-width type: C++ narrows a bigger value silently;
-  prefer `prefixed_with`, `record_rules` or `computed<T>` for lengths and counts.
+- `nc::put_u8(x)` / `put_be16(x)` fail with an `encode_error` when `x` does not fit; for lengths and
+  counts prefer `prefixed_with`, `each_counted`, `record_rules` or `computed<T>`.
+- A parser has a crafter for every value type (`put_be_f32`, `put_sleb128`, `put_bits<3, 13>`,
+  `put_dec`, `put_cstr`, `put_variant`, ...): see the cheat sheet's "crafting counterparts".
+- Negative tests: `nc::framed_by(hdr, nm::keep<"length">())` writes a wrong length on purpose.
 - Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) go at global scope.
 - Initialize every field of a struct you write (computed fields too: `hdr{0xCAFE, 0, 0}`).
 

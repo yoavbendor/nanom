@@ -53,6 +53,19 @@ struct emit_ctx {
   std::span<const std::byte> payload{};
 };
 
+/// A context that writes the struct's own value for the named computed fields instead of computing
+/// them: `nm::keep<"checksum">()` or `nm::keep<"length">(my_ctx)`. For negative tests (a wrong
+/// length or checksum on purpose); every other computed field is still computed, so a checksum
+/// covers the deliberately wrong length. Derives from Ctx, so calc / checksum functions written
+/// for Ctx accept it unchanged.
+template <class Ctx, fixed_string... Names>
+struct keep_ctx : Ctx {};
+
+template <fixed_string... Names, class Ctx = emit_ctx>
+constexpr keep_ctx<Ctx, Names...> keep(const Ctx& ctx = Ctx{}) {
+  return {ctx};
+}
+
 template <fixed_string Name, class Fn>
 struct calc_t {
   static constexpr auto name = Name;
@@ -83,6 +96,11 @@ template <class T> struct is_calc : std::false_type {};
 template <fixed_string N, class F> struct is_calc<calc_t<N, F>> : std::true_type {};
 template <class T> struct is_checksum : std::false_type {};
 template <fixed_string N, class F> struct is_checksum<checksum_t<N, F>> : std::true_type {};
+
+/// Does context type Ctx ask to keep (not compute) the field called Name?
+template <class Ctx, fixed_string Name> inline constexpr bool kept_v = false;
+template <class Ctx, fixed_string... Names, fixed_string Name>
+inline constexpr bool kept_v<keep_ctx<Ctx, Names...>, Name> = ((Names.sv() == Name.sv()) || ...);
 
 // ---- bit writing: the exact inverse of read_bits ------------------------------------------------
 constexpr void write_bits(std::byte* p, std::size_t bitoff, unsigned n, std::uint64_t v, bit_order ord) {
@@ -500,6 +518,72 @@ NANOM_ALWAYS_INLINE constexpr auto invoke_checksum(const Fn& fn, std::span<const
   else return fn(wire);
 }
 
+/// emit_struct step 1: apply the calc<> fields of computed<T> to v, in order (fields named in a
+/// keep<...>() ctx keep their value). Returns the first field whose value does not fit, or "".
+template <class T, class Ctx>
+NANOM_ALWAYS_INLINE constexpr std::string_view apply_calcs(T& v, const Ctx& ctx) {
+  std::string_view bad;
+  std::apply(
+      [&](const auto&... spec) {
+        (
+            [&] {
+              using S = std::remove_cvref_t<decltype(spec)>;
+              if constexpr (is_calc<S>::value && !kept_v<Ctx, S::name>) {
+                if (bad.empty() &&
+                    !set_computed(field_ref<T, S::name>(v), invoke_calc(spec.fn, std::as_const(v), ctx)))
+                  bad = S::name.sv();
+              }
+            }(),
+            ...);
+      },
+      computed<T>::fields);
+  return bad;
+}
+
+/// emit_struct step 3: each checksum<> field is computed over the encoding p[0, size) with that
+/// field zeroed, then written in place. Returns the first field that does not fit, or "".
+template <class T, class Ctx>
+NANOM_ALWAYS_INLINE constexpr std::string_view apply_checksums(T& v, std::byte* p, std::endian dflt,
+                                                               const Ctx& ctx) {
+  constexpr auto offs = field_bit_offsets<T>();
+  std::string_view bad;
+  std::apply(
+      [&](const auto&... spec) {
+        (
+            [&] {
+              using S = std::remove_cvref_t<decltype(spec)>;
+              if constexpr (is_checksum<S>::value && !kept_v<Ctx, S::name>) {
+                if (!bad.empty()) return;
+                constexpr std::size_t I = field_index<T, S::name>();
+                static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
+                using F = field_type_at<T, I>;
+                auto& fld = field_ref<T, S::name>(v);
+                F zero{};
+                std::string_view unused_bad;
+                (void)emit_field_at<F, offs[I], false>(zero, p, dflt, unused_bad);
+                auto sum = invoke_checksum(spec.fn, std::span<const std::byte>(p, wire_size_v<T>), ctx);
+                if (!set_computed(fld, sum) || emit_field_at<F, offs[I], false>(fld, p, dflt, unused_bad))
+                  bad = S::name.sv();
+              }
+            }(),
+            ...);
+      },
+      computed<T>::fields);
+  return bad;
+}
+
+/// emit_struct step 2: encode every field of v at p, as it is.
+template <class T>
+NANOM_ALWAYS_INLINE constexpr expected<std::size_t, encode_error> emit_fields(const T& v, std::byte* p,
+                                                                             std::endian dflt) {
+  if constexpr (has_bitfields_v<T>()) zero_struct_bitfields<T, 0>(p);
+  const char* err = nullptr;
+  std::string_view bad_field;
+  if (!emit_fields_at<T, 0, true>(v, p, dflt, err, bad_field)) [[unlikely]]
+    return unexpected<encode_error>(encode_error{err, describe<T>::name(), bad_field});
+  return wire_size_v<T>;
+}
+
 /// Encode v (computed fields applied) into exactly wire_size_v<T> bytes at p.
 template <Described T, class Ctx = emit_ctx>
 NANOM_ALWAYS_INLINE constexpr expected<std::size_t, encode_error> emit_struct(
@@ -507,71 +591,18 @@ NANOM_ALWAYS_INLINE constexpr expected<std::size_t, encode_error> emit_struct(
   static_assert(layout_ok<T>(),
                 "nanom: bit fields must pack to byte boundaries, every non-bit field must start byte-aligned, "
                 "and msb0 / lsb0 runs must not share a byte");
-  constexpr std::size_t size = wire_size_v<T>;
   if constexpr (!has_computed_v<T>) {
     (void)ctx;
-    if constexpr (has_bitfields_v<T>()) zero_struct_bitfields<T, 0>(p);
-    const char* err = nullptr;
-    std::string_view bad_field;
-    if (!emit_fields_at<T, 0, true>(value, p, dflt, err, bad_field)) [[unlikely]]
-      return unexpected<encode_error>(encode_error{err, describe<T>::name(), bad_field});
-    return size;
+    return emit_fields(value, p, dflt);
   } else {
-    constexpr auto offs = field_bit_offsets<T>();
+    constexpr const char* too_wide = "a computed value that does not fit its field";
     T v = value;
-    const auto& specs = computed<T>::fields;
-    // 1. calc fields, in order
-    std::string_view bad;
-    std::apply(
-        [&](const auto&... spec) {
-          (
-              [&] {
-                using S = std::remove_cvref_t<decltype(spec)>;
-                if constexpr (is_calc<S>::value) {
-                  if (bad.empty() && !set_computed(field_ref<T, S::name>(v),
-                                                   invoke_calc(spec.fn, std::as_const(v), ctx)))
-                    bad = S::name.sv();
-                }
-              }(),
-              ...);
-        },
-        specs);
-    if (!bad.empty()) [[unlikely]]
-      return unexpected<encode_error>(encode_error{"a computed value that does not fit its field", describe<T>::name(), bad});
-    // 2. every field (selective bitfield zeroing + compile-time BitOff emission)
-    if constexpr (has_bitfields_v<T>()) zero_struct_bitfields<T, 0>(p);
-    {
-      const char* err = nullptr;
-      std::string_view bad_field;
-      if (!emit_fields_at<T, 0, true>(v, p, dflt, err, bad_field)) [[unlikely]]
-        return unexpected<encode_error>(encode_error{err, describe<T>::name(), bad_field});
-    }
-    // 3. checksum fields: computed over the encoding with the field zeroed, then written in place
-    std::apply(
-        [&](const auto&... spec) {
-          (
-              [&] {
-                using S = std::remove_cvref_t<decltype(spec)>;
-                if constexpr (is_checksum<S>::value) {
-                  if (!bad.empty()) return;
-                  constexpr std::size_t I = field_index<T, S::name>();
-                  static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
-                  using F = field_type_at<T, I>;
-                  auto& fld = field_ref<T, S::name>(v);
-                  F zero{};
-                  std::string_view unused_bad;
-                  (void)emit_field_at<F, offs[I], false>(zero, p, dflt, unused_bad);
-                  if (!set_computed(fld, invoke_checksum(spec.fn, std::span<const std::byte>(p, size), ctx)) ||
-                      emit_field_at<F, offs[I], false>(fld, p, dflt, unused_bad))
-                    bad = S::name.sv();
-                }
-              }(),
-              ...);
-        },
-        specs);
-    if (!bad.empty()) [[unlikely]]
-      return unexpected<encode_error>(encode_error{"a computed value that does not fit its field", describe<T>::name(), bad});
-    return size;
+    if (auto bad = apply_calcs(v, ctx); !bad.empty()) [[unlikely]]            // 1. lengths, counts...
+      return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+    if (auto r = emit_fields(v, p, dflt); !r) [[unlikely]] return r;            // 2. every field
+    if (auto bad = apply_checksums(v, p, dflt, ctx); !bad.empty()) [[unlikely]]  // 3. checksums
+      return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+    return wire_size_v<T>;
   }
 }
 

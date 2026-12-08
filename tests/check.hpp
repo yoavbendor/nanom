@@ -94,6 +94,13 @@ inline void check_contains(std::string_view hay, std::string_view needle, const 
     fail_line(file, line, "expected to find \"" + std::string(needle) + "\" in: " + std::string(hay));
 }
 
+/// Any contiguous range of 1-byte elements (array, vector, string, span; temporaries too) as bytes.
+template <class R>
+std::span<const std::byte> byte_view(const R& r) {
+  static_assert(sizeof(*std::data(r)) == 1, "byte_view: a range of 1-byte elements");
+  return {reinterpret_cast<const std::byte*>(std::data(r)), std::size(r)};
+}
+
 /// value -> bytes -> value -> bytes. `craft(v)` returns expected<vector<byte>, ...>;
 /// `parse(span)` returns a nanom result.
 template <class Craft, class Parse, class T>
@@ -152,4 +159,4 @@ void bytes_roundtrip(const Craft& craft, const Parse& parse, std::span<const std
   nanom_test::bytes_roundtrip(                                                              \
       [&](const auto& v_) { return ::nanom::craft::to_vector((crafter_of)(v_)); },          \
       [&](std::span<const std::byte> b_) { return (parser)(::nanom::from(b_)); },           \
-      std::as_bytes(std::span(bytes)), #bytes, __FILE__, __LINE__)
+      nanom_test::byte_view(bytes), #bytes, __FILE__, __LINE__)
