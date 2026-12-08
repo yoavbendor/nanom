@@ -286,119 +286,155 @@ bool read_len(ctx& c, ptr p, ptr e, std::uint8_t depth, T& out) {
   }
 }
 
+/// A run of unpacked scalar records with the same key: read here, without going back through the
+/// message's field dispatch. `key` is the key of the first one, already read.
+template <class E, class V>
+NANOM_PB_INLINE bool read_scalar_run(ctx& c, ptr& p, ptr e, V& slot, std::span<const std::byte> key) {
+  E x{};
+  if (!read_scalar<E>(c, p, e, x)) return false;
+  slot.push_back(x);
+  if (key.size() == 1) {  // field numbers 1..15: a one-byte key
+    const std::byte k = key[0];
+    while (e - p > 1 && *p == k) {
+      ++p;
+      if (!read_scalar<E>(c, p, e, x)) return false;
+      slot.push_back(x);
+    }
+    return true;
+  }
+  while (std::size_t(e - p) > key.size() && std::memcmp(p, key.data(), key.size()) == 0) {
+    p += key.size();
+    if (!read_scalar<E>(c, p, e, x)) return false;
+    slot.push_back(x);
+  }
+  return true;
+}
+
+/// A length-delimited value's length, checked against the message.
+NANOM_PB_INLINE bool read_length(ctx& c, ptr& p, ptr e, std::uint64_t& n, const char* what) {
+  if (!read_varint(c, p, e, n)) return false;
+  if (n > std::uint64_t(e - p)) return c.fail(what, p);
+  return true;
+}
+
+/// A packed run of a repeated scalar: reserved exactly, then decoded.
+template <class E, class V>
+NANOM_PB_INLINE bool read_packed(ctx& c, ptr& p, ptr e, V& slot) {
+  constexpr std::uint8_t ew = wire_of<E>();
+  std::uint64_t n;
+  if (!read_length(c, p, e, n, "a packed field that fits the message")) return false;
+  const ptr pe = p + n;
+  if constexpr (ew == i32 || ew == i64) {
+    const std::size_t w = ew == i32 ? 4 : 8;
+    if (n % w) return c.fail("a packed fixed-width field of whole values", p);
+    slot.reserve(slot.size() + std::size_t(n / w));
+  } else {  // one value per byte without the continuation bit: an exact count, no regrowth
+    std::size_t count = 0;
+    for (ptr q = p; q < pe; ++q) count += !(std::uint8_t(*q) & 0x80);
+    slot.reserve(slot.size() + count);
+  }
+  while (p < pe)
+    if (E x{}; read_scalar<E>(c, p, pe, x)) slot.push_back(x);
+    else return false;
+  return true;
+}
+
+/// One occurrence of a repeated field: an element (decoded in place), a run of scalars, or a
+/// packed run.
+template <class V>
+NANOM_PB_INLINE bool read_repeated(ctx& c, ptr& p, ptr e, std::uint8_t wt, std::uint8_t depth, V& slot,
+                                   bool& matched, ptr tag_at) {
+  using E = typename V::value_type;
+  constexpr std::uint8_t ew = wire_of<E>();
+  if (wt == ew && !(ew == len && packable<E>)) {  // one element (unpacked / string / message)
+    matched = true;
+    if constexpr (ew == len) {  // decoded in place: a failed element fails the whole decode
+      std::uint64_t n;
+      if (!read_length(c, p, e, n, "a length-delimited field that fits the message")) return false;
+      if (!read_len<E>(c, p, p + n, depth, slot.emplace_back())) return false;
+      p += std::ptrdiff_t(n);
+      return true;
+    } else {
+      return read_scalar_run<E>(c, p, e, slot, std::span<const std::byte>(tag_at, std::size_t(p - tag_at)));
+    }
+  }
+  if constexpr (packable<E>) {
+    if (wt == len) {
+      matched = true;
+      return read_packed<E>(c, p, e, slot);
+    }
+  }
+  return skip_value(c, p, e, wt);  // another wire type: an unknown field
+}
+
+/// A lazily decoded message: keep the bytes, decoded on demand.
+template <class V>
+NANOM_PB_INLINE bool read_lazy(ctx& c, ptr& p, ptr e, std::uint8_t wt, V& slot, bool& matched) {
+  if (wt != len) return skip_value(c, p, e, wt);
+  matched = true;
+  std::uint64_t n;
+  if (!read_length(c, p, e, n, "a length-delimited field that fits the message")) return false;
+  // Protobuf merges a message field that occurs twice; kept bytes cannot be merged, so a second
+  // occurrence is refused rather than letting one silently replace the other unchecked.
+  if (slot.has_value()) return c.fail("a lazily decoded message field that occurs once", p);
+  slot.set_region(p, std::size_t(n));
+  p += std::ptrdiff_t(n);
+  return true;
+}
+
+/// A singular length-delimited field. A message decodes in place, and a repeated occurrence merges
+/// into it (the protobuf rule); a string or bytes value replaces the previous one.
+template <class V>
+NANOM_PB_INLINE bool read_singular_len(ctx& c, ptr& p, ptr e, std::uint8_t depth, V& slot) {
+  using T = inner_t<V>;
+  std::uint64_t n;
+  if (!read_length(c, p, e, n, "a length-delimited field that fits the message")) return false;
+  if constexpr (Message<T> || std::is_same_v<T, empty_struct>) {
+    T* target;
+    if constexpr (opt_like<V>) {
+      if (!slot) slot.emplace();
+      target = &*slot;
+    } else {
+      target = &slot;
+    }
+    if (!read_len<T>(c, p, p + n, depth, *target)) return false;
+  } else if constexpr (opt_like<V>) {
+    T x{};
+    if (!read_len<T>(c, p, p + n, depth, x)) return false;
+    slot = std::move(x);
+  } else {
+    if (!read_len<T>(c, p, p + n, depth, slot)) return false;
+  }
+  p += std::ptrdiff_t(n);
+  return true;
+}
+
 /// Decode one occurrence of a field of member type V (wire type wt) into `slot`.
-/// tag_at: where the field's key starts; the key ends at p (a repeated scalar's unpacked records
-/// usually follow one another; their run is read here without going back through the message's
-/// field dispatch).
+/// tag_at: where the field's key starts; the key ends at p.
 template <class V>
 NANOM_PB_INLINE bool read_field(ctx& c, ptr& p, ptr e, std::uint8_t wt, std::uint8_t depth, V& slot, bool& matched,
                                 ptr tag_at) {
   if constexpr (std::is_same_v<V, unknown_fields>) {  // id 0: never dispatched here
     return skip_value(c, p, e, wt);
   } else if constexpr (is_vector_t<V>::value) {
-    using E = typename V::value_type;
-    constexpr std::uint8_t ew = wire_of<E>();
-    if (wt == ew && !(ew == len && packable<E>)) {  // one element (unpacked / string / message)
-      matched = true;
-      if constexpr (ew == len) {  // decoded in place: a failed element fails the whole decode
-        std::uint64_t n;
-        if (!read_varint(c, p, e, n)) return false;
-        if (n > std::uint64_t(e - p)) return c.fail("a length-delimited field that fits the message", p);
-        if (!read_len<E>(c, p, p + n, depth, slot.emplace_back())) return false;
-        p += std::ptrdiff_t(n);
-        return true;
-      } else {
-        const std::span<const std::byte> key(tag_at, std::size_t(p - tag_at));
-        E x{};
-        if (!read_scalar<E>(c, p, e, x)) return false;
-        slot.push_back(x);
-        if (key.size() == 1) {  // field numbers 1..15: a one-byte key
-          const std::byte k = key[0];
-          while (e - p > 1 && *p == k) {
-            ++p;
-            if (!read_scalar<E>(c, p, e, x)) return false;
-            slot.push_back(x);
-          }
-        } else {
-          while (std::size_t(e - p) > key.size() && std::memcmp(p, key.data(), key.size()) == 0) {
-            p += key.size();
-            if (!read_scalar<E>(c, p, e, x)) return false;
-            slot.push_back(x);
-          }
-        }
-        return true;
-      }
-    }
-    if constexpr (packable<E>) {
-      if (wt == len) {  // packed run
-        matched = true;
-        std::uint64_t n;
-        if (!read_varint(c, p, e, n)) return false;
-        if (n > std::uint64_t(e - p)) return c.fail("a packed field that fits the message", p);
-        const ptr pe = p + n;
-        if constexpr (ew == i32 || ew == i64) {
-          const std::size_t w = ew == i32 ? 4 : 8;
-          if (n % w) return c.fail("a packed fixed-width field of whole values", p);
-          slot.reserve(slot.size() + std::size_t(n / w));
-        } else {  // one value per byte without the continuation bit: an exact count, no regrowth
-          std::size_t count = 0;
-          for (ptr q = p; q < pe; ++q) count += !(std::uint8_t(*q) & 0x80);
-          slot.reserve(slot.size() + count);
-        }
-        while (p < pe)
-          if (E x{}; read_scalar<E>(c, p, pe, x)) slot.push_back(x);
-          else return false;
-        return true;
-      }
-    }
-    return skip_value(c, p, e, wt);  // another wire type: an unknown field
-  } else if constexpr (is_lazy_pb<V>::value) {  // keep the bytes; decoded on demand
-    if (wt != len) return skip_value(c, p, e, wt);
-    matched = true;
-    std::uint64_t n;
-    if (!read_varint(c, p, e, n)) return false;
-    if (n > std::uint64_t(e - p)) return c.fail("a length-delimited field that fits the message", p);
-    // Protobuf merges a message field that occurs twice; kept bytes cannot be merged, so a second
-    // occurrence is refused rather than letting one silently replace the other unchecked.
-    if (slot.has_value()) return c.fail("a lazily decoded message field that occurs once", p);
-    slot.set_region(p, std::size_t(n));
-    p += std::ptrdiff_t(n);
-    return true;
+    return read_repeated(c, p, e, wt, depth, slot, matched, tag_at);
+  } else if constexpr (is_lazy_pb<V>::value) {
+    return read_lazy(c, p, e, wt, slot, matched);
   } else {
     using T = inner_t<V>;
     constexpr std::uint8_t tw = wire_of<T>();
     if (wt != tw) return skip_value(c, p, e, wt);
     matched = true;
     if constexpr (tw == len) {
-      std::uint64_t n;
-      if (!read_varint(c, p, e, n)) return false;
-      if (n > std::uint64_t(e - p)) return c.fail("a length-delimited field that fits the message", p);
-      if constexpr (Message<T> || std::is_same_v<T, empty_struct>) {
-        // decoded in place; a repeated occurrence of a message field merges into it (protobuf rule)
-        T* target;
-        if constexpr (opt_like<V>) {
-          if (!slot) slot.emplace();
-          target = &*slot;
-        } else {
-          target = &slot;
-        }
-        if (!read_len<T>(c, p, p + n, depth, *target)) return false;
-      } else if constexpr (opt_like<V>) {
-        T x{};
-        if (!read_len<T>(c, p, p + n, depth, x)) return false;
-        slot = std::move(x);
-      } else {
-        if (!read_len<T>(c, p, p + n, depth, slot)) return false;
-      }
-      p += std::ptrdiff_t(n);
+      return read_singular_len(c, p, e, depth, slot);
     } else if constexpr (opt_like<V>) {
       T x{};
       if (!read_scalar<T>(c, p, e, x)) return false;
       slot = x;
+      return true;
     } else {
-      if (!read_scalar<T>(c, p, e, slot)) return false;
+      return read_scalar<T>(c, p, e, slot);
     }
-    return true;
   }
 }
 

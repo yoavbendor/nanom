@@ -270,138 +270,186 @@ inline void for_each_ipv6_option(nm::bytes pkt, std::size_t start, std::size_t e
 // through the extension chain — so SRv6 packets correctly reach their L4 header.
 enum class Ipv6ExtKind : u8 { hop_by_hop = 0, routing = 43, fragment = 44, dest_opts = 60, ah = 51 };
 
-template <class V>
-inline WalkResult walk_packet_ext(u32 link_type, nm::bytes pkt, V&& v) {
-  WalkResult res;
-  if (link_type != kLinkTypeEthernet) return res;
-  nm::input in = nm::from(pkt);
+namespace walk_detail {
 
+#if defined(__GNUC__)
+#define NMPROTO_COLD [[gnu::noinline, gnu::cold]] inline
+#else
+#define NMPROTO_COLD inline
+#endif
+
+struct l3_end {
+  u8 proto = 0;            // the L4 protocol (IPv4 protocol / last IPv6 next header)
+  bool has_l4 = true;      // false for a non-first fragment: the bytes are fragment data
+  std::size_t off = 0;     // where the L4 header starts
+};
+
+/// Ethernet and every VLAN tag; `ethertype` is the innermost one and `cur` the L2 payload.
+template <class V>
+NANOM_ALWAYS_INLINE bool walk_l2(nm::input in, V& v, u16& ethertype, nm::input& cur) {
   auto eth = nm::strct<Ethernet>()(in);
-  if (!eth) return res;
+  if (!eth) return false;
   NMPROTO_VISIT(on_offset(in.offset()));
   NMPROTO_VISIT(on_eth(eth->value));
-  u16 ethertype = eth->value.ethertype;
-  nm::input cur = eth->rest;
+  ethertype = eth->value.ethertype;
+  cur = eth->rest;
   while (ethertype == kEtherTypeVlan || ethertype == kEtherTypeQinQ) {
     auto tag = nm::strct<VlanTag>()(cur);
-    if (!tag) return res;
+    if (!tag) return false;
     NMPROTO_VISIT(on_offset(cur.offset()));
     NMPROTO_VISIT(on_vlan(tag->value));
     ethertype = tag->value.inner_ethertype;
     cur = tag->rest;
   }
-
-  // Ethernet + every VLAN tag is behind us; `cur.offset()` is the L2 payload offset (the `14` /
-  // `14 + 4*vlan_count` consumers used to recompute), and `ethertype` is the innermost one.
+  // `cur.offset()` is the L2 payload offset (the `14 + 4*vlan_count` consumers used to recompute)
   NMPROTO_VISIT(on_l2_done(ethertype, cur.offset()));
+  return true;
+}
 
-  u8 ip_proto = 0;
-  bool has_l4 = true;
-  std::size_t after_l3_off = cur.offset();
-  if (ethertype == kEtherTypeIpv4) {
-    auto ip = nm::strct<Ipv4>()(cur);
-    if (!ip) return res;
-    NMPROTO_VISIT(on_offset(cur.offset()));
-    NMPROTO_VISIT(on_ipv4(ip->value));
-    const std::size_t hdr = std::size_t(ip->value.ihl) * 4;
-    const std::size_t l3 = hdr >= nm::wire_size_v<Ipv4> ? hdr : nm::wire_size_v<Ipv4>;
-    if (l3 > cur.size()) return res;
-    after_l3_off = cur.offset() + l3;
-    ip_proto = ip->value.protocol;
-    has_l4 = ip->value.frag_offset == 0;
-  } else if (ethertype == kEtherTypeIpv6) {
-    auto ip = nm::strct<Ipv6>()(cur);
-    if (!ip) return res;
-    NMPROTO_VISIT(on_offset(cur.offset()));
-    NMPROTO_VISIT(on_ipv6(ip->value));
-    std::size_t off = cur.offset() + nm::wire_size_v<Ipv6>;  // past the 40-byte base header
-    u8 nh = ip->value.next_header;
-    u8 srh_order = 0;
-    for (int guard = 0; guard < 64 && is_ipv6_ext(nh); ++guard) {
-      if (off >= pkt.size()) return res;
-      nm::input at = nm::from(pkt).advance(off);
-      NMPROTO_VISIT(on_offset(off));  // this extension header's own offset within `pkt`
-      if (nh == 0 || nh == 60) {  // Hop-by-Hop / Destination Options
-        auto h = nm::strct<Ipv6ExtOpt>()(at);
-        if (!h) return res;
-        const Ipv6ExtKind kind = nh == 0 ? Ipv6ExtKind::hop_by_hop : Ipv6ExtKind::dest_opts;
-        NMPROTO_VISIT(on_ext_opt(kind, h->value));
-        const std::size_t hlen = (std::size_t(h->value.hdr_ext_len) + 1) * 8;
-        const u8 container = nh;  // 0 or 60
-        for_each_ipv6_option(pkt, off + 2, off + hlen,
-                             [&](u8 t, u8 l) { NMPROTO_VISIT(on_ipv6_option(container, t, l)); });
-        nh = h->value.next_header;
-        off += hlen;
-      } else if (nh == 43) {  // Routing header / SRv6 SRH
-        auto h = nm::strct<Ipv6Srh>()(at);
-        if (!h) return res;
-        NMPROTO_VISIT(on_srh(h->value));
-        const std::size_t hlen = (std::size_t(h->value.hdr_ext_len) + 1) * 8;
-        const std::size_t end = (off + hlen <= pkt.size()) ? off + hlen : pkt.size();
-        const std::size_t seg_base = off + 8;
-        const std::uint32_t nseg = std::uint32_t(h->value.last_entry) + 1;
-        for (std::uint32_t i = 0; i < nseg; ++i) {
-          const std::size_t s = seg_base + std::size_t(i) * 16;
-          if (s + 16 > end) break;  // remaining segments don't fit -> stop (bounds-safe)
-          std::array<u8, 16> addr{};
-          std::memcpy(addr.data(), pkt.data() + s, 16);
-          NMPROTO_VISIT(on_srh_segment(srh_order, u8(i), addr));
-        }
-        const std::size_t tlv_start = seg_base + std::size_t(nseg) * 16;
-        for_each_ipv6_option(pkt, tlv_start, end,
-                             [&](u8 t, u8 l) { NMPROTO_VISIT(on_ipv6_option(u8(43), t, l)); });
-        ++srh_order;
-        nh = h->value.next_header;
-        off += hlen;
-      } else if (nh == 44) {  // Fragment (fixed 8 bytes)
-        auto h = nm::strct<Ipv6Fragment>()(at);
-        if (!h) return res;
-        NMPROTO_VISIT(on_fragment(h->value));
-        nh = h->value.next_header;
-        off += 8;
-        // offset_flags is [fragment_offset:13][res:2][M:1] (RFC 8200); a non-zero fragment offset
-        // means the bytes at `off` are fragment DATA, not `nh`'s header -- mirrors the IPv4 gate
-        // above (frag_offset == 0) instead of misparsing fragment payload as a next ext header/L4.
-        if ((std::uint16_t(h->value.offset_flags) >> 3) != 0) {
-          has_l4 = false;
-          break;
-        }
-      } else {  // nh == 51 -> Authentication Header
-        auto h = nm::strct<Ipv6Ah>()(at);
-        if (!h) return res;
-        NMPROTO_VISIT(on_ah(h->value));
-        nh = h->value.next_header;
-        off += (std::size_t(h->value.payload_len) + 2) * 4;
-      }
-    }
-    ip_proto = nh;
-    after_l3_off = off;
-  } else {
-    return res;
+template <class V>
+NANOM_ALWAYS_INLINE bool walk_ipv4(nm::input cur, V& v, l3_end& out) {
+  auto ip = nm::strct<Ipv4>()(cur);
+  if (!ip) return false;
+  NMPROTO_VISIT(on_offset(cur.offset()));
+  NMPROTO_VISIT(on_ipv4(ip->value));
+  const std::size_t hdr = std::size_t(ip->value.ihl) * 4;
+  const std::size_t l3 = hdr >= nm::wire_size_v<Ipv4> ? hdr : nm::wire_size_v<Ipv4>;
+  if (l3 > cur.size()) return false;
+  out = {ip->value.protocol, ip->value.frag_offset == 0, cur.offset() + l3};
+  return true;
+}
+
+/// Hop-by-Hop / Destination Options at `off`: the fixed part, then its TLV options.
+template <class V>
+inline bool walk_ext_opt(nm::bytes pkt, std::size_t& off, u8& nh, V& v) {
+  auto h = nm::strct<Ipv6ExtOpt>()(nm::from(pkt).advance(off));
+  if (!h) return false;
+  const Ipv6ExtKind kind = nh == 0 ? Ipv6ExtKind::hop_by_hop : Ipv6ExtKind::dest_opts;
+  NMPROTO_VISIT(on_ext_opt(kind, h->value));
+  const std::size_t hlen = (std::size_t(h->value.hdr_ext_len) + 1) * 8;
+  const u8 container = nh;  // 0 or 60
+  for_each_ipv6_option(pkt, off + 2, off + hlen, [&](u8 t, u8 l) { NMPROTO_VISIT(on_ipv6_option(container, t, l)); });
+  nh = h->value.next_header;
+  off += hlen;
+  return true;
+}
+
+/// Routing header / SRv6 SRH at `off`: the fixed part, each segment that fits, then its TLVs.
+template <class V>
+inline bool walk_srh(nm::bytes pkt, std::size_t& off, u8& nh, u8& srh_order, V& v) {
+  auto h = nm::strct<Ipv6Srh>()(nm::from(pkt).advance(off));
+  if (!h) return false;
+  NMPROTO_VISIT(on_srh(h->value));
+  const std::size_t hlen = (std::size_t(h->value.hdr_ext_len) + 1) * 8;
+  const std::size_t end = (off + hlen <= pkt.size()) ? off + hlen : pkt.size();
+  const std::size_t seg_base = off + 8;
+  const std::uint32_t nseg = std::uint32_t(h->value.last_entry) + 1;
+  for (std::uint32_t i = 0; i < nseg; ++i) {
+    const std::size_t s = seg_base + std::size_t(i) * 16;
+    if (s + 16 > end) break;  // remaining segments don't fit -> stop (bounds-safe)
+    std::array<u8, 16> addr{};
+    std::memcpy(addr.data(), pkt.data() + s, 16);
+    NMPROTO_VISIT(on_srh_segment(srh_order, u8(i), addr));
   }
-  if (!has_l4 || after_l3_off > pkt.size()) return res;
+  for_each_ipv6_option(pkt, seg_base + std::size_t(nseg) * 16, end,
+                       [&](u8 t, u8 l) { NMPROTO_VISIT(on_ipv6_option(u8(43), t, l)); });
+  ++srh_order;
+  nh = h->value.next_header;
+  off += hlen;
+  return true;
+}
 
-  nm::input after_l3 = nm::from(pkt).advance(after_l3_off);
-  NMPROTO_VISIT(on_offset(after_l3_off));  // the L4 header's offset within `pkt`
-  if (ip_proto == kIpProtoTcp) {
+/// One extension header at `off` (nh says which); advances `off` and `nh`. A Fragment header with
+/// a non-zero offset clears `has_l4`: what follows is fragment data, not `nh`'s header.
+template <class V>
+// Out of line and marked cold: extension headers are rare, and keeping them out of the L2-L4 fast
+// path keeps the walk as small as it was before it was split into functions.
+NMPROTO_COLD bool walk_ext(nm::bytes pkt, std::size_t& off, u8& nh, u8& srh_order, bool& has_l4, V& v) {
+  NMPROTO_VISIT(on_offset(off));  // this extension header's own offset within `pkt`
+  if (nh == 0 || nh == 60) return walk_ext_opt(pkt, off, nh, v);
+  if (nh == 43) return walk_srh(pkt, off, nh, srh_order, v);
+  nm::input at = nm::from(pkt).advance(off);
+  if (nh == 44) {  // Fragment (fixed 8 bytes); offset_flags is [offset:13][res:2][M:1] (RFC 8200)
+    auto h = nm::strct<Ipv6Fragment>()(at);
+    if (!h) return false;
+    NMPROTO_VISIT(on_fragment(h->value));
+    nh = h->value.next_header;
+    off += 8;
+    has_l4 = (std::uint16_t(h->value.offset_flags) >> 3) == 0;
+    return true;
+  }
+  auto h = nm::strct<Ipv6Ah>()(at);  // nh == 51: Authentication Header
+  if (!h) return false;
+  NMPROTO_VISIT(on_ah(h->value));
+  nh = h->value.next_header;
+  off += (std::size_t(h->value.payload_len) + 2) * 4;
+  return true;
+}
+
+/// The IPv6 base header, then its extension chain up to the L4 header.
+template <class V>
+NANOM_ALWAYS_INLINE bool walk_ipv6(nm::bytes pkt, nm::input cur, V& v, l3_end& out) {
+  auto ip = nm::strct<Ipv6>()(cur);
+  if (!ip) return false;
+  NMPROTO_VISIT(on_offset(cur.offset()));
+  NMPROTO_VISIT(on_ipv6(ip->value));
+  std::size_t off = cur.offset() + nm::wire_size_v<Ipv6>;  // past the 40-byte base header
+  u8 nh = ip->value.next_header, srh_order = 0;
+  bool has_l4 = true;
+  for (int guard = 0; guard < 64 && has_l4 && is_ipv6_ext(nh); ++guard) {
+    if (off >= pkt.size()) return false;
+    if (!walk_ext(pkt, off, nh, srh_order, has_l4, v)) return false;
+  }
+  out = {nh, has_l4, off};
+  return true;
+}
+
+/// TCP or UDP at `off`: the ports and where the payload starts.
+template <class V>
+NANOM_ALWAYS_INLINE void walk_l4(nm::bytes pkt, const l3_end& l3, V& v, WalkResult& res) {
+  nm::input after_l3 = nm::from(pkt).advance(l3.off);
+  NMPROTO_VISIT(on_offset(l3.off));  // the L4 header's offset within `pkt`
+  if (l3.proto == kIpProtoTcp) {
     auto tcp = nm::strct<Tcp>()(after_l3);
-    if (!tcp) return res;
+    if (!tcp) return;
     NMPROTO_VISIT(on_tcp(tcp->value));
     const std::size_t hdr = std::size_t(tcp->value.data_offset) * 4;
-    res.l4_payload_offset = after_l3_off + (hdr >= nm::wire_size_v<Tcp> ? hdr : nm::wire_size_v<Tcp>);
+    res.l4_payload_offset = l3.off + (hdr >= nm::wire_size_v<Tcp> ? hdr : nm::wire_size_v<Tcp>);
     res.l4_ports = (std::uint64_t(u16(tcp->value.src_port)) << 16) | u16(tcp->value.dst_port);
     res.reached_l4 = true;
-  } else if (ip_proto == kIpProtoUdp) {
+  } else if (l3.proto == kIpProtoUdp) {
     auto udp = nm::strct<Udp>()(after_l3);
-    if (!udp) return res;
+    if (!udp) return;
     NMPROTO_VISIT(on_udp(udp->value));
     res.l4_payload_offset = udp->rest.offset();
     res.l4_ports = (std::uint64_t(u16(udp->value.src_port)) << 16) | u16(udp->value.dst_port);
     res.reached_l4 = true;
   }
+}
+
+}  // namespace walk_detail
+
+template <class V>
+inline WalkResult walk_packet_ext(u32 link_type, nm::bytes pkt, V&& v) {
+  WalkResult res;
+  if (link_type != kLinkTypeEthernet) return res;
+  u16 ethertype = 0;
+  nm::input cur = nm::from(pkt);
+  if (!walk_detail::walk_l2(nm::from(pkt), v, ethertype, cur)) return res;
+  walk_detail::l3_end l3;
+  if (ethertype == kEtherTypeIpv4) {
+    if (!walk_detail::walk_ipv4(cur, v, l3)) return res;
+  } else if (ethertype == kEtherTypeIpv6) {
+    if (!walk_detail::walk_ipv6(pkt, cur, v, l3)) return res;
+  } else {
+    return res;
+  }
+  if (!l3.has_l4 || l3.off > pkt.size()) return res;
+  walk_detail::walk_l4(pkt, l3, v, res);
   return res;
 }
 
 #undef NMPROTO_VISIT
+#undef NMPROTO_COLD
 
 }  // namespace nmproto

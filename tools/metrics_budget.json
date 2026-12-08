@@ -121,10 +121,6 @@
    "lines": 40,
    "cc": 31
   },
-  "nanom/protobuf.hpp::read_field": {
-   "lines": 109,
-   "cc": 49
-  },
   "nanom/protobuf.hpp::read_message": {
    "lines": 37,
    "cc": 16
@@ -204,10 +200,6 @@
   "nanom_shark/protocols.hpp::walk_packet": {
    "lines": 60,
    "cc": 18
-  },
-  "nanom_shark/protocols.hpp::walk_packet_ext": {
-   "lines": 130,
-   "cc": 35
   },
   "nanom_shark/streaming.hpp::feed_epb": {
    "lines": 83,
