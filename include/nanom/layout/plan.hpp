@@ -446,6 +446,11 @@ inline bool name_matches(std::string_view p, std::string_view s) {
   return s[p.size()] == '.' || s[p.size()] == '[';
 }
 
+namespace detail {
+struct name_trie_node;
+using name_trie = std::vector<name_trie_node>;
+}  // namespace detail
+
 class plan {
  public:
   /// Compile the scalars of `raw_file`. `enums` may be null.
@@ -582,6 +587,13 @@ class plan {
   std::vector<std::string> warnings_;
   bool has_signals_ = false, conditional_ = false, scaled_ = false;
 
+  field make_field(const scalar_desc& s, const enum_catalog* enums, std::endian dflt);
+  lresult<bool> add_fields(const description& d, const std::vector<const scalar_desc*>& scalars,
+                           const enum_catalog* enums, const compile_options& o);
+  lresult<bool> place_loads(const description& d, const std::vector<const scalar_desc*>& scalars);
+  void number_occurrences();
+  lresult<bool> build_trie(bool strict, detail::name_trie& t, std::vector<std::uint32_t>& leaf_of);
+  void name_columns(const detail::name_trie& t, const std::vector<std::uint32_t>& leaf_of);
   lresult<bool> build_tree(bool strict);
   lresult<bool> link_signals(const description& d);
   layout_error enc_error(const field_handle& h, std::string msg) const {
@@ -600,6 +612,161 @@ constexpr std::uint8_t pow2_bytes(unsigned bits) {
 }
 }  // namespace detail
 
+namespace detail {
+// C rule: a plain member aligns to its own size; a bit-field to its declared type's size.
+// An enum bit-field's declared type is the enum's underlying int (4 bytes with GCC).
+inline std::uint8_t field_align(const scalar_desc& s, family fam, bool natural) {
+  const unsigned w = s.bit_width;
+  std::uint8_t a = natural ? std::uint8_t(w / 8)
+                   : s.ti.size ? std::uint8_t(std::min<unsigned>(s.ti.size, 8))
+                   : fam == family::enumeration ? std::uint8_t(4) : pow2_bytes(w);
+  if (a != 1 && a != 2 && a != 4 && a != 8) a = pow2_bytes(8u * a);
+  return a;
+}
+
+// Enums are signed (-1 = UNDEF is common); an enum BIT-FIELD is signed only if the enum has a
+// negative value: GCC gives an enum without negatives an unsigned underlying type.
+inline bool field_signed(const scalar_desc& s, const field& f, bool natural) {
+  if (f.fam == family::signed_int) return true;
+  if (f.fam != family::enumeration) return false;
+  return s.sig.is_signed ? *s.sig.is_signed : natural || (f.enums && f.enums->has_negative());
+}
+
+inline storage field_storage(family fam, unsigned w, bool sign) {
+  if (fam == family::floating) return w == 32 ? storage::f32 : storage::f64;
+  if (fam == family::boolean) return storage::boolean;
+  static constexpr storage us[] = {storage::u8, storage::u16, storage::u32, storage::u64};
+  static constexpr storage ss[] = {storage::i8, storage::i16, storage::i32, storage::i64};
+  const std::uint8_t sz = pow2_bytes(w);
+  const int k = sz == 1 ? 0 : sz == 2 ? 1 : sz == 4 ? 2 : 3;
+  return sign ? ss[k] : us[k];
+}
+
+inline void copy_signal(const signal_desc& g, field_signal& fs) {
+  fs.order = g.order;
+  fs.factor = g.factor;
+  fs.offset = g.offset;
+  fs.scaled = g.scaled;
+  fs.unit = g.unit;
+  fs.min = g.min;
+  fs.max = g.max;
+  fs.multiplexor = g.multiplexor;
+  fs.mux_values = g.mux_values;
+  fs.mux_signal = g.mux_signal;
+  fs.update_bit = g.update_bit;
+  fs.any = g.any;
+}
+
+/// The invariant every unchecked read relies on: the load stays inside one record.
+inline bool load_proven(const access& a, std::size_t stride) {
+  return std::uint64_t(a.off) + a.load_bytes() <= stride && a.sh + (a.m == mode::bits64 ? a.width : 0) <= 64;
+}
+}  // namespace detail
+
+// One scalar -> one field: its storage, alignment, signedness and byte order (loads come later,
+// once the stride is known).
+inline field plan::make_field(const scalar_desc& s, const enum_catalog* enums, std::endian dflt) {
+  field f;
+  f.name = s.name;
+  f.type = s.type;
+  f.bit_offset = s.bit_offset;
+  f.bit_width = s.bit_width;
+  f.fam = s.ti.fam;
+  f.line = s.line;
+  f.enum_ref = s.ti.enum_ref;
+  const unsigned w = s.bit_width;
+  f.linear_offset = s.linear_offset();
+  const bool natural = f.linear_offset % 8 == 0 && (w == 8 || w == 16 || w == 32 || w == 64);
+  f.align = detail::field_align(s, f.fam, natural);
+  if (f.fam == family::enumeration && enums) {
+    if (auto t = enums->find(raw_file_, f.enum_ref)) {
+      f.enums = t.get();
+      keep_.push_back(std::move(t));
+    }
+  }
+  const bool sign = detail::field_signed(s, f, natural);
+  f.st = detail::field_storage(f.fam, w, sign);
+  f.acc.sign = sign;
+  f.acc.width = std::uint8_t(w);
+  f.acc.be = s.sig.order == byte_order::motorola ? true
+             : s.sig.order == byte_order::intel  ? false
+                                                 : dflt == std::endian::big;
+  return f;
+}
+
+// The fields, the bytes they cover, and the stride (from pdu_length, the options, or C rounding).
+inline lresult<bool> plan::add_fields(const description& d, const std::vector<const scalar_desc*>& scalars,
+                                      const enum_catalog* enums, const compile_options& o) {
+  std::uint64_t end_bits = 0;
+  std::optional<std::uint64_t> pdu_length;
+  for (const scalar_desc* s : scalars) {
+    field f = make_field(*s, enums, o.order);
+    end_bits = std::max(end_bits, f.linear_offset + s->bit_width);
+    if (s->sig.update_bit) end_bits = std::max(end_bits, *s->sig.update_bit + 1);
+    if (s->sig.pdu_length) {
+      if (pdu_length && *pdu_length != *s->sig.pdu_length)
+        return lfail(d.source, s->line, 0, "pdu_length " + std::to_string(*s->sig.pdu_length) +
+                                               " disagrees with pdu_length " + std::to_string(*pdu_length) +
+                                               " given earlier for \"" + raw_file_ + "\"");
+      pdu_length = s->sig.pdu_length;
+    }
+    align_ = std::max<std::size_t>(align_, f.align);
+    fields_.push_back(std::move(f));
+  }
+  used_bytes_ = std::size_t((end_bits + 7) / 8);
+  std::uint64_t stride = pdu_length ? *pdu_length : (used_bytes_ + align_ - 1) / align_ * align_;
+  if (auto it = o.stride_by_file.find(raw_file_); it != o.stride_by_file.end()) stride = it->second;
+  else if (o.stride) stride = *o.stride;
+  if (stride < used_bytes_)
+    return lfail(d.source, 0, 0, "stride " + std::to_string(stride) + " for \"" + raw_file_ +
+                                     "\" is smaller than the " + std::to_string(used_bytes_) +
+                                     " bytes its fields cover");
+  if (stride > o.max_record_bytes)
+    return lfail(d.source, 0, 0, "stride " + std::to_string(stride) + " exceeds the record size limit");
+  stride_ = std::size_t(stride);
+  return true;
+}
+
+// Per-field load: the narrowest single load that the stride allows; then each field's signal.
+inline lresult<bool> plan::place_loads(const description& d, const std::vector<const scalar_desc*>& scalars) {
+  for (field& f : fields_) {
+    const bool sign = f.acc.sign, be = f.acc.be;
+    f.acc = detail::make_access(f.linear_offset, f.bit_width, be, stride_);
+    f.acc.sign = sign;
+    if (!detail::load_proven(f.acc, stride_))
+      return lfail(d.source, f.line, 0, "internal: field \"" + f.name + "\" load leaves the record");
+  }
+  for (std::size_t i = 0; i < scalars.size(); ++i) {
+    const signal_desc& g = scalars[i]->sig;
+    field_signal& fs = fields_[i].sig;
+    detail::copy_signal(g, fs);
+    if (g.update_bit) {
+      fs.update = detail::make_access(*g.update_bit, 1, false, stride_);
+      if (!detail::load_proven(fs.update, stride_))
+        return lfail(d.source, fields_[i].line, 0, "internal: update bit load leaves the record");
+    }
+    has_signals_ |= g.any;
+    scaled_ |= g.scaled;
+  }
+  return true;
+}
+
+// Occurrences of repeated names, in (bit_offset, line) order.
+inline void plan::number_occurrences() {
+  std::unordered_map<std::string_view, std::vector<std::uint32_t>> groups;
+  for (std::uint32_t i = 0; i < fields_.size(); ++i) groups[fields_[i].name].push_back(i);
+  for (auto& [_, g] : groups) {
+    std::sort(g.begin(), g.end(), [&](auto a, auto b) {
+      const auto& fa = fields_[a]; const auto& fb = fields_[b];
+      return fa.bit_offset != fb.bit_offset ? fa.bit_offset < fb.bit_offset : fa.line < fb.line;
+    });
+    for (std::uint32_t k = 0; k < g.size(); ++k) {
+      fields_[g[k]].occurrence = k;
+      fields_[g[k]].occurrences = std::uint32_t(g.size());
+    }
+  }
+}
+
 inline lresult<plan> plan::compile(const description& d, std::string_view raw_file,
                                    const enum_catalog* enums, const compile_options& o) {
   plan p;
@@ -612,136 +779,12 @@ inline lresult<plan> plan::compile(const description& d, std::string_view raw_fi
     return lfail(d.source, 0, 0, "no scalars for raw_file \"" + std::string(raw_file) +
                                      "\"; the description has:" + known);
   }
-  std::uint64_t end_bits = 0;
-  std::optional<std::uint64_t> pdu_length;
-  for (const scalar_desc* s : scalars) {
-    field f;
-    f.name = s->name;
-    f.type = s->type;
-    f.bit_offset = s->bit_offset;
-    f.bit_width = s->bit_width;
-    f.fam = s->ti.fam;
-    f.line = s->line;
-    f.enum_ref = s->ti.enum_ref;
-    const unsigned w = s->bit_width;
-    f.linear_offset = s->linear_offset();
-    const bool natural = f.linear_offset % 8 == 0 && (w == 8 || w == 16 || w == 32 || w == 64);
-    // C rule: a plain member aligns to its own size; a bit-field to its declared type's size.
-    // An enum bit-field's declared type is the enum's underlying int (4 bytes with GCC).
-    f.align = natural ? std::uint8_t(w / 8)
-              : s->ti.size ? std::uint8_t(std::min<unsigned>(s->ti.size, 8))
-              : f.fam == family::enumeration ? std::uint8_t(4) : detail::pow2_bytes(w);
-    if (f.align != 1 && f.align != 2 && f.align != 4 && f.align != 8) f.align = detail::pow2_bytes(8u * f.align);
-    const std::uint8_t sz = detail::pow2_bytes(w);
-    bool sign = false;
-    if (f.fam == family::enumeration && enums) {
-      if (auto t = enums->find(raw_file, f.enum_ref)) {
-        f.enums = t.get();
-        p.keep_.push_back(std::move(t));
-      }
-    }
-    switch (f.fam) {
-      case family::floating: f.st = w == 32 ? storage::f32 : storage::f64; break;
-      case family::boolean: f.st = storage::boolean; break;
-      case family::signed_int: sign = true; break;
-      // enums are signed (-1 = UNDEF is common); an enum BIT-FIELD is signed only if the enum has
-      // a negative value — GCC gives an enum without negatives an unsigned underlying type.
-      case family::enumeration:
-        sign = s->sig.is_signed ? *s->sig.is_signed : natural || (f.enums && f.enums->has_negative());
-        break;
-      default: break;
-    }
-    if (f.fam != family::floating && f.fam != family::boolean) {
-      static constexpr storage us[] = {storage::u8, storage::u16, storage::u32, storage::u64};
-      static constexpr storage ss[] = {storage::i8, storage::i16, storage::i32, storage::i64};
-      const int k = sz == 1 ? 0 : sz == 2 ? 1 : sz == 4 ? 2 : 3;
-      f.st = sign ? ss[k] : us[k];
-    }
-    f.acc.sign = sign;
-    f.acc.width = std::uint8_t(w);
-    f.acc.be = s->sig.order == byte_order::motorola ? true
-               : s->sig.order == byte_order::intel  ? false
-                                                    : o.order == std::endian::big;
-    end_bits = std::max(end_bits, f.linear_offset + w);
-    if (s->sig.update_bit) end_bits = std::max(end_bits, *s->sig.update_bit + 1);
-    if (s->sig.pdu_length) {
-      if (pdu_length && *pdu_length != *s->sig.pdu_length)
-        return lfail(d.source, s->line, 0, "pdu_length " + std::to_string(*s->sig.pdu_length) +
-                                               " disagrees with pdu_length " + std::to_string(*pdu_length) +
-                                               " given earlier for \"" + p.raw_file_ + "\"");
-      pdu_length = s->sig.pdu_length;
-    }
-    p.align_ = std::max<std::size_t>(p.align_, f.align);
-    p.fields_.push_back(std::move(f));
-  }
-  p.used_bytes_ = std::size_t((end_bits + 7) / 8);
-  std::uint64_t stride = pdu_length ? *pdu_length : (p.used_bytes_ + p.align_ - 1) / p.align_ * p.align_;
-  if (auto it = o.stride_by_file.find(raw_file); it != o.stride_by_file.end()) stride = it->second;
-  else if (o.stride) stride = *o.stride;
-  if (stride < p.used_bytes_)
-    return lfail(d.source, 0, 0, "stride " + std::to_string(stride) + " for \"" + p.raw_file_ +
-                                     "\" is smaller than the " + std::to_string(p.used_bytes_) +
-                                     " bytes its fields cover");
-  if (stride > o.max_record_bytes)
-    return lfail(d.source, 0, 0, "stride " + std::to_string(stride) + " exceeds the record size limit");
-  p.stride_ = std::size_t(stride);
-
-  // Per-field load: the narrowest single load that the stride allows.
-  const auto proven = [&](const detail::access& a) {  // the invariant every unchecked read relies on
-    return std::uint64_t(a.off) + a.load_bytes() <= p.stride_ &&
-           a.sh + (a.m == detail::mode::bits64 ? a.width : 0) <= 64;
-  };
-  for (field& f : p.fields_) {
-    const bool sign = f.acc.sign, be = f.acc.be;
-    f.acc = detail::make_access(f.linear_offset, f.bit_width, be, p.stride_);
-    f.acc.sign = sign;
-    if (!proven(f.acc))
-      return lfail(d.source, f.line, 0, "internal: field \"" + f.name + "\" load leaves the record");
-  }
-  for (std::size_t i = 0; i < scalars.size(); ++i) {
-    const signal_desc& g = scalars[i]->sig;
-    field_signal& fs = p.fields_[i].sig;
-    fs.order = g.order;
-    fs.factor = g.factor;
-    fs.offset = g.offset;
-    fs.scaled = g.scaled;
-    fs.unit = g.unit;
-    fs.min = g.min;
-    fs.max = g.max;
-    fs.multiplexor = g.multiplexor;
-    fs.mux_values = g.mux_values;
-    fs.mux_signal = g.mux_signal;
-    fs.update_bit = g.update_bit;
-    fs.any = g.any;
-    if (g.update_bit) {
-      fs.update = detail::make_access(*g.update_bit, 1, false, p.stride_);
-      if (!proven(fs.update))
-        return lfail(d.source, p.fields_[i].line, 0, "internal: update bit load leaves the record");
-    }
-    p.has_signals_ |= g.any;
-    p.scaled_ |= g.scaled;
-  }
-
-  // Occurrences of repeated names, in (bit_offset, line) order.
-  {
-    std::unordered_map<std::string_view, std::vector<std::uint32_t>> groups;
-    for (std::uint32_t i = 0; i < p.fields_.size(); ++i) groups[p.fields_[i].name].push_back(i);
-    for (auto& [_, g] : groups) {
-      std::sort(g.begin(), g.end(), [&](auto a, auto b) {
-        const auto& fa = p.fields_[a]; const auto& fb = p.fields_[b];
-        return fa.bit_offset != fb.bit_offset ? fa.bit_offset < fb.bit_offset : fa.line < fb.line;
-      });
-      for (std::uint32_t k = 0; k < g.size(); ++k) {
-        p.fields_[g[k]].occurrence = k;
-        p.fields_[g[k]].occurrences = std::uint32_t(g.size());
-      }
-    }
-  }
-  auto t = p.build_tree(o.strict);
-  if (!t) return unexpected<layout_error>(t.error());
+  if (auto r = p.add_fields(d, scalars, enums, o); !r) return unexpected<layout_error>(r.error());
+  if (auto r = p.place_loads(d, scalars); !r) return unexpected<layout_error>(r.error());
+  p.number_occurrences();
+  if (auto t = p.build_tree(o.strict); !t) return unexpected<layout_error>(t.error());
   if (p.has_signals_) {
-    auto l = p.link_signals(d);
-    if (!l) return unexpected<layout_error>(l.error());
+    if (auto l = p.link_signals(d); !l) return unexpected<layout_error>(l.error());
   }
   for (std::uint32_t i = 0; i < p.fields_.size(); ++i) {
     p.by_name_.emplace(p.fields_[i].column, i);
@@ -935,39 +978,123 @@ inline lresult<bool> plan::encode(std::span<const signal_value> values, std::spa
   return true;
 }
 
-// Name tree: first a trie over the distinct names, then the output tree with implicit arrays
-// (repeated names) and array_item_N arrays expanded.
-inline lresult<bool> plan::build_tree(bool strict) {
-  struct tnode {
-    std::string comp;
-    std::uint32_t parent = 0, depth = 0;
-    std::vector<std::uint32_t> kids;
-    std::unordered_map<std::string, std::uint32_t> by;
-    std::vector<std::uint32_t> inst;  // field indices by occurrence
-    std::uint32_t uniform = 0;
-    bool rep = false;
-  };
-  std::vector<tnode> t(1);
-  std::vector<std::uint32_t> leaf_of(fields_.size());
+namespace detail {
+
+/// One node of the trie over scalar-name components.
+struct name_trie_node {  // declared before plan
+  std::string comp;
+  std::uint32_t parent = 0, depth = 0;
+  std::vector<std::uint32_t> kids;
+  std::unordered_map<std::string, std::uint32_t> by;
+  std::vector<std::uint32_t> inst;  // field indices by occurrence
+  std::uint32_t uniform = 0;        // repeat count shared by the whole subtree (0 = mixed)
+  bool rep = false;                 // the top of an implicit array
+};
+inline std::uint32_t trie_child(name_trie& t, std::uint32_t cur, std::string_view c) {
+  if (auto it = t[cur].by.find(std::string(c)); it != t[cur].by.end()) return it->second;
+  name_trie_node n;
+  n.comp = std::string(c);
+  n.parent = cur;
+  n.depth = t[cur].depth + 1;
+  t.push_back(std::move(n));
+  const auto id = std::uint32_t(t.size() - 1);
+  t[cur].kids.push_back(id);
+  t[cur].by.emplace(t[id].comp, id);
+  return id;
+}
+
+/// Uniform repeat count of each subtree, children before parents (ids grow downward); a node is
+/// an implicit array where that count first exceeds 1.
+inline void mark_repeats(name_trie& t) {
+  for (std::uint32_t n = std::uint32_t(t.size()); n-- > 1;) {
+    std::uint32_t u = t[n].inst.empty() ? 0 : std::uint32_t(t[n].inst.size());
+    bool first = t[n].inst.empty();
+    for (auto k : t[n].kids) {
+      if (first) { u = t[k].uniform; first = false; }
+      else if (t[k].uniform != u) u = 0;
+    }
+    t[n].uniform = u;
+  }
+  for (std::uint32_t n = 1; n < t.size(); ++n)
+    t[n].rep = t[n].uniform > 1 && (t[n].parent == 0 || t[t[n].parent].uniform != t[n].uniform);
+}
+
+/// Expands the trie into the output tree: implicit arrays (repeated names) and array_item_N
+/// children become arrays, gaps in array_item_N become nulls.
+struct tree_expander {
+  const name_trie& t;
+  std::vector<tree_node>& out;
+
+  std::uint32_t add(tree_node n) {
+    out.push_back(std::move(n));
+    return std::uint32_t(out.size() - 1);
+  }
+  std::uint32_t leaf(const name_trie_node& tn, int inst, std::string key = {}) {
+    const std::size_t k = inst < 0 ? 0 : std::size_t(inst);
+    return add(tree_node{tree_node::kind::leaf, std::move(key), {}, tn.inst[std::min(k, tn.inst.size() - 1)]});
+  }
+  std::uint32_t node(std::uint32_t n, int inst) {
+    if (!t[n].rep || inst >= 0) return body(n, inst);
+    const auto arr = add(tree_node{tree_node::kind::array, {}, {}, 0});
+    for (std::uint32_t k = 0; k < t[n].uniform; ++k) {
+      const auto c = body(n, int(k));
+      out[arr].children.push_back(c);
+    }
+    return arr;
+  }
+  std::uint32_t body(std::uint32_t n, int inst) {
+    const name_trie_node& tn = t[n];
+    if (tn.kids.empty()) return leaf(tn, inst);
+    if (auto arr = item_array(tn, inst)) return *arr;
+    const auto obj = add(tree_node{tree_node::kind::object, {}, {}, 0});
+    if (!tn.inst.empty()) {  // lenient: a scalar that is also a parent
+      const auto v = leaf(tn, inst, "_value");
+      out[obj].children.push_back(v);
+    }
+    for (auto k : tn.kids) {
+      const auto c = node(k, inst);
+      out[c].key = t[k].comp;
+      out[obj].children.push_back(c);
+    }
+    return obj;
+  }
+  /// Children all named array_item_N: an array in N order, nulls in the gaps.
+  std::optional<std::uint32_t> item_array(const name_trie_node& tn, int inst) {
+    if (!tn.inst.empty()) return std::nullopt;
+    std::vector<std::pair<std::uint64_t, std::uint32_t>> items;
+    for (auto k : tn.kids) {
+      std::uint64_t idx;
+      if (!is_array_item(t[k].comp, &idx)) return std::nullopt;
+      items.emplace_back(idx, k);
+    }
+    std::sort(items.begin(), items.end());
+    const auto arr = add(tree_node{tree_node::kind::array, {}, {}, 0});
+    std::uint64_t next = items.front().first;
+    for (auto [idx, k] : items) {
+      for (; next < idx; ++next) {
+        const auto z = add(tree_node{tree_node::kind::null, {}, {}, 0});
+        out[arr].children.push_back(z);
+      }
+      const auto c = node(k, inst);
+      out[arr].children.push_back(c);
+      next = idx + 1;
+    }
+    return arr;
+  }
+};
+
+}  // namespace detail
+
+// The trie over the fields' names; `leaf_of[i]` is field i's node.
+inline lresult<bool> plan::build_trie(bool strict, detail::name_trie& t, std::vector<std::uint32_t>& leaf_of) {
+  t.assign(1, {});
+  leaf_of.assign(fields_.size(), 0);
   for (std::uint32_t i = 0; i < fields_.size(); ++i) {
     const field& f = fields_[i];
     std::uint32_t cur = 0;
     for (auto c : split_name(f.name)) {
-      if (c.empty()) {
-        if (strict) return lfail(raw_file_, f.line, 0, "scalar_name \"" + f.name + "\" has an empty component");
-      }
-      auto it = t[cur].by.find(std::string(c));
-      if (it == t[cur].by.end()) {
-        tnode n;
-        n.comp = std::string(c);
-        n.parent = cur;
-        n.depth = t[cur].depth + 1;
-        t.push_back(std::move(n));
-        const auto id = std::uint32_t(t.size() - 1);
-        t[cur].kids.push_back(id);
-        t[cur].by.emplace(t[id].comp, id);
-        cur = id;
-      } else cur = it->second;
+      if (c.empty() && strict) return lfail(raw_file_, f.line, 0, "scalar_name \"" + f.name + "\" has an empty component");
+      cur = detail::trie_child(t, cur, c);
     }
     leaf_of[i] = cur;
     auto& inst = t[cur].inst;
@@ -981,25 +1108,16 @@ inline lresult<bool> plan::build_tree(bool strict) {
       if (strict) return lfail(raw_file_, f.line, 0, msg + " (lenient mode emits it as \"_value\")");
       warnings_.push_back(msg);
     }
-  // uniform repeat count of each subtree (0 = mixed), children before parents (ids grow downward)
-  for (std::uint32_t n = std::uint32_t(t.size()); n-- > 1;) {
-    std::uint32_t u = t[n].inst.empty() ? 0 : std::uint32_t(t[n].inst.size());
-    bool first = t[n].inst.empty();
-    for (auto k : t[n].kids) {
-      if (first) { u = t[k].uniform; first = false; }
-      else if (t[k].uniform != u) u = 0;
-    }
-    t[n].uniform = u;
-  }
-  for (std::uint32_t n = 1; n < t.size(); ++n)
-    t[n].rep = t[n].uniform > 1 && (t[n].parent == 0 || t[t[n].parent].uniform != t[n].uniform);
+  return true;
+}
 
-  // column names: [k] after the implicit-array component
+// Column names: a repeated name gets [k] after its implicit-array component.
+inline void plan::name_columns(const detail::name_trie& t, const std::vector<std::uint32_t>& leaf_of) {
   for (std::uint32_t i = 0; i < fields_.size(); ++i) {
     field& f = fields_[i];
     if (f.occurrences == 1) { f.column = f.name; continue; }
-    std::uint32_t n = leaf_of[i], rep_depth = 0;
-    for (std::uint32_t c = n; c != 0; c = t[c].parent)
+    std::uint32_t rep_depth = 0;
+    for (std::uint32_t c = leaf_of[i]; c != 0; c = t[c].parent)
       if (t[c].rep) rep_depth = t[c].depth;
     std::string col;
     std::uint32_t depth = 0;
@@ -1011,69 +1129,19 @@ inline lresult<bool> plan::build_tree(bool strict) {
     if (rep_depth == 0) col += '[' + std::to_string(f.occurrence) + ']';  // (unreachable guard)
     f.column = std::move(col);
   }
+}
 
-  // expand
+// Name tree: first a trie over the distinct names, then the output tree with implicit arrays
+// (repeated names) and array_item_N arrays expanded.
+inline lresult<bool> plan::build_tree(bool strict) {
+  detail::name_trie t;
+  std::vector<std::uint32_t> leaf_of;
+  if (auto r = build_trie(strict, t, leaf_of); !r) return r;
+  detail::mark_repeats(t);
+  name_columns(t, leaf_of);
   tree_.clear();
   tree_.push_back(tree_node{});  // root object
-  auto add = [&](tree_node n) { tree_.push_back(std::move(n)); return std::uint32_t(tree_.size() - 1); };
-  // (recursive lambdas via a local struct)
-  struct ex {
-    std::vector<tnode>& t;
-    std::vector<tree_node>& out;
-    decltype(add)& mk;
-    std::uint32_t node(std::uint32_t n, int inst) {
-      if (t[n].rep && inst < 0) {
-        const auto arr = mk(tree_node{tree_node::kind::array, {}, {}, 0});
-        for (std::uint32_t k = 0; k < t[n].uniform; ++k) {
-          const auto c = body(n, int(k));
-          out[arr].children.push_back(c);
-        }
-        return arr;
-      }
-      return body(n, inst);
-    }
-    std::uint32_t body(std::uint32_t n, int inst) {
-      const tnode& tn = t[n];
-      if (tn.kids.empty()) {
-        const std::size_t k = inst < 0 ? 0 : std::size_t(inst);
-        return mk(tree_node{tree_node::kind::leaf, {}, {}, tn.inst[std::min(k, tn.inst.size() - 1)]});
-      }
-      bool all_items = tn.inst.empty();
-      std::vector<std::pair<std::uint64_t, std::uint32_t>> items;
-      for (auto k : tn.kids) {
-        std::uint64_t idx;
-        if (!detail::is_array_item(t[k].comp, &idx)) { all_items = false; break; }
-        items.emplace_back(idx, k);
-      }
-      if (all_items) {
-        std::sort(items.begin(), items.end());
-        const auto arr = mk(tree_node{tree_node::kind::array, {}, {}, 0});
-        std::uint64_t next = items.front().first;
-        for (auto [idx, k] : items) {
-          for (; next < idx; ++next) {  // gap: null
-            const auto z = mk(tree_node{tree_node::kind::null, {}, {}, 0});
-            out[arr].children.push_back(z);
-          }
-          const auto c = node(k, inst);
-          out[arr].children.push_back(c);
-          next = idx + 1;
-        }
-        return arr;
-      }
-      const auto obj = mk(tree_node{tree_node::kind::object, {}, {}, 0});
-      if (!tn.inst.empty()) {  // lenient: scalar that is also a parent
-        const std::size_t k = inst < 0 ? 0 : std::size_t(inst);
-        const auto v = mk(tree_node{tree_node::kind::leaf, "_value", {}, tn.inst[std::min(k, tn.inst.size() - 1)]});
-        out[obj].children.push_back(v);
-      }
-      for (auto k : tn.kids) {
-        const auto c = node(k, inst);
-        out[c].key = t[k].comp;
-        out[obj].children.push_back(c);
-      }
-      return obj;
-    }
-  } e{t, tree_, add};
+  detail::tree_expander e{t, tree_};
   for (auto k : t[0].kids) {
     const auto c = e.node(k, -1);
     tree_[c].key = t[k].comp;

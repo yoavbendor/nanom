@@ -81,17 +81,9 @@
    "lines": 40,
    "cc": 37
   },
-  "nanom/layout/desc.hpp::make_scalar": {
-   "lines": 98,
-   "cc": 60
-  },
   "nanom/layout/desc.hpp::parse_description#1": {
    "lines": 66,
    "cc": 23
-  },
-  "nanom/layout/desc.hpp::read_signal": {
-   "lines": 104,
-   "cc": 64
   },
   "nanom/layout/e2e.hpp::required_length": {
    "lines": 19,
@@ -104,14 +96,6 @@
   "nanom/layout/export.hpp::jsonl_writer#1": {
    "lines": 59,
    "cc": 17
-  },
-  "nanom/layout/plan.hpp::build_tree": {
-   "lines": 144,
-   "cc": 41
-  },
-  "nanom/layout/plan.hpp::compile": {
-   "lines": 148,
-   "cc": 58
   },
   "nanom/layout/plan.hpp::encode#1": {
    "lines": 45,
