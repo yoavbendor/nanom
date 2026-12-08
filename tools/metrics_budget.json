@@ -53,10 +53,6 @@
    "lines": 74,
    "cc": 16
   },
-  "nanom/fsst_encode.hpp::train": {
-   "lines": 129,
-   "cc": 35
-  },
   "nanom/generation.hpp::render_generation_fault": {
    "lines": 52,
    "cc": 18
