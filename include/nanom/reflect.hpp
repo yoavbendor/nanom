@@ -227,15 +227,19 @@ struct ibits {
 template <class T>
 struct describe;  // intentionally undefined for unregistered types
 
-#if !NANOM_HAS_REFLECTION
-/// What NANOM_DESCRIBE declares, next to the type or at global scope, found by ADL.
+namespace detail {
+/// T was registered with NANOM_DESCRIBE (the two functions it declares are found by ADL).
 template <class T>
-  requires requires { nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+concept adl_described = requires { nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); };
+}  // namespace detail
+
+/// What NANOM_DESCRIBE declares, next to the type or at global scope, found by ADL. Under C++26
+/// reflection nanom26's partial specialization steps aside for these types (NANOM_DESCRIBE_FORCE_MACRO).
+template <detail::adl_described T>
 struct describe<T> {
   static constexpr const char* name() { return nanom_describe_name(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
   static constexpr auto fields() { return nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
 };
-#endif
 
 template <class T>
 concept Described = requires {
