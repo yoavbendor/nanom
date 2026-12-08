@@ -222,7 +222,7 @@ jobs:
       - name: compile each header alone
         run: |
           set -e
-          for h in include/nanom/*.hpp include/nanom/formats/*.hpp include/nanom_shark/*.hpp; do
+          for h in include/nanom/*.hpp include/nanom/formats/*.hpp include/nanom/layout/*.hpp include/nanom_shark/*.hpp; do
             echo "== $h =="
             echo "#include \"$h\"
             int main(){}" | g++-13 -std=c++23 -Wall -Wextra -Wpedantic -Werror \
