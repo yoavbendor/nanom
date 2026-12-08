@@ -4,7 +4,7 @@
 The `llms.txt` standard (https://llmstxt.org) has two files: a curated index (`llms.txt`, committed by
 hand) and an *expanded* companion (`llms-full.txt`) that inlines the actual content so one HTTP GET
 gives a model the complete picture. This script builds the latter by concatenating the human prose
-(README, DESIGN, the cheat sheet) with the **amalgamated single-file source** (`nanom-single.hpp`, from
+(gotchas and recipes first, then README, cheat sheet, crafting, design) with the **amalgamated single-file source** (`nanom-single.hpp`, from
 tools/amalgamate.py) — architecture *and* full implementation, no directory crawl required.
 
 It is a generated artifact (gitignored); CI / the Pages build regenerate it so it never drifts.
@@ -20,11 +20,16 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # (repo-relative path, human heading) pairs, in reading order.
 PROSE = [
+    # What an assistant needs first: the mistakes to avoid and tested, copy-ready code.
+    ("docs/GOTCHAS.md", "Gotchas (read first: the mistakes people and AIs make)"),
+    ("docs/RECIPES.md", "Recipes: tested parse + craft snippets for common problems"),
     ("README.md", "README"),
+    ("docs/CHEATSHEET.md", "Cheat sheet (nom name -> nanom name -> crafting counterpart)"),
+    ("docs/CRAFTING.md", "Crafting: writing binary formats"),
+    ("docs/EXTENDING.md", "Extending nanom: your own parser, crafter, wire type, sink"),
     ("DESIGN.md", "DESIGN"),
-    ("docs/CHEATSHEET.md", "Cheat sheet (nom name -> nanom name)"),
     ("docs/EXTENSIONS.md", "Extension headers & protocol toolkit (arrow, record, wire_codec, testing, framing, debug)"),
-    ("docs/WRITERS.md", "Writing & crafting with nanom"),
+    ("docs/WRITERS.md", "Writing plan (Parquet, Lance, fixed-layout writers)"),
     ("docs/PERF_NETWORK.md", "Network decode & crafting performance"),
     ("docs/BENCH_RUST_NOM.md", "Benchmark: nanom vs stable Rust nom (streaming pcapng)"),
 ]

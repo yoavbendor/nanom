@@ -1,7 +1,7 @@
 # nanom
 
-> A header-only C++23/26 parser-combinator library for binary formats, modeled on Rust's
-> [nom](https://github.com/rust-bakery/nom). Every nom combinator a Rust user knows exists under the
+> Parse **and craft** binary formats in C++23/26 with a header-only parser-combinator library modeled
+> on Rust's [nom](https://github.com/rust-bakery/nom). Every nom combinator a Rust user knows exists under the
 > same name (`tag`, `take`, `alt`, `opt`, `many0`, `preceded`, `length_data`, `be_u16`, `map`,
 > `verify`, `cut`, `context`, …). On top of the nom-parallel core it adds struct reflection
 > (`strct<T>`/`overlay<T>` parse straight into your struct — macro-free under C++26 P2996), automatic
@@ -17,17 +17,26 @@ drop-in / Compiler-Explorer convenience. All source is Apache-2.0 at https://git
 **Start here:** the full documentation site — getting-started, the nom→nanom cheat sheet, design notes,
 benchmarks, and a generated API reference, all as flat crawlable HTML — is at
 **https://yoavbendor.github.io/nanom/** (this file is its machine-readable index; a single fetch of
-https://yoavbendor.github.io/nanom/llms-full.txt inlines the core prose *and* the amalgamated read-side
+https://yoavbendor.github.io/nanom/llms-full.txt inlines the gotchas, recipes and core prose *and* the amalgamated read-side
 `nanom-single.hpp` — opt-in headers like `craft.hpp`, `layout.hpp`, and `checksum.hpp` are linked below).
+
+## Start here (tested, copy-ready)
+
+- [Gotchas](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/GOTCHAS.md): the mistakes people and AIs make first (names, `from()` inputs, `nm::bytes`, `alt` types, write-side includes). Read before writing code.
+- [Recipes](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/RECIPES.md): parse + craft snippets, all compiled and run by ctest (TLV, type dispatch, CRC trailer, computed length/checksum, bad packets, variable-length records, varints, errors, streaming, text, columns).
+- [Skill](https://raw.githubusercontent.com/yoavbendor/nanom/main/skills/nanom/SKILL.md): a drop-in agent skill: workflow, most-used API, gotchas.
+- [Crafting](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/CRAFTING.md): the write side, and what is two-way today.
+- [Extending](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/EXTENDING.md): your own parser, crafter, wire type or sink.
+- [AGENTS.md](https://raw.githubusercontent.com/yoavbendor/nanom/main/AGENTS.md): for changing nanom itself (layout, build/test, rules).
 
 ## Reading vs writing (pick the headers you need)
 
 - Reading only: include `nanom/nanom.hpp` (parsers, `strct<T>()`, `overlay<T>()`, `nm::dyn<T>` runtime-composed parsers), `nanom/segmented.hpp` (zero-copy `strct_seg<T>()` across disjoint spans), `nanom/layout.hpp` (runtime JSONL struct/signal layouts → typed columns, Arrow C Data Interface, AUTOSAR I-PDU signals), `nanom/tagged.hpp` (decode Thrift: `thrift_compact<M>()`), `nanom/formats/parquet_thrift.hpp` (`read_file_metadata`), `nanom/protobuf.hpp` (decode protobuf: `protobuf<M>()`) and `nanom/formats/lance_protobuf.hpp` (Lance manifests and file metadata), `nanom/columnar.hpp` + `nanom/values.hpp` + `nanom/codec.hpp` + `nanom/fastlanes.hpp` + `nanom/fsst.hpp` (page decoding), and `nanom_shark/nanom_shark.hpp` (PCAP/PCAPNG, L2–L4, IPv4/IPv6 defrag, SOME/IP, gPTP, LLDP → SoA tables). None of the core read headers includes an encoder.
 - Writing & crafting:
   - Fixed-layout structs & in-place patching: `nanom/emit.hpp` (`to_bytes(v)`, `to_bytes_exact(v)`, `emit(v, span)`, `emit_frame(v, payload, sink)`, `overlay_mut<T>` / `mut_view` for in-place patching + `recompute()`, computed fields via `computed<T>` with `calc<"field">` and `checksum<"field">`, and `verify_computed<T>` on the read side).
-  - Composable packet/frame crafting: `nanom/craft.hpp` (`namespace nc = nanom::craft`: disjoint `Crafter` concept; `put_u8`/`put_be16`…/`put_le64`/`put_uleb128`/`put_bytes`/`put_lit`/`put_pad`/`put_struct`, `cat`/`+`, `each`, `when`, `frame`/`framed_by`, `length_prefix`/`prefixed_with`, `align_to`/`padded_to`, `write`, `size_of`, `to_vector`; zero-temp-vector back-patching on `span_sink`/`vector_sink`).
+  - Composable packet/frame crafting: `nanom/craft.hpp` (`namespace nc = nanom::craft`: disjoint `Crafter` concept; `put_u8`/`put_be16`…/`put_le64` (range-checked)/`put_uleb128`/`put_bytes`/`put_lit`/`put_pad`/`put_struct`; via `craft_values.hpp` `put_be_f32`…, `put_sleb128`/`put_zigzag`/`put_vlq`, `put_bits<W...>`, `put_dec`/`put_hex`/`put_float`, `put_cstr`, `each_counted`, `put_variant`; `cat`/`+`, `each`, `when`, `frame`/`framed_by`, `length_prefix`/`prefixed_with`, `align_to`/`padded_to`, `write`, `size_of`, `to_vector`; zero-temp-vector back-patching on `span_sink`/`vector_sink`).
   - Checksums & CRCs: `nanom/checksum.hpp` (standalone: `inet::checksum`/`inet::sum` RFC 1071, scatter/gather, `pseudo_header_v4/v6`, `update16`/`update32` RFC 1624 incremental update; AUTOSAR CRCs + `crc8_maxim`, `crc16_modbus`, `crc16_xmodem`, `crc32c`, and `crc_custom<T, Poly, Init, Reflected, XorOut>`, all `constexpr`).
-  - Declarative variable-length & conditional structs: `nanom/record.hpp` (`record_rules<T>`: `magic`, `sized_by`, `counted_by`, `present_if`; `parse_record<T>()` + `emit_record(val, sink)` + `record_size(val)` from one `NANOM_DESCRIBE` struct).
+  - Declarative variable-length & conditional structs: `nanom/record.hpp` (`record_rules<T>`: `magic`, `sized_by`, `counted_by`, `present_if`, `variant_on` (tagged unions), `until` (terminators), `offset_of`; `parse_record<T>()` + `emit_record(val, sink)` + `record_size(val)` from one `NANOM_DESCRIBE` struct).
   - Serial framing (UART/RS-485/SPI): `nanom/framing.hpp` (COBS, SLIP RFC 1055, HDLC `*_encode`/`*_decode` + streaming `*_frame()` parsers).
   - Custom wire field types: specialize `nanom::wire_codec<MyType>` (`wire_type`, `decode`, optional `encode` & `to_arrow`) in `reflect.hpp` for fixed-point, `float16`, validated enums, or scaled sensor types.
   - Zero-copy Arrow C Data / Stream export: `nanom/arrow.hpp` (`nanom::arrow::export_stream`, `export_chunk`, `export_schema` for `soa<T>`, plus `soa<T>::push_wire` / `push_wire_batch`).
@@ -42,7 +51,8 @@ https://yoavbendor.github.io/nanom/llms-full.txt inlines the core prose *and* th
 - [Documentation site](https://yoavbendor.github.io/nanom/): **start here** — the complete docs (getting-started, cheat sheet, design, benchmarks) plus the generated API reference at `/api/`
 - [README](https://raw.githubusercontent.com/yoavbendor/nanom/main/README.md): overview, install, quick-start, library layout, benchmark hooks
 - [DESIGN](https://raw.githubusercontent.com/yoavbendor/nanom/main/DESIGN.md): architecture, the describe<T> seam, design rationale
-- [Cheat sheet](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/CHEATSHEET.md): nom-name → nanom-name API map (the fastest way in for a nom user)
+- [Cheat sheet](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/CHEATSHEET.md): nom-name → nanom-name → crafting-counterpart API map (the fastest way in for a nom user)
+- [Header map](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/HEADERS.md): every header, what it holds, what it depends on
 - [Extensions & toolkit](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/EXTENSIONS.md): `arrow.hpp`, `record.hpp`, `wire_codec<T>`, `testing.hpp`, `framing.hpp`, `crc_custom`, `push_wire_batch`, `debug.hpp`
 - [Layout guide](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/LAYOUT_GUIDE.md) / [Layout reference](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/LAYOUT.md): JSONL struct descriptions, AUTOSAR I-PDU signals (Intel/Motorola, mux, scaling, E2E), Arrow export
 - [Runtime composition](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/RUNTIME_COMPOSE.md): `nm::dyn<T>` runtime-composed parsers vs Rust nom
@@ -68,6 +78,8 @@ https://yoavbendor.github.io/nanom/llms-full.txt inlines the core prose *and* th
 - [sink.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/sink.hpp): byte sinks (`vector_sink`, `span_sink`, `counting_sink`) and `encode_error`
 - [emit.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/emit.hpp): fixed-layout struct encoding, `computed<T>` (`calc`/`checksum`), `verify_computed`, `overlay_mut<T>` / `mut_view`
 - [craft.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/craft.hpp): composable binary crafters (`nanom::craft`: `put_*`, `framed_by`, `prefixed_with`, `padded_to`, `each`, `when`, zero-temp back-patching)
+- [craft_values.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/craft_values.hpp): the remaining leaf writers, one per value parser (floats, signed/zigzag/VLQ varints, bit fields, text numbers, C strings, counted lists, variants); included by craft.hpp
+- [SYMMETRY.md](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/SYMMETRY.md): which modules read and write, and the test that proves each
 - [record.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/record.hpp): declarative two-way variable-length & conditional structs (`record_rules<T>`, `parse_record`, `emit_record`)
 - [framing.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/framing.hpp): serial byte-stuffing codecs (COBS, SLIP, HDLC) + streaming `*_frame()` parsers
 - [checksum.hpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/include/nanom/checksum.hpp): standalone RFC 1071/1624 Internet checksum + AUTOSAR & sensor CRCs + `crc_custom<...>` (slicing-by-8, `constexpr`)
@@ -84,6 +96,20 @@ https://yoavbendor.github.io/nanom/llms-full.txt inlines the core prose *and* th
 
 ## Examples
 
+Two-way (parse and craft, each checked against an independent tool; table in [examples/README.md](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/README.md)):
+- [png.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/png.cpp): PNG chunks with CRC-32 (`verify`, `cut`), parse and write
+- [wav.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/wav.cpp): WAV/RIFF: little-endian struct, computed fields, `prefixed_with(put_le32)`, padding
+- [midi.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/midi.cpp): Standard MIDI File: `vlq`/`put_vlq`, `alt` into a variant / `put_variant`
+- [mqtt.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/mqtt.cpp): MQTT CONNECT/PUBLISH: flag bits, optional fields (`cond`/`when`), LEB128 length
+- [ini.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/ini.cpp): INI text with typed values: `dec`/`double_` and `put_dec`/`put_float`
+- [dns.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/dns.cpp): DNS name compression: a hand-written pointer-following parser and a compressing writer
+- [zip.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/zip.cpp): ZIP (stored) as three `record_rules` records: read from the end, seek to offsets, write with recorded offsets
+- [fragment.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/fragment.cpp): IPv4 fragmenter undone by nanom_shark::defrag; `strct_seg` over segments
+- nanom_shark writers: `nanom_shark/pcap_write.hpp` (`write_pcap_header/packet`, `write_pcapng_header/interface/packet`), `fragment.hpp` (`fragment::ipv4/ipv6`), `someip_write.hpp` (`sd_message`), `gptp_write.hpp` (`nmgptp::sync/follow_up/pdelay_*`), `lldp_write.hpp` (`lldpdu`); test: [nanom_shark_test_writers.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/tests/nanom_shark_test_writers.cpp)
+- [someip_sd.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/someip_sd.cpp): SOME/IP-SD message crafted from nanom_shark structs, read back by its SD walker
+- [bad_packets.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/bad_packets.cpp): negative testing: `nm::keep<"field">()` and errors that point at the field
+
+Protocol and system programs:
 - [ethernet.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/ethernet.cpp): parse an Ethernet → VLAN → IPv4 → UDP → TLV stack into structs & `soa<>`
 - [craft_frame.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/craft_frame.cpp): craft Eth → 802.1Q → IPv4 → UDP → SOME/IP with `nanom::craft`, computed checksums, in-place `overlay_mut` + RFC 1624 patch, and round-trip verify
 - [layout_encode_e2e.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/layout_encode_e2e.cpp): AUTOSAR I-PDU signal encode/decode (Intel/Motorola, mux, update bit), E2E P05/P01 protect & check, Arrow export

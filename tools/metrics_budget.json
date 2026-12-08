@@ -1,0 +1,189 @@
+{
+ "comment": "Functions over the limits in tools/metrics.py. This list may only shrink.",
+ "limits": {
+  "lines": 60,
+  "cc": 15
+ },
+ "functions": {
+  "nanom/codec.hpp::lz4_block_decompress": {
+   "lines": 52,
+   "cc": 23
+  },
+  "nanom/codec.hpp::snappy_decompress": {
+   "lines": 103,
+   "cc": 30
+  },
+  "nanom/columnar.hpp::delta_binary_packed": {
+   "lines": 57,
+   "cc": 24
+  },
+  "nanom/craft.hpp::write#10": {
+   "lines": 47,
+   "cc": 18
+  },
+  "nanom/craft.hpp::write#7": {
+   "lines": 66,
+   "cc": 24
+  },
+  "nanom/dyn.hpp::move": {
+   "lines": 33,
+   "cc": 17
+  },
+  "nanom/emit.hpp::emit_field": {
+   "lines": 64,
+   "cc": 23
+  },
+  "nanom/emit.hpp::emit_field_at": {
+   "lines": 63,
+   "cc": 23
+  },
+  "nanom/emit.hpp::recompute#1": {
+   "lines": 66,
+   "cc": 12
+  },
+  "nanom/emit.hpp::set_computed": {
+   "lines": 39,
+   "cc": 18
+  },
+  "nanom/fsst_encode.hpp::compress_unchecked": {
+   "lines": 74,
+   "cc": 16
+  },
+  "nanom/generation.hpp::render_generation_fault": {
+   "lines": 52,
+   "cc": 18
+  },
+  "nanom/layout/arrow.hpp::encode_enum_typed": {
+   "lines": 63,
+   "cc": 26
+  },
+  "nanom/layout/decode.hpp::finish_signals": {
+   "lines": 92,
+   "cc": 32
+  },
+  "nanom/layout/decode.hpp::pick_kernel": {
+   "lines": 44,
+   "cc": 38
+  },
+  "nanom/layout/desc.hpp::classify_type": {
+   "lines": 40,
+   "cc": 37
+  },
+  "nanom/layout/desc.hpp::parse_description#1": {
+   "lines": 66,
+   "cc": 23
+  },
+  "nanom/layout/e2e.hpp::required_length": {
+   "lines": 19,
+   "cc": 16
+  },
+  "nanom/layout/e2e.hpp::verify": {
+   "lines": 30,
+   "cc": 24
+  },
+  "nanom/layout/export.hpp::jsonl_writer#1": {
+   "lines": 59,
+   "cc": 17
+  },
+  "nanom/layout/plan.hpp::encode#1": {
+   "lines": 45,
+   "cc": 20
+  },
+  "nanom/layout/plan.hpp::extract_t": {
+   "lines": 30,
+   "cc": 16
+  },
+  "nanom/layout/plan.hpp::insert_t": {
+   "lines": 45,
+   "cc": 18
+  },
+  "nanom/layout/plan.hpp::name_matches": {
+   "lines": 18,
+   "cc": 18
+  },
+  "nanom/layout/plan.hpp::to_raw": {
+   "lines": 38,
+   "cc": 22
+  },
+  "nanom/nom.hpp::from_chars_double": {
+   "lines": 40,
+   "cc": 31
+  },
+  "nanom/protobuf.hpp::read_message": {
+   "lines": 37,
+   "cc": 16
+  },
+  "nanom/protobuf.hpp::read_scalar": {
+   "lines": 54,
+   "cc": 22
+  },
+  "nanom/protobuf_encode.hpp::measure": {
+   "lines": 38,
+   "cc": 16
+  },
+  "nanom/protobuf_encode.hpp::write_message": {
+   "lines": 48,
+   "cc": 16
+  },
+  "nanom/reflect.hpp::decode_field": {
+   "lines": 81,
+   "cc": 24
+  },
+  "nanom/reflect.hpp::decode_field_at": {
+   "lines": 78,
+   "cc": 24
+  },
+  "nanom/tagged.hpp::read_struct": {
+   "lines": 56,
+   "cc": 17
+  },
+  "nanom/tagged.hpp::read_value": {
+   "lines": 78,
+   "cc": 35
+  },
+  "nanom/tagged.hpp::skip": {
+   "lines": 50,
+   "cc": 29
+  },
+  "nanom/tagged.hpp::skip_struct": {
+   "lines": 30,
+   "cc": 19
+  },
+  "nanom/tagged.hpp::to_error": {
+   "lines": 23,
+   "cc": 17
+  },
+  "nanom/tagged.hpp::type_of": {
+   "lines": 24,
+   "cc": 17
+  },
+  "nanom/tagged_encode.hpp::write_value": {
+   "lines": 46,
+   "cc": 25
+  },
+  "nanom/testing.hpp::random_field": {
+   "lines": 56,
+   "cc": 17
+  },
+  "nanom/values.hpp::valid_utf8": {
+   "lines": 34,
+   "cc": 21
+  },
+  "nanom_shark/lldp.hpp::decode_row": {
+   "lines": 36,
+   "cc": 17
+  },
+  "nanom_shark/pcap.hpp::for_each_block": {
+   "lines": 60,
+   "cc": 24
+  },
+  "nanom_shark/protocols.hpp::walk_packet": {
+   "lines": 60,
+   "cc": 18
+  },
+  "nanom_shark/streaming.hpp::feed_epb": {
+   "lines": 83,
+   "cc": 20
+  }
+ }
+}

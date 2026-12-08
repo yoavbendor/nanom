@@ -105,6 +105,7 @@
 # define NANOM_GENERATION_THROW 0
 #endif
 
+// [adv:lifetimebound] docs/ADVANCED_CPP.md#lifetimebound
 // NANOM_LIFETIMEBOUND — Clang's compile-time dangling-view diagnostic. Applied
 // to the zero-copy entry points (from(), as_str()) so a view/span bound to a
 // temporary buffer is diagnosed at compile time. Zero runtime cost; expands to

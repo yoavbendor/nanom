@@ -51,6 +51,7 @@
 namespace nanom {
 namespace refl26 {
 
+// [adv:p2996-reflection] docs/ADVANCED_CPP.md#p2996-reflection
 consteval std::meta::access_context ctx() { return std::meta::access_context::unchecked(); }
 
 template <class T>
@@ -157,9 +158,10 @@ concept Reflectable = refl26::reflectable<std::remove_cv_t<T>>();
 
 /// The whole point of nanom26: describe<T> for every Reflectable type, synthesizing the exact
 /// tuple shape the macro produces — the ~19 field-iteration sites in the core are untouched and
-/// cannot tell which provider ran. An explicit specialization (NANOM_DESCRIBE_FORCE_MACRO) still
-/// wins over this partial specialization, giving per-type override semantics for free.
+/// cannot tell which provider ran. A type registered with NANOM_DESCRIBE (NANOM_DESCRIBE_FORCE_MACRO)
+/// or by a hand-written explicit specialization uses that instead: per-type override.
 template <Reflectable T>
+  requires(!detail::adl_described<T>)
 struct describe<T> {
   static constexpr const char* name() { return refl26::name_holder<T>::value.data; }
   static constexpr auto fields() {

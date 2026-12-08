@@ -187,113 +187,105 @@ inline symbol symbol_of(const encoder& e, std::uint16_t code) {
 
 }  // namespace enc_detail
 
-/// Train a table on `n` values, value_at(i) giving value i as a std::span<const std::byte> (a sample
-/// of them is used if they are large; only the sampled ones are read past their size). False when no
-/// symbol is worth having (empty input, say): store the values uncompressed.
-template <class ValueAt>
-bool train(std::size_t n, ValueAt&& value_at, encoder& out) {
-  using namespace enc_detail;
-  const auto sample = make_sample(n, value_at);
+namespace enc_detail {
+
+using candidate = std::pair<std::pair<std::uint64_t, unsigned>, std::uint64_t>;  // (value, length), gain
+using ranked_symbol = std::pair<std::uint64_t, std::pair<std::uint64_t, unsigned>>;  // gain, (value, length)
+
+/// The state of one training run: the current table and the counts of one round over the sample.
+struct trainer {
   encoder table;
-  reset(table);
-  // The best round's symbols, in the order add() took them: the best table is rebuilt from them at the
-  // end (copying the table, 128 KiB of lookups, every round it improved was most of the training).
-  std::uint32_t best_count = 0;
-  std::array<std::uint64_t, 255> best_symbols{};
-  std::array<std::uint8_t, 255> best_lengths{};
-  std::int64_t best_gain = std::numeric_limits<std::int64_t>::min();
-  std::vector<std::uint16_t> count1(kCodes);
-  std::vector<std::uint16_t> count2(kCodes * kCodes);
+  std::vector<std::uint16_t> count1 = std::vector<std::uint16_t>(kCodes);
+  std::vector<std::uint16_t> count2 = std::vector<std::uint16_t>(kCodes * kCodes);
   // The count2 cells written this round, each once: clearing them and listing the pair candidates
   // costs what the sample used rather than a scan of all 512 x 512 cells.
   std::vector<std::uint32_t> pairs;
-  const auto bump = [](std::uint16_t& c) {
+
+  static void bump(std::uint16_t& c) {
     if (c != 0xFFFF) ++c;
-  };
-  const auto bump_pair = [&](std::uint32_t at) {
+  }
+  void bump_pair(std::uint32_t at) {
     auto& c = count2[at];
     if (c == 0) pairs.push_back(at);
     if (c != 0xFFFF) ++c;
-  };
-  const auto code_at = [&table](const std::uint8_t* p, std::size_t remaining, unsigned& length) {
+  }
+  std::uint16_t code_at(const std::uint8_t* p, std::size_t remaining, unsigned& length) const {
     const auto code = find(table, p, remaining, length);
     return code == encoder::kNone ? static_cast<std::uint16_t>(kPseudo + *p) : code;
-  };
+  }
+  static std::int64_t saved(unsigned length, std::uint16_t code) {
+    return std::max<std::int64_t>(0, static_cast<std::int64_t>(length) - 1 - (code >= kPseudo ? 1 : 0));
+  }
 
-  for (const unsigned frac : {8U, 38U, 68U, 98U, 108U, 128U}) {
-    // Compress the sample with the current table, counting symbols and adjacent pairs.
+  /// Compress one value with the current table, counting symbols and adjacent pairs (no pairs in
+  /// the last round); returns the bytes saved.
+  std::int64_t count_value(const std::uint8_t* data, std::size_t size, unsigned frac) {
+    std::size_t pos = 0;
+    unsigned length = 0;
+    auto prev = code_at(data, size, length);
+    pos += length;
+    std::int64_t gain = saved(length, prev);
+    while (pos < size) {
+      bump(count1[prev]);
+      if (symbol_of(table, prev).length != 1) bump(count1[kPseudo + data[pos]]);
+      const auto cur = code_at(data + pos, size - pos, length);
+      gain += saved(length, cur);
+      if (frac < 128) {
+        bump_pair(static_cast<std::uint32_t>(prev * kCodes + cur));
+        if (length > 1) bump_pair(static_cast<std::uint32_t>(prev * kCodes + kPseudo + data[pos]));
+      }
+      pos += length;
+      prev = cur;
+    }
+    bump(count1[prev]);
+    return gain;
+  }
+
+  template <class Sample>
+  std::int64_t count_round(const Sample& sample, unsigned frac) {
     std::fill(count1.begin(), count1.end(), std::uint16_t{0});
     for (const auto at : pairs) count2[at] = 0;
     pairs.clear();
     std::int64_t gain = 0;
-    for (const auto& v : sample) {
-      const auto* data = reinterpret_cast<const std::uint8_t*>(v.data());
-      const std::size_t size = v.size();
-      if (size == 0) continue;
-      std::size_t pos = 0;
-      unsigned length = 0;
-      auto prev = code_at(data, size, length);
-      pos += length;
-      gain += std::max<std::int64_t>(0, static_cast<std::int64_t>(length) - 1 - (prev >= kPseudo ? 1 : 0));
-      while (pos < size) {
-        bump(count1[prev]);
-        if (symbol_of(table, prev).length != 1) bump(count1[kPseudo + data[pos]]);
-        const auto cur = code_at(data + pos, size - pos, length);
-        gain += std::max<std::int64_t>(0, static_cast<std::int64_t>(length) - 1 - (cur >= kPseudo ? 1 : 0));
-        if (frac < 128) {  // no pairs in the last round
-          bump_pair(static_cast<std::uint32_t>(prev * kCodes + cur));
-          if (length > 1) bump_pair(static_cast<std::uint32_t>(prev * kCodes + kPseudo + data[pos]));
-        }
-        pos += length;
-        prev = cur;
-      }
-      bump(count1[prev]);
-    }
-    if (gain >= best_gain) {
-      best_gain = gain;
-      best_count = table.symbol_count;
-      best_symbols = table.symbols;
-      best_lengths = table.lengths;
-    }
+    for (const auto& v : sample)
+      if (v.size() != 0) gain += count_value(reinterpret_cast<const std::uint8_t*>(v.data()), v.size(), frac);
+    return gain;
+  }
 
-    // Candidates: every symbol seen, and every pair seen, weighted by count x length.
-    // Candidates as (symbol, gain) records, sorted by symbol and merged afterwards: the same list, in
-    // the same order, as a std::map keyed by symbol (without a heap node per candidate).
-    std::vector<std::pair<std::pair<std::uint64_t, unsigned>, std::uint64_t>> candidates;
+  /// Every symbol seen, and every pair seen, weighted by count x length; single bytes count 8x
+  /// (they cut the escape rate: the paper's heuristic). Order does not matter: merged later.
+  std::vector<candidate> candidates(unsigned frac) const {
+    std::vector<candidate> out;
     const auto consider = [&](symbol s, std::uint64_t count) {
-      if (count < (5U * frac) / 128U) return;
-      candidates.push_back({{s.value, s.length}, count * s.length});
+      if (count >= (5U * frac) / 128U) out.push_back({{s.value, s.length}, count * s.length});
     };
-    std::vector<std::uint16_t> live;
-    for (std::uint16_t c = 0; c < table.symbol_count; ++c) live.push_back(c);
-    for (std::uint16_t b = 0; b < 256; ++b) live.push_back(static_cast<std::uint16_t>(kPseudo + b));
-    for (const auto c1 : live) {
-      const auto n1 = count1[c1];
-      if (n1 == 0) continue;
-      const auto s1 = symbol_of(table, c1);
-      // Single bytes count 8x: they cut the escape rate (the paper's heuristic).
-      consider(s1, static_cast<std::uint64_t>(s1.length == 1 ? 8 : 1) * n1);
-    }
-    // Every pair seen (none in the last round). The order candidates are considered in does not
-    // matter: they are sorted by symbol and merged below.
+    const auto single = [&](std::uint16_t c) {
+      if (count1[c] == 0) return;
+      const auto s1 = symbol_of(table, c);
+      consider(s1, static_cast<std::uint64_t>(s1.length == 1 ? 8 : 1) * count1[c]);
+    };
+    for (std::uint16_t c = 0; c < table.symbol_count; ++c) single(c);
+    for (std::uint16_t b = 0; b < 256; ++b) single(static_cast<std::uint16_t>(kPseudo + b));
     for (const auto at : pairs) {
-      const auto c1 = static_cast<std::uint16_t>(at / kCodes);
-      const auto c2 = static_cast<std::uint16_t>(at % kCodes);
-      const auto s1 = symbol_of(table, c1);
+      const auto s1 = symbol_of(table, static_cast<std::uint16_t>(at / kCodes));
       if (s1.length == 8) continue;
-      const auto s2 = symbol_of(table, c2);
+      const auto s2 = symbol_of(table, static_cast<std::uint16_t>(at % kCodes));
       const unsigned length = std::min(8U, s1.length + s2.length);
-      const auto value = (s1.value | (s2.value << (8 * s1.length))) & mask(length);
-      consider(symbol{value, length}, count2[at]);
+      consider(symbol{(s1.value | (s2.value << (8 * s1.length))) & mask(length), length}, count2[at]);
     }
-    std::sort(candidates.begin(), candidates.end(),
-              [](const auto& a, const auto& b) { return a.first < b.first; });
-    std::vector<std::pair<std::uint64_t, std::pair<std::uint64_t, unsigned>>> ranked;
-    ranked.reserve(candidates.size());
-    for (std::size_t i = 0; i < candidates.size();) {
-      const auto sym = candidates[i].first;
+    return out;
+  }
+
+  /// Candidates merged by symbol (sorted by symbol: the order a std::map would give), then the
+  /// best gains first; the next table is the top 255.
+  void next_table(std::vector<candidate> cands) {
+    std::sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<ranked_symbol> ranked;
+    ranked.reserve(cands.size());
+    for (std::size_t i = 0; i < cands.size();) {
+      const auto sym = cands[i].first;
       std::uint64_t g = 0;
-      for (; i < candidates.size() && candidates[i].first == sym; ++i) g += candidates[i].second;
+      for (; i < cands.size() && cands[i].first == sym; ++i) g += cands[i].second;
       ranked.emplace_back(g, sym);
     }
     std::sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) {
@@ -305,10 +297,14 @@ bool train(std::size_t n, ValueAt&& value_at, encoder& out) {
       add(table, sym.first, sym.second);
     }
   }
-  if (best_count == 0) return false;
+};
+
+/// A table from its symbols, in the order add() took them, with the combined one/two-byte lookup.
+inline encoder build_table(std::uint32_t count, const std::array<std::uint64_t, 255>& symbols,
+                           const std::array<std::uint8_t, 255>& lengths) {
   encoder best;
   reset(best);
-  for (std::uint32_t i = 0; i < best_count; ++i) add(best, best_symbols[i], best_lengths[i]);
+  for (std::uint32_t i = 0; i < count; ++i) add(best, symbols[i], lengths[i]);
   best.short_or_byte.resize(65536);
   for (std::uint32_t w = 0; w < 65536; ++w) {
     const auto two = best.short_codes[w];
@@ -317,7 +313,38 @@ bool train(std::size_t n, ValueAt&& value_at, encoder& out) {
                             : one != encoder::kNone ? static_cast<std::uint16_t>((1U << 8) | one)
                                                     : static_cast<std::uint16_t>((1U << 8) | kEscape);
   }
-  out = std::move(best);
+  return best;
+}
+
+}  // namespace enc_detail
+
+/// Train a table on `n` values, value_at(i) giving value i as a std::span<const std::byte> (a sample
+/// of them is used if they are large; only the sampled ones are read past their size). False when no
+/// symbol is worth having (empty input, say): store the values uncompressed.
+template <class ValueAt>
+bool train(std::size_t n, ValueAt&& value_at, encoder& out) {
+  using namespace enc_detail;
+  const auto sample = make_sample(n, value_at);
+  trainer t;
+  reset(t.table);
+  // The best round's symbols, in the order add() took them: the best table is rebuilt from them at the
+  // end (copying the table, 128 KiB of lookups, every round it improved was most of the training).
+  std::uint32_t best_count = 0;
+  std::array<std::uint64_t, 255> best_symbols{};
+  std::array<std::uint8_t, 255> best_lengths{};
+  std::int64_t best_gain = std::numeric_limits<std::int64_t>::min();
+  for (const unsigned frac : {8U, 38U, 68U, 98U, 108U, 128U}) {
+    const std::int64_t gain = t.count_round(sample, frac);
+    if (gain >= best_gain) {
+      best_gain = gain;
+      best_count = t.table.symbol_count;
+      best_symbols = t.table.symbols;
+      best_lengths = t.table.lengths;
+    }
+    t.next_table(t.candidates(frac));
+  }
+  if (best_count == 0) return false;
+  out = build_table(best_count, best_symbols, best_lengths);
   return true;
 }
 

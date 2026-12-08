@@ -1,0 +1,1 @@
+solution.hpp:25:49: error: cannot convert 'uint8_t' {aka 'unsigned char'} to 'std::__byte_op_t<unsigned char>'

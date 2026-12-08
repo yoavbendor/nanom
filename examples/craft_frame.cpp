@@ -167,6 +167,7 @@ int main() {
   sip.interface_version = 1;
   sip.message_type = 0x02;  // NOTIFICATION
 
+  // [snippet:frame_chain]
   // 2. craft inside-out: each framed_by() reserves its header, writes the body, then back-patches
   //    the header with the body as its context payload (lengths, checksums) -----------------------
   auto frame = nc::put_bytes(bspan(payload))  //
@@ -181,6 +182,7 @@ int main() {
   auto n = nc::write(frame, sink);
   CHECK(n && *n == 71 && sink.used == 71);
   const std::span<std::byte> wire = sink.written();
+  // [/snippet:frame_chain]
 
   // 3. byte-for-byte equal to scapy ------------------------------------------------------------
   const auto golden1 = unhex(kGolden1), golden2 = unhex(kGolden2);

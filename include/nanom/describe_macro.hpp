@@ -8,10 +8,10 @@
 //
 // Under C++26 reflection (NANOM_HAS_REFLECTION, see nanom.hpp), NANOM_DESCRIBE degrades to a
 // static_assert that reflection covers the type — every legacy registration line becomes a proof,
-// not a no-op. Define NANOM_DESCRIBE_FORCE_MACRO to restore the explicit specialization even under
-// reflection (an explicit specialization always beats nanom26's constrained partial
-// specialization, so this is also the per-type override for fields that reflection must not pick
-// up, e.g. registering a subset of members).
+// not a no-op. Define NANOM_DESCRIBE_FORCE_MACRO to use the macro's registration even under
+// reflection (nanom26's partial specialization steps aside for a registered type, so this is also
+// the per-type override for fields that reflection must not pick up, e.g. registering a subset of
+// members). Either way the macro works at global scope or in the type's own namespace.
 //
 // This header is self-contained by design: it defines only macros, so it can be included before
 // nanom.hpp (the expansions reference ::nanom:: symbols at the USE site, where nanom.hpp must have
@@ -107,20 +107,21 @@
 #define NANOM_PP_M62(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M61(M,T,__VA_ARGS__))
 #define NANOM_PP_M63(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M62(M,T,__VA_ARGS__))
 #define NANOM_PP_M64(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M63(M,T,__VA_ARGS__))
+// [adv:preprocessor-foreach] docs/ADVANCED_CPP.md#preprocessor-foreach
 #define NANOM_PP_MAP(M, T, ...) \
   NANOM_PP_EXPAND(NANOM_PP_CAT(NANOM_PP_M, NANOM_PP_NARG(__VA_ARGS__))(M, T, __VA_ARGS__))
 
-/// NANOM_DESCRIBE(type, field1, field2, …) — register a struct with nanom.
-/// Must appear at GLOBAL scope (it specializes nanom::describe). List fields
-/// in wire order.
-#define NANOM_DESCRIBE(T, ...)                                              \
-  template <>                                                               \
-  struct nanom::describe<T> {                                               \
-    static constexpr const char* name() { return #T; }                      \
-    static constexpr auto fields() {                                        \
-      return std::make_tuple(NANOM_PP_MAP(NANOM_FLD, T, __VA_ARGS__));      \
-    }                                                                       \
-  }
+/// NANOM_DESCRIBE(type, field1, field2, …) — register a struct with nanom. List fields in wire
+/// order. Put it at global scope or in the type's own namespace: it declares two constexpr
+/// functions that nanom::describe<T> finds by argument-dependent lookup (the ::nanom_adl_tag
+/// argument makes the global namespace one of the places looked in).
+// [adv:adl-registration] docs/ADVANCED_CPP.md#adl-registration
+#define NANOM_DESCRIBE(T, ...)                                                        \
+  constexpr const char* nanom_describe_name(::nanom_adl_tag, T*) { return #T; }       \
+  constexpr auto nanom_describe_fields(::nanom_adl_tag, T*) {                         \
+    return std::make_tuple(NANOM_PP_MAP(NANOM_FLD, T, __VA_ARGS__));                  \
+  }                                                                                   \
+  static_assert(true, "NANOM_DESCRIBE(" #T ", ...) needs a ';' after it")
 
 #endif  // reflection / macro provider
 

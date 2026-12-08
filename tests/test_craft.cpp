@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 namespace nc = nanom::craft;
 
@@ -70,15 +72,6 @@ NANOM_TEST_NOINLINE void operator delete(void* p, std::size_t) noexcept { std::f
 NANOM_TEST_NOINLINE void operator delete[](void* p) noexcept { std::free(p); }
 NANOM_TEST_NOINLINE void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 #endif
-
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
 
 // ------------------------------------------------------------------ wire structs
 struct eth_hdr {
@@ -174,9 +167,10 @@ static_assert(!nm::Parser<PutU8>);
 static_assert(nm::Parser<decltype(nm::u8)>);
 static_assert(!nc::Crafter<decltype(nm::u8)>);
 
-// Mixing parsers and crafters with `+` or `|` MUST NOT compile!
+// Mixing parsers and crafters with `+` or `|` MUST NOT compile! (`parser + crafter` is declared, so
+// that using it stops at a static_assert naming the crafter to use; it never yields a crafter.)
 template <class A, class B>
-concept can_add = requires(A a, B b) { a + b; };
+concept can_add = requires(A a, B b) { { a + b } -> nc::Crafter; };
 template <class A, class B>
 concept can_pipe = requires(A a, B b) { a | b; };
 

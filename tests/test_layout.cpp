@@ -8,16 +8,9 @@
 #include <cstdio>
 #include <random>
 
-namespace lay = nanom::layout;
+#include "check.hpp"
 
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
+namespace lay = nanom::layout;
 
 static std::string line(std::string_view raw, std::string_view name, std::uint64_t off, unsigned w,
                         std::string_view type) {

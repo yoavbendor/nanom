@@ -21,18 +21,11 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 namespace col = nanom::columnar;
 using bytes_v = std::vector<std::byte>;
-
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
 
 /// Values with runs (long and short) and noise, each < 2^width.
 template <class V>

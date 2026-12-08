@@ -451,6 +451,22 @@ special case is a compile-time `if constexpr` on the row type with the name chec
 nanoshark's `check_lance.py` asserts both directions of it — `payload_ref` present on `packets` with the
 recorded offsets, and absent from every other table.
 
+## Writing packets and captures
+
+Every reader here has a writer, each checked by that reader in
+[`tests/nanom_shark_test_writers.cpp`](https://github.com/yoavbendor/nanom/blob/main/tests/nanom_shark_test_writers.cpp),
+which builds one pcapng with a frame from each and decodes it with `run_decode_pass`:
+
+| header | writes | checked by |
+|---|---|---|
+| `pcap_write.hpp` | `write_pcap_header` / `write_pcap_packet`, `write_pcapng_header` / `write_pcapng_interface` / `write_pcapng_packet`, either byte order, into any byte sink | the same bytes as scapy's `wrpcap`; `scan_blocks` + `parse_epb` |
+| `fragment.hpp` | `fragment::ipv4(hdr, payload, mtu)`, `fragment::ipv6(hdr, id, payload, mtu)` | the same bytes as scapy's `fragment()`; reassembled by the decode pass, out of order |
+| `someip_write.hpp` | `someip::sd_message`: offer / find service, subscribe eventgroup, IPv4 / IPv6 endpoint options | the SD walker; the scapy-checked message of [someip_sd.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp) |
+| `gptp_write.hpp` | `nmgptp::sync`, `follow_up` (802.1AS TLV), `pdelay_req`, `pdelay_resp`, `pdelay_resp_follow_up` | the gPTP decoder's rows |
+| `lldp_write.hpp` | `lldp::lldpdu{}.chassis_id(...).port_id(...).ttl(...)...finish()` | the LLDP decoder's rows (and scapy's LLDP layer) |
+
+The writers are separate headers: `nanom_shark.hpp` stays read-only.
+
 ## Performance
 
 [PERF_NETWORK.md](PERF_NETWORK.md) has the numbers: on a synthetic 1.05 M-packet automotive capture

@@ -14,18 +14,11 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 
 namespace {
-
-int failures = 0;
-#define CHECK(cond)                                                \
-  do {                                                              \
-    if (!(cond)) {                                                  \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);   \
-      ++failures;                                                   \
-    }                                                                \
-  } while (0)
 
 // A recognizable 64-byte golden buffer (value == index, easy to eyeball on failure).
 std::vector<std::byte> golden(std::size_t n = 64) {

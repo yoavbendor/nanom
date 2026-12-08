@@ -6,6 +6,23 @@ steps to launch the bulk decode on CUDA/HIP. (No GPU was available in the
 environment where this was built, so the device path is **compile-ready and
 CPU-verified**, not yet run on silicon — that distinction is kept honest below.)
 
+## Quick look
+
+For throughput, `<nanom/bulk.hpp>` decodes many packets in parallel into SoA
+columns — one task per packet, each scattering its row at its own index
+(disjoint writes: no locks, no atomics, no allocation). The per-packet kernel is
+a POD, `NANOM_HD`-annotated function written with `overlay<>`/`get<>`, so the
+same code runs on a CPU thread pool today and compiles for a CUDA/HIP grid.
+
+```cpp
+nm::bulk_table<PacketRow> tbl;
+nm::bulk_decode(packets, tbl, kernel, nm::par_exec{});   // kernel: bool(pkt_ref&, Row&)
+auto ports = tbl.column<std::uint16_t>("dst_port");      // contiguous, Arrow-ready
+```
+
+Verified bit-identical to the serial path and ThreadSanitizer-clean; the decode
+path is `static_assert`ed constexpr (device-pure).
+
 ## The model
 
 Bulk decode is a grid of independent tasks, one per packet: each decodes its

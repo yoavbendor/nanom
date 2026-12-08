@@ -10,17 +10,10 @@
 #include <cstdio>
 #include <random>
 
+#include "check.hpp"
+
 namespace lay = nanom::layout;
 namespace e2e = nanom::layout::e2e;
-
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
 
 static std::vector<std::byte> hex(std::string_view h) {
   std::vector<std::byte> v(h.size() / 2);

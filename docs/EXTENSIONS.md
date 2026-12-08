@@ -68,6 +68,18 @@ auto exact_sz = nm::record_size(pkt);
 All rule field names are checked at compile time (`static_assert`), hostile counts are guarded
 against `in.size()` before `reserve()`, and `emit_record` refuses inconsistent `present_if` states.
 
+The other rules, each read and written:
+
+| rule | field type | read | write |
+|---|---|---|---|
+| `variant_on<"body", "type">(t0, t1, ...)` | `std::variant<A0, A1, ...>`; a last byte-vector alternative needs no tag | the alternative whose tag matches; unknown tag: the raw alternative, or an error | sets `type` from the active alternative (the raw one keeps the tag you gave) |
+| `until<"f">("\0")` | byte payload, `std::string` or `std::vector<E>` | up to the terminator, which is consumed | the field, then the terminator; a payload containing it is an error |
+| `until<"f">()` | the same | to the end of the input or of the field's `sized_by` window | the field |
+| `offset_of<"f", "off">()` (or `(from_fn, to_fn)`) | any | skips to `off` bytes from the record's start (backwards is an error) | sets `off` to where the field lands |
+
+List elements and variant alternatives can be records themselves (their own `record_rules`). A
+`sized_by` field must use up its window exactly. Full examples: [`tests/test_record.cpp`](https://github.com/yoavbendor/nanom/blob/main/tests/test_record.cpp).
+
 ---
 
 ## 3. User-Defined Wire Field Codecs (`nanom::wire_codec<T>`)

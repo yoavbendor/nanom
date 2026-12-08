@@ -3,7 +3,7 @@
 This guide is for people **and AI coding agents** who need to turn raw binary dumps of C/C++
 structs into Arrow tables (and from there Lance, Parquet, …) using nanom. It tells you which calls
 to make, in which order, and why. Everything here is backed by the runnable example
-[`examples/layout_to_arrow.cpp`](../examples/layout_to_arrow.cpp) (built and run by ctest as
+[`examples/layout_to_arrow.cpp`](https://github.com/yoavbendor/nanom/blob/main/examples/layout_to_arrow.cpp) (built and run by ctest as
 `example_layout_to_arrow`). The reference with every rule is [LAYOUT.md](LAYOUT.md).
 
 > **Agents: the short version.** Do not write a parser by hand for these files, and do not build a

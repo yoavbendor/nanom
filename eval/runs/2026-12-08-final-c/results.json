@@ -1,0 +1,182 @@
+[
+ {
+  "task": "01_png_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "02_dns_parse",
+  "kind": "parse",
+  "first_compiled": false,
+  "first_passed": false,
+  "solved_at": null,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": false,
+    "warnings": 0,
+    "passed": false,
+    "errors": 9,
+    "first_error": "/home/user/nanom/include/nanom/describe_macro.hpp:119:17: error: declaration of \u2018struct nanom::describe<dns_detail::dns_hdr>\u2019 in namespace \u2018dns_detail\u2019 which does not enclose \u2018nanom\u2019"
+   }
+  ]
+ },
+ {
+  "task": "03_ipv4_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "04_midi_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "05_csv_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": false,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "06_mqtt_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "07_udp_craft",
+  "kind": "craft",
+  "first_compiled": false,
+  "first_passed": false,
+  "solved_at": null,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": false,
+    "warnings": 0,
+    "passed": false,
+    "errors": 4,
+    "first_error": "/home/user/nanom/include/nanom/describe_macro.hpp:119:17: error: declaration of \u2018struct nanom::describe<udp_craft_detail::ipv4_hdr>\u2019 in namespace \u2018udp_craft_detail\u2019 which does not enclose \u2018nanom\u2019"
+   }
+  ]
+ },
+ {
+  "task": "08_png_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "09_bad_checksum_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "10_sensor_two_way",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ }
+]

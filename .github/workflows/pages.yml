@@ -33,6 +33,7 @@ jobs:
       - name: build MkDocs site (prose) -> site/
         run: |
           cp DESIGN.md docs/design.md            # canonical DESIGN.md lives at root; site copy
+          cp examples/README.md docs/examples.md # so is the examples gallery
           mkdocs build --strict
 
       - name: build Doxygen API reference -> site/api/

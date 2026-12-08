@@ -23,6 +23,8 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 // ===========================================================================
 // ---- BEGIN: everything a user writes to add a protocol --------------------
 // ===========================================================================
@@ -81,15 +83,6 @@ using lean_decoder = nanom_shark::decoder<nanom_shark::CoreL2L3, foo::FooProto>;
 // ===========================================================================
 
 namespace {
-
-int failures = 0;
-#define CHECK(cond)                                                \
-  do {                                                             \
-    if (!(cond)) {                                                 \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);  \
-      ++failures;                                                  \
-    }                                                              \
-  } while (0)
 
 // ---- a minimal classic-pcap builder, so this test needs no fixture file ----
 

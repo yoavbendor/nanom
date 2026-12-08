@@ -274,30 +274,9 @@ class ReassemblyTable {
                       bool more_fragments, std::span<const std::byte> payload,
                       Token token = kNoToken) {
     Result out;
-    if (payload.size() > cfg_.max_datagram_bytes) return out;  // oversized; drop before creating entry
-    std::uint32_t id;
-    auto kit = key_to_id_.find(key);
-    if (kit == key_to_id_.end()) {
-      if (by_id_.size() >= cfg_.max_concurrent) return out;  // at capacity; drop silently (id == 0)
-      id = next_id_++;
-      key_to_id_.emplace(key, id);
-      detail::Reassembly r{};
-      r.datagram_id = id;
-      r.first_packet_id = pid;
-      r.fragments.reserve(4);  // one allocation covers the usual 2-4 fragments
-      by_id_.emplace(id, std::move(r));
-    } else {
-      id = kit->second;
-      detail::Reassembly& existing = by_id_.at(id);
-      std::size_t already = 0;
-      for (const auto& f : existing.fragments) already += f.data.size();
-      if (payload.size() > cfg_.max_datagram_bytes - already) {
-        out.datagram_id = id;
-        return out;  // oversized; drop without mutating existing reassembly
-      }
-    }
-    out.datagram_id = id;
-    detail::Reassembly& r = by_id_.at(id);
+    detail::Reassembly* entry = entry_for_(key, pid, payload.size(), out);
+    if (!entry) return out;  // dropped: at capacity or oversized
+    detail::Reassembly& r = *entry;
     r.last_packet_id = pid;
     note_deadline_(pid);
     if (!more_fragments) {
@@ -312,67 +291,7 @@ class ReassemblyTable {
     out.retained = true;  // the span is now stored: `token`'s buffer is pinned by this table
 
     if (!r.have_last) return out;  // can't know completeness without the terminal fragment
-
-    // fragment order by offset: on the stack for the usual few fragments, on the heap beyond that
-    const std::size_t nfrag = r.fragments.size();
-    std::array<const detail::FragmentSpan*, 16> ordered_small;
-    std::vector<const detail::FragmentSpan*>    ordered_big;
-    const detail::FragmentSpan**                ordered = ordered_small.data();
-    if (nfrag > ordered_small.size()) {
-      ordered_big.resize(nfrag);
-      ordered = ordered_big.data();
-    }
-    for (std::size_t i = 0; i < nfrag; ++i) ordered[i] = &r.fragments[i];
-    std::sort(ordered, ordered + nfrag, [](const auto* a, const auto* b) {
-      return a->offset_bytes != b->offset_bytes ? a->offset_bytes < b->offset_bytes
-                                                 : a->packet_id < b->packet_id;
-    });
-
-    // ZERO-COPY completion: build an ordered, overlap-trimmed list of views into the source
-    // buffer instead of stitching an owned copy (nanom's segmented input -- see segmented.hpp --
-    // parses straight over the list). Semantics preserved from the old stitch loop exactly:
-    //   * gap (a fragment starting past the covered prefix)     -> still incomplete;
-    //   * overlap whose bytes AGREE with what's already covered -> trimmed away (content is
-    //     byte-identical to the old last-writer-wins overwrite, since equal);
-    //   * overlap whose bytes DISAGREE                          -> conflict, never completes
-    //     (evict_stale reports it as status 3);
-    //   * bytes extending past the declared total_length        -> clamped (old code: ignored);
-    //   * completeness check uses the UNCLAMPED end             -> same as the old `covered`.
-    // Built straight into the entry (its storage outlives this call, which Result::parts needs);
-    // cleared again on every path that does not complete.
-    std::vector<std::span<const std::byte>>& parts = r.parts;
-    parts.clear();
-    parts.reserve(nfrag);
-    std::uint32_t covered = 0;  // unclamped high-water mark, matching the old loop's `covered`
-    for (std::size_t k = 0; k < nfrag; ++k) {
-      const detail::FragmentSpan* f = ordered[k];
-      if (f->offset_bytes > covered) {  // gap: still incomplete
-        parts.clear();
-        return out;
-      }
-      const std::uint32_t clamped_covered = std::min(covered, r.total_length);
-      const std::uint32_t end = f->offset_bytes + std::uint32_t(f->data.size());
-      // overlap with already-covered content: verify byte equality (conflict detection)
-      if (f->offset_bytes < clamped_covered) {
-        const std::size_t ov =
-            std::min<std::size_t>(clamped_covered - f->offset_bytes, f->data.size());
-        if (!detail::range_equals(parts, f->offset_bytes, f->data.first(ov))) {
-          r.conflict = true;  // two fragments disagree on an overlapping byte
-          parts.clear();
-          return out;         // never completes; evict_stale reports it as a conflict
-        }
-      }
-      // emit the new tail, clamped to the declared total
-      const std::uint32_t emit_from = std::max(f->offset_bytes, clamped_covered);
-      const std::uint32_t emit_to   = std::min(end, r.total_length);
-      if (emit_from < emit_to)
-        parts.push_back(f->data.subspan(emit_from - f->offset_bytes, emit_to - emit_from));
-      if (end > covered) covered = end;
-    }
-    if (covered < r.total_length) {  // still missing bytes
-      parts.clear();
-      return out;
-    }
+    if (!assemble_(r)) return out;
 
     r.completed = true;
     key_to_id_.erase(key);  // free the 4-tuple so a NEW datagram reusing it starts fresh
@@ -538,6 +457,91 @@ class ReassemblyTable {
   // Lower bound on the packet id at which some entry ages out (kNever: none can).
   static constexpr packet_id_t kNever = ~packet_id_t{0};
   packet_id_t earliest_ = kNever;
+  // The entry `key` adds to, created when new. nullptr when the fragment is dropped instead: at
+  // capacity (out.datagram_id stays 0) or past max_datagram_bytes (the entry is left untouched).
+  detail::Reassembly* entry_for_(const Key& key, packet_id_t pid, std::size_t bytes, Result& out) {
+    if (bytes > cfg_.max_datagram_bytes) return nullptr;  // oversized; drop before creating entry
+    auto kit = key_to_id_.find(key);
+    if (kit == key_to_id_.end()) {
+      if (by_id_.size() >= cfg_.max_concurrent) return nullptr;  // at capacity; drop silently
+      const std::uint32_t id = next_id_++;
+      key_to_id_.emplace(key, id);
+      detail::Reassembly r{};
+      r.datagram_id = id;
+      r.first_packet_id = pid;
+      r.fragments.reserve(4);  // one allocation covers the usual 2-4 fragments
+      out.datagram_id = id;
+      return &by_id_.emplace(id, std::move(r)).first->second;
+    }
+    out.datagram_id = kit->second;
+    detail::Reassembly& existing = by_id_.at(kit->second);
+    std::size_t already = 0;
+    for (const auto& f : existing.fragments) already += f.data.size();
+    if (bytes > cfg_.max_datagram_bytes - already) return nullptr;  // oversized; keep the entry as is
+    return &existing;
+  }
+
+  // ZERO-COPY completion: r.parts becomes an ordered, overlap-trimmed list of views into the source
+  // buffers instead of a stitched copy (nanom's segmented input -- see segmented.hpp -- parses
+  // straight over the list). Semantics preserved from the old stitch loop exactly:
+  //   * gap (a fragment starting past the covered prefix)     -> still incomplete;
+  //   * overlap whose bytes AGREE with what's already covered -> trimmed away (content is
+  //     byte-identical to the old last-writer-wins overwrite, since equal);
+  //   * overlap whose bytes DISAGREE                          -> conflict, never completes
+  //     (evict_stale reports it as status 3);
+  //   * bytes extending past the declared total_length        -> clamped (old code: ignored);
+  //   * completeness check uses the UNCLAMPED end             -> same as the old `covered`.
+  // Built straight into the entry (its storage outlives add_fragment, which Result::parts needs);
+  // cleared again on every path that does not complete. True when the datagram is complete.
+  static bool assemble_(detail::Reassembly& r) {
+    // fragment order by offset: on the stack for the usual few fragments, on the heap beyond that
+    const std::size_t nfrag = r.fragments.size();
+    std::array<const detail::FragmentSpan*, 16> ordered_small;
+    std::vector<const detail::FragmentSpan*>    ordered_big;
+    const detail::FragmentSpan**                ordered = ordered_small.data();
+    if (nfrag > ordered_small.size()) {
+      ordered_big.resize(nfrag);
+      ordered = ordered_big.data();
+    }
+    for (std::size_t i = 0; i < nfrag; ++i) ordered[i] = &r.fragments[i];
+    std::sort(ordered, ordered + nfrag, [](const auto* a, const auto* b) {
+      return a->offset_bytes != b->offset_bytes ? a->offset_bytes < b->offset_bytes
+                                                 : a->packet_id < b->packet_id;
+    });
+    r.parts.clear();
+    r.parts.reserve(nfrag);
+    std::uint32_t covered = 0;  // unclamped high-water mark, matching the old loop's `covered`
+    for (std::size_t k = 0; k < nfrag; ++k)
+      if (!append_part_(r, *ordered[k], covered)) {
+        r.parts.clear();
+        return false;
+      }
+    if (covered >= r.total_length) return true;
+    r.parts.clear();  // still missing bytes
+    return false;
+  }
+
+  // One fragment, in offset order, onto r.parts: false on a gap or a conflicting overlap.
+  static bool append_part_(detail::Reassembly& r, const detail::FragmentSpan& f, std::uint32_t& covered) {
+    if (f.offset_bytes > covered) return false;  // gap: still incomplete
+    const std::uint32_t clamped_covered = std::min(covered, r.total_length);
+    const std::uint32_t end = f.offset_bytes + std::uint32_t(f.data.size());
+    // overlap with already-covered content: verify byte equality (conflict detection)
+    if (f.offset_bytes < clamped_covered) {
+      const std::size_t ov = std::min<std::size_t>(clamped_covered - f.offset_bytes, f.data.size());
+      if (!detail::range_equals(r.parts, f.offset_bytes, f.data.first(ov))) {
+        r.conflict = true;  // two fragments disagree on an overlapping byte; evict_stale reports it
+        return false;
+      }
+    }
+    // emit the new tail, clamped to the declared total
+    const std::uint32_t emit_from = std::max(f.offset_bytes, clamped_covered);
+    const std::uint32_t emit_to   = std::min(end, r.total_length);
+    if (emit_from < emit_to) r.parts.push_back(f.data.subspan(emit_from - f.offset_bytes, emit_to - emit_from));
+    if (end > covered) covered = end;
+    return true;
+  }
+
   void note_deadline_(packet_id_t last) noexcept {
     // matches evict_stale's test: aged out once now - last >= timeout, or immediately for kNoPacket
     if (last == kNoPacket) {

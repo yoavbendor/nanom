@@ -269,109 +269,274 @@ inline lresult<double> get_number(const json& v, std::string_view key, const loa
                "\"" + std::string(key) + "\" must be a finite number, got " + json::type_name(v.t));
 }
 
+/// An error at the value of one key.
+inline layout_error key_error(const load_options& o, std::size_t line, const json& v, std::string msg) {
+  return layout_error{o.source, line, v.offset + 1, std::move(msg)};
+}
+
+inline std::optional<std::int64_t> json_integer(const json& v) {
+  if (v.is_int()) return v.i;
+  if (v.t == json::type::real && v.d == std::floor(v.d) && std::abs(v.d) < 9.0e15) return std::int64_t(v.d);
+  if (v.is_string()) return parse_int(v.s);
+  return std::nullopt;
+}
+
+inline std::optional<layout_error> read_byte_order(const json& v, signal_desc& g, const load_options& o,
+                                                   std::size_t line) {
+  if (!v.is_string()) return key_error(o, line, v, "\"byte_order\" must be a string");
+  const std::string b = squash(v.s);
+  if (b == "intel" || b == "little" || b == "littleendian" || b == "mostsignificantbytelast")
+    g.order = byte_order::intel;
+  else if (b == "motorola" || b == "big" || b == "bigendian" || b == "mostsignificantbytefirst")
+    g.order = byte_order::motorola;
+  else
+    return key_error(o, line, v, "\"byte_order\" must be \"intel\"/\"little\" or \"motorola\"/\"big\", got \"" + v.s + "\"");
+  return std::nullopt;
+}
+
+inline std::optional<layout_error> read_mux_values(const json& v, signal_desc& g, const load_options& o,
+                                                   std::size_t line) {
+  if (v.t != json::type::array) {
+    auto n = json_integer(v);
+    if (!n) return key_error(o, line, v, "\"mux_value\" must be an integer or an array of integers");
+    g.mux_values.push_back(*n);
+    return std::nullopt;
+  }
+  if (v.items.empty()) return key_error(o, line, v, "\"mux_value\" must not be an empty array");
+  for (const auto& it : v.items) {
+    auto n = json_integer(it);
+    if (!n) return key_error(o, line, it, "\"mux_value\" entries must be integers");
+    g.mux_values.push_back(*n);
+  }
+  return std::nullopt;
+}
+
+/// factor / offset / min / max.
+inline std::optional<layout_error> read_number_key(const json& v, std::string_view k, signal_desc& g,
+                                                   const load_options& o, std::size_t line) {
+  auto d = get_number(v, k, o, line);
+  if (!d) return d.error();
+  if (k == "factor" && *d == 0) return key_error(o, line, v, "\"factor\" must not be 0");
+  if (k == "factor") g.factor = *d;
+  else if (k == "offset") g.offset = *d;
+  else (k == "min" ? g.min : g.max) = *d;
+  g.scaled |= k == "factor" || k == "offset";
+  return std::nullopt;
+}
+
+/// signed / multiplexor / unit / mux_signal / motorola_start (resolved later, once byte_order and
+/// bit_width are known).
+inline std::optional<layout_error> read_flag_key(const json& v, std::string_view k, signal_desc& g,
+                                                 const load_options& o, std::size_t line) {
+  if (k == "signed" || k == "multiplexor") {
+    if (v.t != json::type::boolean) return key_error(o, line, v, "\"" + std::string(k) + "\" must be true or false");
+    if (k == "signed") g.is_signed = v.b;
+    else g.multiplexor = v.b;
+  } else if (k == "unit") {
+    if (!v.is_string()) return key_error(o, line, v, "\"unit\" must be a string");
+    g.unit = v.s;
+  } else if (k == "mux_signal") {
+    if (!v.is_string() || v.s.empty())
+      return key_error(o, line, v, "\"mux_signal\" must be a non-empty string (the multiplexor's scalar_name)");
+    g.mux_signal = v.s;
+  } else if (!v.is_string() || (squash(v.s) != "msb" && squash(v.s) != "lsb")) {  // motorola_start
+    return key_error(o, line, v, "\"motorola_start\" must be \"msb\" or \"lsb\"");
+  }
+  return std::nullopt;
+}
+
+inline bool key_in(std::string_view k, std::initializer_list<std::string_view> keys) {
+  return std::find(keys.begin(), keys.end(), k) != keys.end();
+}
+
+/// One member of the line: a signal key (sets `used`) or something else (ignored here).
+inline std::optional<layout_error> read_signal_key(const json& obj, const json_member& m, signal_desc& g,
+                                                   const load_options& o, std::size_t line, bool& used) {
+  const json& v = m.value;
+  const std::string_view k = m.key;
+  used = true;
+  if (k == "byte_order") return read_byte_order(v, g, o, line);
+  if (key_in(k, {"factor", "offset", "min", "max"})) return read_number_key(v, k, g, o, line);
+  if (k == "mux_value") return read_mux_values(v, g, o, line);
+  if (key_in(k, {"signed", "multiplexor", "unit", "mux_signal", "motorola_start"})) return read_flag_key(v, k, g, o, line);
+  if (key_in(k, {"update_bit", "pdu_length"})) {
+    auto n = get_uint(obj, k, o, line);
+    if (!n) return n.error();
+    (k == "update_bit" ? g.update_bit : g.pdu_length) = *n;
+    return std::nullopt;
+  }
+  used = false;
+  return std::nullopt;
+}
+
+/// The rules between signal keys.
+inline std::optional<layout_error> check_signal(const json& obj, const signal_desc& g, const load_options& o,
+                                                std::size_t line) {
+  const auto err = [&](std::string msg) { return layout_error{o.source, line, obj.offset + 1, std::move(msg)}; };
+  if (g.multiplexor && g.multiplexed())
+    return err("a signal cannot be a multiplexor and multiplexed (nested multiplexing is not supported)");
+  if (!g.mux_signal.empty() && !g.multiplexed()) return err("\"mux_signal\" without \"mux_value\"");
+  if (g.min && g.max && *g.min > *g.max) return err("\"min\" is greater than \"max\"");
+  if (g.pdu_length && (*g.pdu_length == 0 || *g.pdu_length > o.max_record_bytes))
+    return err("\"pdu_length\" must be 1.." + std::to_string(o.max_record_bytes));
+  return std::nullopt;
+}
+
+/// motorola_start "lsb" (COM style): bit_offset names the LSB; store the MSB start bit instead.
+inline std::optional<layout_error> apply_motorola_start(const json& obj, scalar_desc& s, const load_options& o,
+                                                        std::size_t line) {
+  const json* ms = obj.find("motorola_start");
+  if (!ms) return std::nullopt;
+  if (s.sig.order != byte_order::motorola)
+    return key_error(o, line, *ms, "\"motorola_start\" needs \"byte_order\": \"motorola\"");
+  if (squash(ms->s) != "lsb") return std::nullopt;
+  const std::uint64_t lin_lsb = msb_linear(s.bit_offset);
+  if (lin_lsb + 1 < s.bit_width)
+    return key_error(o, line, *ms, "Motorola signal with LSB at bit " + std::to_string(s.bit_offset) + " and " +
+                                       std::to_string(s.bit_width) + " bits starts before bit 0 of the PDU");
+  s.bit_offset = msb_linear(lin_lsb + 1 - s.bit_width);  // msb_linear is its own inverse
+  return std::nullopt;
+}
+
 /// The optional AUTOSAR signal keys of one line.
 inline std::optional<layout_error> read_signal(const json& obj, scalar_desc& s, const load_options& o,
                                                std::size_t line) {
-  signal_desc& g = s.sig;
-  const auto fail = [&](const json& v, std::string msg) {
-    return std::optional<layout_error>(layout_error{o.source, line, v.offset + 1, std::move(msg)});
-  };
-  const auto boolean = [&](const json& v, std::string_view key, bool& out) -> std::optional<layout_error> {
-    if (v.t != json::type::boolean) return fail(v, "\"" + std::string(key) + "\" must be true or false");
-    out = v.b;
-    return std::nullopt;
-  };
-  const auto integer = [&](const json& v, std::string_view key) -> std::optional<std::int64_t> {
-    if (v.is_int()) return v.i;
-    if (v.t == json::type::real && v.d == std::floor(v.d) && std::abs(v.d) < 9.0e15) return std::int64_t(v.d);
-    if (v.is_string()) return parse_int(v.s);
-    (void)key;
-    return std::nullopt;
-  };
   for (const auto& m : obj.members) {
-    const json& v = m.value;
-    const std::string_view k = m.key;
-    if (k == "byte_order") {
-      if (!v.is_string()) return fail(v, "\"byte_order\" must be a string");
-      const std::string b = squash(v.s);
-      if (b == "intel" || b == "little" || b == "littleendian" || b == "mostsignificantbytelast")
-        g.order = byte_order::intel;
-      else if (b == "motorola" || b == "big" || b == "bigendian" || b == "mostsignificantbytefirst")
-        g.order = byte_order::motorola;
-      else
-        return fail(v, "\"byte_order\" must be \"intel\"/\"little\" or \"motorola\"/\"big\", got \"" + v.s + "\"");
-    } else if (k == "motorola_start") {
-      if (!v.is_string() || (squash(v.s) != "msb" && squash(v.s) != "lsb"))
-        return fail(v, "\"motorola_start\" must be \"msb\" or \"lsb\"");
-      // resolved below, once byte_order and bit_width are known
-    } else if (k == "signed") {
-      bool b = false;
-      if (auto e = boolean(v, k, b)) return e;
-      g.is_signed = b;
-    } else if (k == "factor") {
-      auto d = get_number(v, k, o, line);
-      if (!d) return d.error();
-      if (*d == 0) return fail(v, "\"factor\" must not be 0");
-      g.factor = *d;
-      g.scaled = true;
-    } else if (k == "offset") {
-      auto d = get_number(v, k, o, line);
-      if (!d) return d.error();
-      g.offset = *d;
-      g.scaled = true;
-    } else if (k == "unit") {
-      if (!v.is_string()) return fail(v, "\"unit\" must be a string");
-      g.unit = v.s;
-    } else if (k == "min" || k == "max") {
-      auto d = get_number(v, k, o, line);
-      if (!d) return d.error();
-      (k == "min" ? g.min : g.max) = *d;
-    } else if (k == "multiplexor") {
-      if (auto e = boolean(v, k, g.multiplexor)) return e;
-    } else if (k == "mux_signal") {
-      if (!v.is_string() || v.s.empty()) return fail(v, "\"mux_signal\" must be a non-empty string (the multiplexor's scalar_name)");
-      g.mux_signal = v.s;
-    } else if (k == "mux_value") {
-      if (v.t == json::type::array) {
-        if (v.items.empty()) return fail(v, "\"mux_value\" must not be an empty array");
-        for (const auto& it : v.items) {
-          auto n = integer(it, k);
-          if (!n) return fail(it, "\"mux_value\" entries must be integers");
-          g.mux_values.push_back(*n);
-        }
-      } else {
-        auto n = integer(v, k);
-        if (!n) return fail(v, "\"mux_value\" must be an integer or an array of integers");
-        g.mux_values.push_back(*n);
-      }
-    } else if (k == "update_bit" || k == "pdu_length") {
-      auto n = get_uint(obj, k, o, line);
-      if (!n) return n.error();
-      (k == "update_bit" ? g.update_bit : g.pdu_length) = *n;
-    } else {
-      continue;
-    }
-    g.any = true;
+    bool used = false;
+    if (auto e = read_signal_key(obj, m, s.sig, o, line, used)) return e;
+    s.sig.any |= used;
   }
-  if (g.multiplexor && g.multiplexed())
-    return layout_error{o.source, line, obj.offset + 1,
-                        "a signal cannot be a multiplexor and multiplexed (nested multiplexing is not supported)"};
-  if (!g.mux_signal.empty() && !g.multiplexed())
-    return layout_error{o.source, line, obj.offset + 1, "\"mux_signal\" without \"mux_value\""};
-  if (g.min && g.max && *g.min > *g.max)
-    return layout_error{o.source, line, obj.offset + 1, "\"min\" is greater than \"max\""};
-  if (g.pdu_length && (*g.pdu_length == 0 || *g.pdu_length > o.max_record_bytes))
-    return layout_error{o.source, line, obj.offset + 1, "\"pdu_length\" must be 1.." + std::to_string(o.max_record_bytes)};
-  if (const json* ms = obj.find("motorola_start")) {
-    if (g.order != byte_order::motorola)
-      return fail(*ms, "\"motorola_start\" needs \"byte_order\": \"motorola\"");
-    if (squash(ms->s) == "lsb") {  // COM-style: bit_offset names the LSB; store the MSB start bit
-      const std::uint64_t lin_lsb = msb_linear(s.bit_offset);
-      if (lin_lsb + 1 < s.bit_width)
-        return fail(*ms, "Motorola signal with LSB at bit " + std::to_string(s.bit_offset) + " and " +
-                             std::to_string(s.bit_width) + " bits starts before bit 0 of the PDU");
-      s.bit_offset = msb_linear(lin_lsb + 1 - s.bit_width);  // msb_linear is its own inverse
-    }
+  if (auto e = check_signal(obj, s.sig, o, line)) return e;
+  return apply_motorola_start(obj, s, o, line);
+}
+
+/// The column of `key`'s value on the line (0 if absent).
+inline std::size_t col_of(const json& obj, std::string_view key) {
+  const json* v = obj.find(key);
+  return v ? v->offset + 1 : 0;
+}
+
+/// A line with any AUTOSAR signal key.
+inline bool is_signal_line(const json& obj) {
+  static constexpr std::string_view signal_keys[] = {
+      "byte_order", "signed", "factor", "offset", "unit", "min", "max", "multiplexor",
+      "mux_signal", "mux_value", "update_bit", "pdu_length", "motorola_start"};
+  bool any = false;
+  for (auto k : signal_keys) any |= obj.find(k) != nullptr;
+  return any;
+}
+
+/// "type"; an AUTOSAR signal line may omit it: the smallest C integer type that holds bit_width
+/// (unsigned, or signed with "signed": true).
+inline lresult<std::string> scalar_type(const json& obj, bool signal_line, const load_options& o, std::size_t line) {
+  if (!signal_line || obj.find("type")) return get_string(obj, "type", o, line);
+  const json* sg = obj.find("signed");
+  const bool neg = sg && sg->t == json::type::boolean && sg->b;
+  const json* wj = obj.find("bit_width");
+  const double w = wj && (wj->is_int() || wj->t == json::type::real) ? wj->d : 64;
+  return std::string(w <= 8 ? (neg ? "SChar" : "UChar") : w <= 16 ? (neg ? "Short" : "UShort")
+                     : w <= 32 ? (neg ? "Int" : "UInt") : (neg ? "LongLong" : "ULongLong"));
+}
+
+/// Non-empty names, a width of 1..64, inside the record size limit.
+inline std::optional<layout_error> check_core_keys(const json& obj, const scalar_desc& s, std::uint64_t width,
+                                                   const load_options& o, std::size_t line) {
+  const auto err = [&](std::string_view key, std::string msg) {
+    return layout_error{o.source, line, col_of(obj, key), std::move(msg)};
+  };
+  if (s.raw_file.empty()) return err("raw_file", "raw_file is empty");
+  if (s.name.empty()) return err("scalar_name", "scalar_name is empty");
+  if (s.name.size() > 4096) return err("scalar_name", "scalar_name longer than 4096 bytes");
+  if (width == 0 || width > 64) return err("bit_width", "bit_width must be 1..64, got " + std::to_string(width));
+  const std::uint64_t max_bits = o.max_record_bytes * 8;
+  if (s.bit_offset >= max_bits || s.bit_offset + width > max_bits)
+    return err("bit_offset", "bit_offset " + std::to_string(s.bit_offset) + " is beyond the record size limit (" +
+                                 std::to_string(o.max_record_bytes) + " bytes)");
+  return std::nullopt;
+}
+
+/// raw_file, scalar_name, type, bit_offset (or a signal line's "start_bit") and bit_width.
+inline std::optional<layout_error> read_core_keys(const json& obj, bool signal_line, const load_options& o,
+                                                  std::size_t line, scalar_desc& s) {
+  auto rf = get_string(obj, "raw_file", o, line);
+  if (!rf) return rf.error();
+  auto nm = get_string(obj, "scalar_name", o, line);
+  if (!nm) return nm.error();
+  auto ty = scalar_type(obj, signal_line, o, line);
+  if (!ty) return ty.error();
+  auto off = get_uint(obj, signal_line && !obj.find("bit_offset") && obj.find("start_bit") ? "start_bit" : "bit_offset", o, line);
+  if (!off) return off.error();
+  auto wid = get_uint(obj, "bit_width", o, line);
+  if (!wid) return wid.error();
+  s.raw_file = std::move(*rf);
+  s.name = std::move(*nm);
+  s.type = std::move(*ty);
+  s.bit_offset = *off;
+  if (auto e = check_core_keys(obj, s, *wid, o, line)) return e;
+  s.bit_width = std::uint32_t(*wid);
+  return std::nullopt;
+}
+
+/// The signal keys, and the record limit for where they put the signal.
+inline std::optional<layout_error> read_signal_line(const json& obj, scalar_desc& s, const load_options& o,
+                                                    std::size_t line) {
+  if (auto e = read_signal(obj, s, o, line)) return e;
+  const std::uint64_t max_bits = o.max_record_bytes * 8;
+  if (s.sig.order == byte_order::motorola && s.linear_offset() + s.bit_width > max_bits)
+    return layout_error{o.source, line, col_of(obj, "bit_offset"), "Motorola signal leaves the record size limit"};
+  if (s.sig.update_bit && *s.sig.update_bit >= max_bits)
+    return layout_error{o.source, line, col_of(obj, "update_bit"), "update_bit is beyond the record size limit"};
+  return std::nullopt;
+}
+
+/// A problem that is an error in strict mode and a warning otherwise.
+inline std::optional<layout_error> warn_or_fail(const json& obj, const load_options& o, std::size_t line,
+                                                std::vector<std::string>& warnings, std::string msg) {
+  if (o.strict) return layout_error{o.source, line, col_of(obj, "type"), std::move(msg)};
+  warnings.push_back(o.source + ':' + std::to_string(line) + ": " + msg);
+  return std::nullopt;
+}
+
+/// The type's family, adjusted by "signed"; "signed" and factor/offset must make sense for it.
+inline std::optional<layout_error> classify_scalar(const json& obj, scalar_desc& s, const load_options& o,
+                                                   std::size_t line, std::vector<std::string>& warnings) {
+  const auto err = [&](std::string_view key, std::string msg) {
+    return layout_error{o.source, line, col_of(obj, key), std::move(msg)};
+  };
+  if (auto ti = classify_type(s.type)) {
+    s.ti = *ti;
+  } else {
+    if (auto e = warn_or_fail(obj, o, line, warnings, "unknown type \"" + s.type + "\" (decoded as raw unsigned bits)"))
+      return e;
+    s.ti = type_info{family::raw, 0, 0};
+    s.known_type = false;
+  }
+  const family f = s.ti.fam;
+  if (s.sig.is_signed && (f == family::unsigned_int || f == family::signed_int || f == family::raw))
+    s.ti.fam = *s.sig.is_signed ? family::signed_int : family::unsigned_int;
+  else if (s.sig.is_signed && f != family::enumeration)  // enums: "signed" picks the bit-field signedness
+    return err("signed", std::string("\"signed\" does not apply to a ") + family_name(f) + " type");
+  if (s.sig.scaled && (s.ti.fam == family::boolean || s.ti.fam == family::pointer))
+    return err("factor", std::string("factor/offset do not apply to a ") + family_name(s.ti.fam) + " type");
+  return std::nullopt;
+}
+
+/// The type's size against bit_width: floats must match it; a wider bit-field is trusted.
+inline std::optional<layout_error> resolve_type(const json& obj, scalar_desc& s, const load_options& o,
+                                                std::size_t line, std::vector<std::string>& warnings) {
+  if (auto e = classify_scalar(obj, s, o, line, warnings)) return e;
+  const unsigned w = s.bit_width;
+  if (s.ti.fam == family::floating) {
+    if ((s.ti.size && w != 8u * s.ti.size) || (w != 32 && w != 64))
+      return layout_error{o.source, line, col_of(obj, "bit_width"), "float type \"" + s.type + "\" needs bit_width " +
+                                  (s.ti.size ? std::to_string(8 * s.ti.size) : std::string("32 or 64")) +
+                                  ", got " + std::to_string(w)};
+    s.ti.size = std::uint8_t(w / 8);
+  } else if (s.ti.size && w > 8u * s.ti.size) {
+    if (auto e = warn_or_fail(obj, o, line, warnings, "type \"" + s.type + "\" holds " + std::to_string(8 * s.ti.size) +
+                                                          " bits but bit_width is " + std::to_string(w)))
+      return e;
+    s.ti.size = 0;  // trust the width
   }
   return std::nullopt;
 }
@@ -384,96 +549,11 @@ inline lresult<scalar_desc> make_scalar(const json& obj, std::size_t line, const
                  std::string("each line must be a JSON object, got ") + json::type_name(obj.t));
   scalar_desc s;
   s.line = line;
-  auto rf = get_string(obj, "raw_file", o, line);
-  if (!rf) return unexpected<layout_error>(rf.error());
-  auto nm = get_string(obj, "scalar_name", o, line);
-  if (!nm) return unexpected<layout_error>(nm.error());
-  static constexpr std::string_view signal_keys[] = {
-      "byte_order", "signed", "factor", "offset", "unit", "min", "max", "multiplexor",
-      "mux_signal", "mux_value", "update_bit", "pdu_length", "motorola_start"};
-  bool signal_line = false;
-  for (auto k : signal_keys) signal_line |= obj.find(k) != nullptr;
-  // AUTOSAR signal lines may omit "type" (unsigned, or Int with "signed": true) and may call
-  // bit_offset "start_bit".
-  lresult<std::string> ty = std::string{};
-  if (signal_line && !obj.find("type")) {  // the smallest C integer type that holds bit_width
-    const json* sg = obj.find("signed");
-    const bool neg = sg && sg->t == json::type::boolean && sg->b;
-    const json* wj = obj.find("bit_width");
-    const double w = wj && (wj->is_int() || wj->t == json::type::real) ? wj->d : 64;
-    ty = std::string(w <= 8 ? (neg ? "SChar" : "UChar") : w <= 16 ? (neg ? "Short" : "UShort")
-                     : w <= 32 ? (neg ? "Int" : "UInt") : (neg ? "LongLong" : "ULongLong"));
-  } else {
-    ty = get_string(obj, "type", o, line);
-  }
-  if (!ty) return unexpected<layout_error>(ty.error());
-  auto off = get_uint(obj, signal_line && !obj.find("bit_offset") && obj.find("start_bit") ? "start_bit" : "bit_offset", o, line);
-  if (!off) return unexpected<layout_error>(off.error());
-  auto wid = get_uint(obj, "bit_width", o, line);
-  if (!wid) return unexpected<layout_error>(wid.error());
-  s.raw_file = std::move(*rf);
-  s.name = std::move(*nm);
-  s.type = std::move(*ty);
-  const auto col_of = [&](std::string_view key) { const json* v = obj.find(key); return v ? v->offset + 1 : 0; };
-  if (s.raw_file.empty()) return lfail(o.source, line, col_of("raw_file"), "raw_file is empty");
-  if (s.name.empty()) return lfail(o.source, line, col_of("scalar_name"), "scalar_name is empty");
-  if (s.name.size() > 4096) return lfail(o.source, line, col_of("scalar_name"), "scalar_name longer than 4096 bytes");
-  if (*wid == 0 || *wid > 64)
-    return lfail(o.source, line, col_of("bit_width"),
-                 "bit_width must be 1..64, got " + std::to_string(*wid));
-  const std::uint64_t max_bits = o.max_record_bytes * 8;
-  if (*off >= max_bits || *off + *wid > max_bits)
-    return lfail(o.source, line, col_of("bit_offset"),
-                 "bit_offset " + std::to_string(*off) + " is beyond the record size limit (" +
-                     std::to_string(o.max_record_bytes) + " bytes)");
-  s.bit_offset = *off;
-  s.bit_width = std::uint32_t(*wid);
-  if (signal_line) {
-    if (auto e = read_signal(obj, s, o, line)) return unexpected<layout_error>(*e);
-    if (s.sig.order == byte_order::motorola && s.linear_offset() + *wid > max_bits)
-      return lfail(o.source, line, col_of("bit_offset"), "Motorola signal leaves the record size limit");
-    if (s.sig.update_bit && *s.sig.update_bit >= max_bits)
-      return lfail(o.source, line, col_of("update_bit"), "update_bit is beyond the record size limit");
-  }
-
-  const auto warn_or_fail = [&](std::string msg) -> std::optional<layout_error> {
-    if (o.strict) return layout_error{o.source, line, col_of("type"), std::move(msg)};
-    warnings.push_back(o.source + ':' + std::to_string(line) + ": " + msg);
-    return std::nullopt;
-  };
-  if (auto ti = classify_type(s.type)) {
-    s.ti = *ti;
-  } else {
-    if (auto e = warn_or_fail("unknown type \"" + s.type + "\" (decoded as raw unsigned bits)"))
-      return unexpected<layout_error>(*e);
-    s.ti = type_info{family::raw, 0, 0};
-    s.known_type = false;
-  }
-  if (s.sig.is_signed) {
-    const family f = s.ti.fam;
-    if (f == family::unsigned_int || f == family::signed_int || f == family::raw)
-      s.ti.fam = *s.sig.is_signed ? family::signed_int : family::unsigned_int;
-    else if (f != family::enumeration)  // enums: "signed" picks the bit-field signedness (plan.hpp)
-      return lfail(o.source, line, col_of("signed"),
-                   std::string("\"signed\" does not apply to a ") + family_name(f) + " type");
-  }
-  if (s.sig.scaled && (s.ti.fam == family::boolean || s.ti.fam == family::pointer))
-    return lfail(o.source, line, col_of("factor"),
-                 std::string("factor/offset do not apply to a ") + family_name(s.ti.fam) + " type");
-  const unsigned w = s.bit_width;
-  if (s.ti.fam == family::floating) {
-    if ((s.ti.size && w != 8u * s.ti.size) || (w != 32 && w != 64))
-      return lfail(o.source, line, col_of("bit_width"),
-                   "float type \"" + s.type + "\" needs bit_width " +
-                       (s.ti.size ? std::to_string(8 * s.ti.size) : std::string("32 or 64")) +
-                       ", got " + std::to_string(w));
-    s.ti.size = std::uint8_t(w / 8);
-  } else if (s.ti.size && w > 8u * s.ti.size) {
-    if (auto e = warn_or_fail("type \"" + s.type + "\" holds " + std::to_string(8 * s.ti.size) +
-                              " bits but bit_width is " + std::to_string(w)))
-      return unexpected<layout_error>(*e);
-    s.ti.size = 0;  // trust the width
-  }
+  const bool signal_line = is_signal_line(obj);
+  if (auto e = read_core_keys(obj, signal_line, o, line, s)) return unexpected<layout_error>(*e);
+  if (signal_line)
+    if (auto e = read_signal_line(obj, s, o, line)) return unexpected<layout_error>(*e);
+  if (auto e = resolve_type(obj, s, o, line, warnings)) return unexpected<layout_error>(*e);
   return s;
 }
 

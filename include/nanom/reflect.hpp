@@ -11,6 +11,11 @@
 
 #include "nom.hpp"
 
+/// The first argument of the functions NANOM_DESCRIBE declares. Being a global type, it makes the
+/// global namespace one of the places argument-dependent lookup searches, so a NANOM_DESCRIBE line
+/// at global scope is found as well as one in the type's own namespace.
+struct nanom_adl_tag {};
+
 namespace nanom {
 
 // fixed_string is defined in nom.hpp (shared by tag<"LIT">() and view::get<"field">()).
@@ -57,6 +62,7 @@ struct endian_scalar {
   constexpr endian_scalar() = default;
   constexpr endian_scalar(T v) { set(v); }
 
+  // [adv:bit-cast] docs/ADVANCED_CPP.md#bit-cast
   NANOM_HD constexpr T get() const {
     using U = detail::uint_for_bytes<sizeof(T)>;
     U u = 0;
@@ -215,10 +221,25 @@ struct ibits {
 //     only thing P2996 reflection will replace)
 // ---------------------------------------------------------------------------
 
-/// Specialized by NANOM_DESCRIBE. The single customization point for all
+/// Filled in by NANOM_DESCRIBE. The single customization point for all
 /// reflection: strct(), overlay(), schema_of(), soa, to_json, csv…
+/// (A hand-written explicit specialization also works, and wins over the macro.)
 template <class T>
 struct describe;  // intentionally undefined for unregistered types
+
+namespace detail {
+/// T was registered with NANOM_DESCRIBE (the two functions it declares are found by ADL).
+template <class T>
+concept adl_described = requires { nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); };
+}  // namespace detail
+
+/// What NANOM_DESCRIBE declares, next to the type or at global scope, found by ADL. Under C++26
+/// reflection nanom26's partial specialization steps aside for these types (NANOM_DESCRIBE_FORCE_MACRO).
+template <detail::adl_described T>
+struct describe<T> {
+  static constexpr const char* name() { return nanom_describe_name(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+  static constexpr auto fields() { return nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+};
 
 template <class T>
 concept Described = requires {
@@ -950,6 +971,17 @@ struct view {
   }
 };
 
+/// Undescribed T: stop with a fix-it message instead of "no matching function". (These overloads
+/// exist only to be diagnosed; nothing checks whether strct<T>() is callable.)
+template <class T>
+  requires(!Described<T>)
+constexpr auto strct(std::endian = std::endian::native) {
+  static_assert(Described<T>, "nanom::strct<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
+                              "field2, ...) after the struct, in the struct's namespace or at global scope, "
+                              "listing every field in wire order");
+  return [](input in) -> result<int> { return make_err(in, "undescribed"); };
+}
+
 /// overlay<T>() — parser yielding a view<T> (bounds-checked, zero-copy).
 template <Described T>
 constexpr auto overlay(std::endian dflt = std::endian::native) {
@@ -965,6 +997,14 @@ constexpr auto overlay(std::endian dflt = std::endian::native) {
     return done{view<T>{in.first, dflt}, in.advance(need)};
 #endif
   };
+}
+template <class T>
+  requires(!Described<T>)
+constexpr auto overlay(std::endian = std::endian::native) {
+  static_assert(Described<T>, "nanom::overlay<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
+                              "field2, ...) after the struct, in the struct's namespace or at global scope, "
+                              "listing every field in wire order");
+  return [](input in) -> result<int> { return make_err(in, "undescribed"); };
 }
 }  // namespace nanom
 

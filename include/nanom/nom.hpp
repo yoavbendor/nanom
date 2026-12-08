@@ -4,6 +4,25 @@
 // modifiers), binary numbers (be_/le_/ne_), text numbers (dec/hex/float), and bit-level parsing.
 // This layer has NO struct reflection, schema, or columnar storage — those sit on top in
 // reflect.hpp / schema.hpp / soa.hpp. Include just this header for the parser-only subset.
+//
+// Contents (search for the "// N." banner, e.g. "// 10. repetition"):
+//    0  expected                 std::expected or a stand-in
+//    1  input / bytes            zero-copy cursor over your buffer; from(), streaming()
+//    2  error                    24-byte POD; render() prints offset, context chain, hex caret
+//    3  result<T>                nom's IResult: {value, rest} or error
+//    4  Parser concept           any callable input -> result<T>   (4b: fixed_string)
+//    5  bytes                    tag, take, take_while, take_until, is_a, ...
+//    6  character                chr, one_of, alpha1, digit1, space0, line_ending, ...
+//    7  end of input             eof, rest, rest_len
+//    8  sequence                 seq, pair, separated_pair, preceded, terminated, delimited
+//    9  branch                   alt, permutation
+//   10  repetition               many0/1, many_m_n, many_till, count, separated_list, fold_*, length_*
+//   11  modifiers                map, map_res, flat_map, opt, verify, cut, context, recognize, ...
+//                                (11b: `|` pipeline adaptors)
+//   12  binary numbers           be_/le_/ne_ u8..u64, i8..i64, f32/f64
+//                                (12b varints, 12c hostile-count guards, 12d little-endian arrays)
+//   13  text numbers             dec<T>, hex<T>, float_, double_
+//   14  bits                     bits(), take_bits, tag_bits, msb0 / lsb0
 #ifndef NANOM_NOM_HPP_INCLUDED
 #define NANOM_NOM_HPP_INCLUDED
 
@@ -22,6 +41,7 @@ namespace nanom {
 //    (clang < 19 with libstdc++ ships the header but disables it)
 // ---------------------------------------------------------------------------
 
+// [adv:expected] docs/ADVANCED_CPP.md#expected
 #if NANOM_HAS_STD_EXPECTED
 template <class T, class E> using expected = std::expected<T, E>;
 template <class E>          using unexpected = std::unexpected<E>;
@@ -547,6 +567,7 @@ template <class R>            struct is_result : std::false_type {};
 template <class T>            struct is_result<result<T>> : std::true_type {};
 }  // namespace detail
 
+// [adv:concepts] docs/ADVANCED_CPP.md#concepts
 /// A parser is any callable: (input) -> result<T>. Lambdas qualify; there is
 /// no base class and no type erasure on the hot path.
 template <class P>
@@ -561,6 +582,7 @@ using parsed_t = typename std::invoke_result_t<const P&, input>::value_type::typ
 // 4b. fixed_string — string literals as template parameters (tag<"GET">(), get<"name">())
 // ---------------------------------------------------------------------------
 
+// [adv:nttp-string] docs/ADVANCED_CPP.md#nttp-string
 template <std::size_t N>
 struct fixed_string {
   char data[N]{};
@@ -912,6 +934,7 @@ constexpr auto seq(Ps... ps) {
       std::get<I>(vals).emplace(std::move(r->value));
       cur = r->rest;
     };
+    // [adv:index-sequence-fold] docs/ADVANCED_CPP.md#index-sequence-fold
     [&]<std::size_t... I>(std::index_sequence<I...>) {
       (step(ps, std::integral_constant<std::size_t, I>{}), ...);
     }(std::make_index_sequence<sizeof...(Ps)>{});
@@ -1010,9 +1033,20 @@ constexpr result<V> alt_step(input in, const error* best, const P& p, const Ps&.
 /// alt(p1, p2, …) — first parser that succeeds wins. Backtracks on
 /// recoverable errors; a cut() failure aborts the whole alt (nom semantics).
 /// All alternatives must yield a common value type.
+namespace detail {
+template <class... Ts> struct alt_value { using type = void; };
+template <class... Ts>
+  requires requires { typename std::common_type<Ts...>::type; }
+struct alt_value<Ts...> { using type = std::common_type_t<Ts...>; };
+}  // namespace detail
 template <Parser P, Parser... Ps>
 constexpr auto alt(P p, Ps... ps) {
-  using V = std::common_type_t<parsed_t<P>, parsed_t<Ps>...>;
+  using common = typename detail::alt_value<parsed_t<P>, parsed_t<Ps>...>::type;
+  static_assert(!std::is_void_v<common>,
+                "nanom::alt: the alternatives produce different types with no common type. Map each "
+                "into one type first, e.g. nm::map(p, [](auto v) { return my_variant{v}; }) "
+                "(docs/RECIPES.md#dispatch-on-a-type-field)");
+  using V = std::conditional_t<std::is_void_v<common>, int, common>;
   return [p, ps...](input in) -> result<V> {
     return detail::alt_step<V>(in, nullptr, p, ps...);
   };
@@ -1924,6 +1958,24 @@ constexpr auto zigzag_varint() {
     return done{S(wide), r->rest};
   };
 }
+/// vlq<U>(max_bytes) — big-endian base-128 ("variable-length quantity": MIDI delta times, ASN.1
+/// tags and OID arcs): 7 bits per byte, most significant group first, the high bit set on every
+/// byte but the last. More than max_bytes bytes, or a value wider than U, is an error.
+template <std::unsigned_integral U = std::uint32_t>
+constexpr auto vlq(std::size_t max_bytes = leb128_max_bytes<U>) {
+  return [max_bytes](input in) -> result<U> {
+    U v = 0;
+    for (std::size_t i = 0; i < in.size(); ++i) {
+      if (i == max_bytes) return make_err(in, "variable-length quantity of at most max_bytes bytes");
+      if ((v >> (8 * sizeof(U) - 7)) != 0) return make_err(in, "variable-length quantity fitting the target width");
+      const std::uint8_t b = in[i];
+      v = U((v << 7) | (b & 0x7fu));
+      if (!(b & 0x80u)) return done{v, in.advance(i + 1)};
+    }
+    return make_incomplete(in.advance(in.size()), 1);
+  };
+}
+
 inline constexpr auto varint_u32 = [](input in) { return detail::read_uleb128<std::uint32_t>(in); };
 inline constexpr auto varint_u64 = [](input in) { return detail::read_uleb128<std::uint64_t>(in); };
 

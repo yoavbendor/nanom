@@ -17,14 +17,21 @@
 #include <nanom/emit.hpp>
 #include <nanom/layout.hpp>
 #include <nanom/nanom.hpp>
+#include <nanom/record.hpp>
 #include <nanom/sink.hpp>
+#include <nanom_shark/fragment.hpp>
+#include <nanom_shark/gptp_write.hpp>
+#include <nanom_shark/lldp_write.hpp>
 #include <nanom_shark/nanom_shark.hpp>
+#include <nanom_shark/pcap_write.hpp>
+#include <nanom_shark/someip_write.hpp>
 
 #include <concepts>
 #include <cstdio>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace nm = nanom;
@@ -71,6 +78,27 @@ struct nm::computed<api_len> {
       nm::checksum<"csum">([](std::span<const std::byte> h, const nm::emit_ctx&) { return nm::inet::checksum(h); }),
   };
 };
+
+struct api_rec {  // a record: tagged union in a sized window, a terminated string at an offset
+  std::uint8_t tag, len, off;
+  std::variant<std::uint8_t, std::vector<std::byte>> body;
+  std::string name;
+};
+NANOM_DESCRIBE(api_rec, tag, len, off, body, name);
+template <>
+struct nm::record_rules<api_rec> {
+  static constexpr auto rules = std::tuple{nm::sized_by<"body", "len">(), nm::variant_on<"body", "tag">(1),
+                                           nm::offset_of<"name", "off">(), nm::until<"name">("\0")};
+};
+
+namespace api_ns {   // NANOM_DESCRIBE in the struct's own namespace
+struct ns_hdr {
+  nm::be<std::uint16_t> a;
+  std::uint8_t b;
+};
+NANOM_DESCRIBE(ns_hdr, a, b);
+}  // namespace api_ns
+static_assert(nm::Described<api_ns::ns_hdr> && nm::wire_size_v<api_ns::ns_hdr> == 3);
 
 namespace api {
 
@@ -171,7 +199,8 @@ API("binary numbers", parser_of<decltype(nm::u8), std::uint8_t> && parser_of<dec
         parser_of<decltype(nm::uint_<std::uint32_t>(std::endian::big)), std::uint32_t>);
 API("variable-length integers", parser_of<decltype(nm::uleb128()), std::uint64_t> && parser_of<decltype(nm::sleb128()), std::int64_t> &&
         nm::Parser<decltype(nm::zigzag_varint<std::int32_t>())> && parser_of<decltype(nm::varint_u64), std::uint64_t> &&
-        nm::Parser<decltype(nm::varint_u32)>);
+        nm::Parser<decltype(nm::varint_u32)> && parser_of<decltype(nm::vlq()), std::uint32_t> &&
+        parser_of<decltype(nm::vlq<std::uint64_t>(10)), std::uint64_t>);
 API("text numbers", parser_of<decltype(nm::dec<std::uint32_t>()), std::uint32_t> &&
         parser_of<decltype(nm::hex<std::uint32_t>()), std::uint32_t> && parser_of<decltype(nm::float_), float> &&
         parser_of<decltype(nm::double_), double>);
@@ -326,8 +355,30 @@ API("mut_view<T>: valid / raw / as_view / get / set / recompute", requires(nm::m
 });
 // constexpr encoding (docs: "to_bytes ... constexpr")
 API("to_bytes_exact usable in constant expressions", nm::to_bytes_exact(plain{0x1234, {5, 6}})[0] == std::byte{0x12});
+API("keep<\"f\"...>(ctx): write the given value of a computed field", requires {
+  { nm::keep<"length">() } -> std::derived_from<nm::emit_ctx>;
+  { nm::keep<"a", "b">(nm::emit_ctx{}) } -> std::same_as<nm::keep_ctx<nm::emit_ctx, "a", "b">>;
+});
 API("to_bytes with computed fields is constexpr", (*nm::to_bytes(api_len{}, nm::emit_ctx{}))[1] == std::byte{4});
 }  // namespace emit_surface
+
+// =====================================================================================
+// nanom/record.hpp — declarative two-way records
+// =====================================================================================
+namespace record_surface {
+API("rules: magic / sized_by / counted_by / present_if / variant_on / until / offset_of", requires {
+  nm::magic<"tag">(std::uint8_t{1});
+  nm::sized_by<"body", "len">([](std::size_t n) { return n; }, [](std::size_t n) { return n; });
+  nm::counted_by<"body", "len">();
+  nm::present_if<"body">([](const api_rec&) { return true; });
+  nm::variant_on<"body", "tag">(1, 2);
+  nm::until<"name">();
+  nm::offset_of<"name", "off">([](std::size_t n) { return n; }, [](std::size_t n) { return n; });
+});
+API("parse_record<T>() is a Parser", nm::Parser<decltype(nm::parse_record<api_rec>())>);
+API_SAME("emit_record(v, sink) / record_size(v)", decltype(nm::record_size(std::declval<const api_rec&>())),
+         nm::expected<std::size_t, nm::encode_error>);
+}  // namespace record_surface
 
 // =====================================================================================
 // nanom/craft.hpp — composable crafting combinators (nanom::craft, alias nc)
@@ -360,6 +411,19 @@ API_SAME("write(crafter, sink)", decltype(nc::write(std::declval<const Bytes&>()
          nm::expected<std::size_t, nm::encode_error>);
 API_SAME("size_of(crafter)", decltype(nc::size_of(std::declval<const Bytes&>())), nm::expected<std::size_t, nm::encode_error>);
 API_SAME("to_vector(crafter)", decltype(nc::to_vector(std::declval<const Bytes&>())), nm::expected<std::vector<std::byte>, nm::encode_error>);
+// craft_values.hpp (included by craft.hpp): the writers of the remaining value parsers
+API("put_{be,le}_f{32,64}", nc::Crafter<decltype(nc::put_be_f32(1.f))> && nc::Crafter<decltype(nc::put_le_f32(1.f))> &&
+        nc::Crafter<decltype(nc::put_be_f64(1.0))> && nc::Crafter<decltype(nc::put_le_f64(1.0))>);
+API("put_sleb128 / put_zigzag / put_vlq", nc::Crafter<decltype(nc::put_sleb128(-1))> && nc::Crafter<decltype(nc::put_zigzag(-1))> &&
+        nc::Crafter<decltype(nc::put_vlq(1u))>);
+API("put_bits<W...> / put_bits_lsb0<W...>", nc::Crafter<decltype(nc::put_bits<4, 4>(1, 2))> &&
+        nc::Crafter<decltype(nc::put_bits_lsb0<3, 5>(1, 2))>);
+API("put_dec / put_hex / put_float / put_cstr", nc::Crafter<decltype(nc::put_dec(-12))> && nc::Crafter<decltype(nc::put_hex(255u, 4))> &&
+        nc::Crafter<decltype(nc::put_float(1.5))> && nc::Crafter<decltype(nc::put_cstr("x"))>);
+API("each_counted(count_fn, range, fn)", nc::Crafter<decltype(nc::each_counted(nc::put_u8, std::declval<std::vector<int>&>(),
+                                                                                [](int) { return nc::put_u8(1); }))>);
+API("put_variant(variant, fn)", nc::Crafter<decltype(nc::put_variant(std::declval<const std::variant<int, float>&>(),
+                                                                     [](auto) { return nc::put_u8(1); }))>);
 }  // namespace craft_surface
 
 // =====================================================================================
@@ -610,6 +674,34 @@ API("nmproto::walk_packet(link_type, pkt, on_eth, on_vlan, on_ipv4, on_ipv6, on_
 API("nanom_shark wire structs are Described", nm::Described<nanom_shark::SomeipHeader> && nm::Described<nmproto::Ipv4>);
 }  // namespace shark_surface
 
+// =====================================================================================
+// nanom_shark writers
+// =====================================================================================
+namespace shark_write_surface {
+using frame_list = nm::expected<std::vector<std::vector<std::byte>>, nm::encode_error>;
+using one_frame = nm::expected<std::vector<std::byte>, nm::encode_error>;
+API("write_pcap_* / write_pcapng_* into a sink", requires(nm::vector_sink& s, std::span<const std::byte> f) {
+  { nmpcap::write_pcap_header(s, nmpcap::pcap_format{}) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcap_packet(s, nmpcap::pcap_format{}, 0, f) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcapng_header(s) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcapng_interface(s, 1) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcapng_packet(s, 0, 0, f) } -> std::same_as<nmpcap::write_result>;
+});
+API("fragment::ipv4 / ipv6", requires(nmproto::Ipv4 h4, nmproto::Ipv6 h6, std::span<const std::byte> p) {
+  { nanom_shark::fragment::ipv4(h4, p, 1500) } -> std::same_as<frame_list>;
+  { nanom_shark::fragment::ipv6(h6, 1u, p, 1500) } -> std::same_as<frame_list>;
+});
+API("someip::sd_message / lldp::lldpdu / nmgptp builders", requires(nanom_shark::someip::sd_message sd,
+    nanom_shark::lldp::lldpdu du, nmgptp::GptpHeader h) {
+  sd.offer_service(1, 1, 1, 0, 3, sd.ipv4_endpoint({}, 17, 1));
+  sd.subscribe_eventgroup(1, 1, 1, 1, 3);
+  { sd.message(1) } -> std::same_as<one_frame>;
+  { du.chassis_id(4, "x").port_id(7, "p").ttl(1).system_name("n").finish() } -> std::same_as<one_frame>;
+  { nmgptp::sync(h) } -> std::same_as<one_frame>;
+  { nmgptp::follow_up(h, nmgptp::ptp_time{}) } -> std::same_as<one_frame>;
+  { nmgptp::pdelay_resp(h, nmgptp::ptp_time{}, nmgptp::PortIdentity{}) } -> std::same_as<one_frame>;
+});
+}  // namespace shark_write_surface
 }  // namespace api
 
 int main() {
