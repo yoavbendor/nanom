@@ -76,11 +76,13 @@ nanom parser; it is also the first section of `llms-full.txt`.
 
 ## Structs
 
-- **`NANOM_DESCRIBE(T, fields...)` goes at global scope**, after the struct, listing *every* member in
-  declaration order. For a type in a namespace, use the qualified name:
-  `NANOM_DESCRIBE(proto::hdr, a, b)`. Under C++26 reflection it is not needed at all.
-- **Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) also go at
-  global scope**: `template <> struct nm::computed<my_hdr> { ... };`.
+- **`NANOM_DESCRIBE(T, fields...)` goes after the struct**, in the struct's own namespace or at
+  global scope (then with the qualified name, `NANOM_DESCRIBE(proto::hdr, a, b)`), listing *every*
+  member in declaration order. Not in a different namespace, and not inside a function. Under C++26
+  reflection it is not needed at all.
+- **Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) go at global
+  scope**, unlike `NANOM_DESCRIBE`: close your namespace for them,
+  `template <> struct nm::computed<proto::hdr> { ... };`.
 - **Initialize every field** when constructing a header to write, computed ones included
   (`hdr{0xCAFE, 0, 0}`): designated initializers that skip fields trigger
   `-Wmissing-field-initializers` under `-Wextra -Werror`.

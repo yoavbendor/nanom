@@ -91,6 +91,15 @@ struct nm::record_rules<api_rec> {
                                            nm::offset_of<"name", "off">(), nm::until<"name">("\0")};
 };
 
+namespace api_ns {   // NANOM_DESCRIBE in the struct's own namespace
+struct ns_hdr {
+  nm::be<std::uint16_t> a;
+  std::uint8_t b;
+};
+NANOM_DESCRIBE(ns_hdr, a, b);
+}  // namespace api_ns
+static_assert(nm::Described<api_ns::ns_hdr> && nm::wire_size_v<api_ns::ns_hdr> == 3);
+
 namespace api {
 
 template <class P, class T>

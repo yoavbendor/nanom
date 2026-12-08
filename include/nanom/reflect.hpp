@@ -11,6 +11,11 @@
 
 #include "nom.hpp"
 
+/// The first argument of the functions NANOM_DESCRIBE declares. Being a global type, it makes the
+/// global namespace one of the places argument-dependent lookup searches, so a NANOM_DESCRIBE line
+/// at global scope is found as well as one in the type's own namespace.
+struct nanom_adl_tag {};
+
 namespace nanom {
 
 // fixed_string is defined in nom.hpp (shared by tag<"LIT">() and view::get<"field">()).
@@ -216,10 +221,21 @@ struct ibits {
 //     only thing P2996 reflection will replace)
 // ---------------------------------------------------------------------------
 
-/// Specialized by NANOM_DESCRIBE. The single customization point for all
+/// Filled in by NANOM_DESCRIBE. The single customization point for all
 /// reflection: strct(), overlay(), schema_of(), soa, to_json, csv…
+/// (A hand-written explicit specialization also works, and wins over the macro.)
 template <class T>
 struct describe;  // intentionally undefined for unregistered types
+
+#if !NANOM_HAS_REFLECTION
+/// What NANOM_DESCRIBE declares, next to the type or at global scope, found by ADL.
+template <class T>
+  requires requires { nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+struct describe<T> {
+  static constexpr const char* name() { return nanom_describe_name(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+  static constexpr auto fields() { return nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+};
+#endif
 
 template <class T>
 concept Described = requires {
@@ -957,7 +973,7 @@ template <class T>
   requires(!Described<T>)
 constexpr auto strct(std::endian = std::endian::native) {
   static_assert(Described<T>, "nanom::strct<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
-                              "field2, ...) after the struct, at global scope (outside any namespace), "
+                              "field2, ...) after the struct, in the struct's namespace or at global scope, "
                               "listing every field in wire order");
   return [](input in) -> result<int> { return make_err(in, "undescribed"); };
 }
@@ -982,7 +998,7 @@ template <class T>
   requires(!Described<T>)
 constexpr auto overlay(std::endian = std::endian::native) {
   static_assert(Described<T>, "nanom::overlay<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
-                              "field2, ...) after the struct, at global scope (outside any namespace), "
+                              "field2, ...) after the struct, in the struct's namespace or at global scope, "
                               "listing every field in wire order");
   return [](input in) -> result<int> { return make_err(in, "undescribed"); };
 }

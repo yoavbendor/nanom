@@ -60,6 +60,18 @@ Before C++26 there is no way to list a struct's members, so `NANOM_DESCRIBE(T, a
 one entry per field with a counted macro chain (`NANOM_PP_M1` … `NANOM_PP_M64`). Under C++26 the
 macro is replaced by reflection (next entry). Marked `[adv:preprocessor-foreach]`.
 
+## ADL registration
+
+`NANOM_DESCRIBE(T, ...)` does not specialize a nanom template (a specialization must be written at
+global scope). Instead it declares two `constexpr` functions, `nanom_describe_name(::nanom_adl_tag,
+T*)` and `nanom_describe_fields(::nanom_adl_tag, T*)`, wherever the macro is written.
+`nanom::describe<T>` calls them unqualified, so argument-dependent lookup searches the namespaces
+associated with the arguments. `T*` brings in `T`'s namespace, and the global `nanom_adl_tag` brings
+in the global namespace. So the macro works both next to the type and at global scope with a
+qualified name. A hand-written `template <> struct nanom::describe<T>` is still an explicit
+specialization and wins. Marked `[adv:adl-registration]`.
+[ADL on cppreference](https://en.cppreference.com/w/cpp/language/adl).
+
 ## P2996 reflection
 
 C++26 static reflection (P2996) reads a struct's members at compile time: `^^T` reflects a type,

@@ -64,7 +64,7 @@ struct eth_hdr {
   std::array<std::uint8_t, 6> dst, src;
   nm::be<std::uint16_t>       eth_type;      // big-endian on the wire
 };
-NANOM_DESCRIBE(eth_hdr, dst, src, eth_type); // at global scope (optional under C++26 reflection)
+NANOM_DESCRIBE(eth_hdr, dst, src, eth_type); // after the struct (optional under C++26 reflection)
 
 int main() {
   const std::array<std::uint8_t, 14> frame = {

@@ -13,7 +13,8 @@ have Rust nom's names. A described struct can be both parsed and written.
 1. **Describe fixed-layout parts as structs.** Field order = wire order. Use `nm::be<T>` / `nm::le<T>`
    for byte order, `nm::ubits<N>` / `nm::ibits<N>` for bit fields (msb0 by default), `std::array` for
    fixed byte runs, nested described structs for sub-headers. Put
-   `NANOM_DESCRIBE(Type, every, field, in, order);` at **global scope** after the struct.
+   `NANOM_DESCRIBE(Type, every, field, in, order);` right after the struct (in its namespace or at
+   global scope).
 2. **Parse** with `nm::strct<T>()` (by value) or `nm::overlay<T>()` (zero-copy view,
    `v.get<"field">()`), and compose variable parts with combinators (`length_data`, `many0`, `alt`,
    `flat_map`, `verify`, `context`, `cut`).
@@ -114,7 +115,8 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - A parser has a crafter for every value type (`put_be_f32`, `put_sleb128`, `put_bits<3, 13>`,
   `put_dec`, `put_cstr`, `put_variant`, ...): see the cheat sheet's "crafting counterparts".
 - Negative tests: `nc::framed_by(hdr, nm::keep<"length">())` writes a wrong length on purpose.
-- Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) go at global scope.
+- Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) go at global scope:
+  close your namespace for them (`NANOM_DESCRIBE` does not need that).
 - Initialize every field of a struct you write (computed fields too: `hdr{0xCAFE, 0, 0}`).
 
 ## Where to look

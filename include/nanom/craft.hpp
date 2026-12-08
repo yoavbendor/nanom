@@ -473,8 +473,8 @@ template <class H, class... Rest>
   requires(!Described<H>)
 constexpr detail::put_bytes_crafter put_struct(const H&, const Rest&...) {
   static_assert(Described<H>, "nanom::craft::put_struct(v): the type of v is not described: add "
-                              "NANOM_DESCRIBE(T, field1, field2, ...) after the struct, at global scope "
-                              "(outside any namespace), listing every field in wire order");
+                              "NANOM_DESCRIBE(T, field1, field2, ...) after the struct, in the struct's "
+                              "namespace or at global scope, listing every field in wire order");
   return {};
 }
 

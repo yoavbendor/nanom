@@ -33,7 +33,7 @@ struct vlan_tag {                         // describe the wire format once, as a
   nm::ubits<12>         vid;
   nm::be<std::uint16_t> eth_type;         // big-endian on the wire
 };
-NANOM_DESCRIBE(vlan_tag, pcp, dei, vid, eth_type);  // global scope; not needed under C++26
+NANOM_DESCRIBE(vlan_tag, pcp, dei, vid, eth_type);  // after the struct; not needed under C++26
 
 bool tour() {
   // parse: bytes -> struct (or an error that points at the offending byte)
