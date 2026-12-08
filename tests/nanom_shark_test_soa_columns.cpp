@@ -14,18 +14,11 @@
 #include <cstdio>
 #include <cstdint>
 
+#include "check.hpp"
+
 using namespace nanom_shark;
 
 namespace {
-
-int failures = 0;
-#define CHECK(cond)                                                \
-  do {                                                              \
-    if (!(cond)) {                                                  \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);   \
-      ++failures;                                                   \
-    }                                                                \
-  } while (0)
 
 template <class T>
 void check_matches_soa() {

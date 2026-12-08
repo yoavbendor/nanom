@@ -24,20 +24,13 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 namespace lance = nanom_formats::lance;
 using nanom_test::pb::arena;
 using nanom_test::pb::gen;
 using nanom_test::pb::same;
-
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
 
 template <std::uint16_t Id, class T>
 using pf = nm::field<Id, T, nm::presence::defaulted>;

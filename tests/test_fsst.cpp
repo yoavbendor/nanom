@@ -10,16 +10,9 @@
 #include <string>
 #include <vector>
 
-namespace fs = nanom::codec::fsst;
+#include "check.hpp"
 
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
+namespace fs = nanom::codec::fsst;
 
 static std::span<const std::byte> bytes_of(const std::string& s) {
   return {reinterpret_cast<const std::byte*>(s.data()), s.size()};

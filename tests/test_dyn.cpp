@@ -14,16 +14,9 @@
 #include <utility>
 #include <vector>
 
-namespace nm = nanom;
+#include "check.hpp"
 
-static int failures = 0;
-#define CHECK(cond)                                                \
-  do {                                                             \
-    if (!(cond)) {                                                 \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);  \
-      ++failures;                                                  \
-    }                                                              \
-  } while (0)
+namespace nm = nanom;
 
 // literals may embed NULs: keep their full length
 template <std::size_t N> static nm::input in(const char (&s)[N]) { return nm::from(std::string_view(s, N - 1)); }

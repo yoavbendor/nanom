@@ -24,20 +24,13 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 using u8 = std::uint8_t;
 using u16 = std::uint16_t;
 using u32 = std::uint32_t;
 using i16 = std::int16_t;
-
-static int failures = 0;
-#define CHECK(c)                                                   \
-  do {                                                             \
-    if (!(c)) {                                                    \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c);     \
-      ++failures;                                                  \
-    }                                                              \
-  } while (0)
 
 // ===========================================================================
 // 1. Custom wire_codec<T> types (Q8.8 fixed-point + 4-bit enum)

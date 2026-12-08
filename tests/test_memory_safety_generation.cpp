@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 // Generation-tracking tests — NANOM_GENERATION=1 only (see CMakeLists.txt).
+// Proves that every zero-copy view (bytes, overlay views, take / recognize / length_data results,
+// subspans) taken from a tracked buffer is reported stale once the buffer is invalidated or freed,
+// and that untracked buffers behave exactly as before.
 #include <nanom/nanom.hpp>
 
 #include <cstdio>
@@ -7,16 +11,9 @@
 #include <string>
 #include <vector>
 
-namespace nm = nanom;
+#include "check.hpp"
 
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
+namespace nm = nanom;
 
 #define EXPECT_STALE(expr)                                                 \
   do {                                                                     \

@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 namespace nc = nanom::craft;
 
@@ -70,15 +72,6 @@ NANOM_TEST_NOINLINE void operator delete(void* p, std::size_t) noexcept { std::f
 NANOM_TEST_NOINLINE void operator delete[](void* p) noexcept { std::free(p); }
 NANOM_TEST_NOINLINE void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 #endif
-
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
 
 // ------------------------------------------------------------------ wire structs
 struct eth_hdr {

@@ -82,6 +82,10 @@ PCAPNG, IP fragmentation, SOME/IP-SD, gPTP, LLDP builders; its header structs al
 - `nm::test::check_roundtrip<T>()` (`<nanom/testing.hpp>`) generates random values of a described
   struct and checks write → read → write, the zero-copy view, small sinks and truncated streams
   ([details](EXTENSIONS.md#4-reflection-driven-round-trip-property-testing-nanomtestinghpp)).
+- For any parser + crafter pair, including variable-length formats, nanom's own tests use
+  `CHECK_ROUNDTRIP(parser, crafter_of, value)` and `CHECK_BYTES_ROUNDTRIP(parser, crafter_of, bytes)`
+  from [`tests/check.hpp`](https://github.com/yoavbendor/nanom/blob/main/tests/check.hpp), a
+  single file you can copy into your own tests ([Testing](TESTING.md#write-a-test)).
 - `nm::explain<T>(wire)` (`<nanom/debug.hpp>`) prints a Wireshark-style field breakdown of bytes you
   wrote.
 - Speed: a template frame patched with RFC 1624 takes ~7 ns, a fully composed frame ~138 ns

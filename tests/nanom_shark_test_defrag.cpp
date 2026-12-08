@@ -12,16 +12,9 @@
 #include <string>
 #include <vector>
 
-namespace {
+#include "check.hpp"
 
-int failures = 0;
-#define CHECK(cond)                                                \
-  do {                                                              \
-    if (!(cond)) {                                                  \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);   \
-      ++failures;                                                   \
-    }                                                                \
-  } while (0)
+namespace {
 
 bool read_file(const std::string& path, std::vector<std::uint8_t>& out) {
   std::ifstream f(path, std::ios::binary);

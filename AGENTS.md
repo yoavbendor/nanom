@@ -10,7 +10,7 @@ For people and coding agents changing nanom itself. To *use* nanom, start with
 |---|---|
 | `include/nanom/` | the library, header-only. Five layers (`python3 tools/metrics.py` lists them): core parser (`nom.hpp`), structs and schemas (`reflect.hpp`, `schema.hpp`, `soa.hpp`, ...), write and craft (`emit.hpp`, `craft.hpp`, `record.hpp`, ...), data formats, domain modules. Every header is in [docs/HEADERS.md](docs/HEADERS.md). |
 | `include/nanom_shark/`, `include/nanom/formats/`, `include/nanom/layout/` | domain modules. **Other repositories (nanolance, nanowire, nanocraft) include these paths directly: never move or rename them without a forwarding header at the old path.** |
-| `tests/` | one test program per header or feature, plain `CHECK` asserts, no framework. `tests/recipes.cpp` holds every code block shown in README and docs. `tests/api_surface.cpp` pins the public API. |
+| `tests/` | one test program per header or feature, plain macros from `tests/check.hpp` (`CHECK`, `CHECK_EQ`, `CHECK_ROUNDTRIP`, ...), no framework. `tests/recipes.cpp` holds every code block shown in README and docs. `tests/api_surface.cpp` pins the public API. Map and how-to: [docs/TESTING.md](docs/TESTING.md). |
 | `examples/` | complete, self-checking programs ([examples/README.md](examples/README.md)) |
 | `bench/`, `fuzz/` | benchmarks (`python3 bench/collect.py build`) and libFuzzer targets |
 | `tools/` | `metrics.py` (size and complexity ratchet), `check_snippets.py` (docs = compiled code), `amalgamate.py` (single header), `gen_llms.py` (`llms-full.txt`), `make_godbolt.py`, `build_pitch_deck.sh`, `nanom_layout.cpp` (CLI) |
@@ -21,7 +21,7 @@ For people and coding agents changing nanom itself. To *use* nanom, start with
 ```sh
 cmake -B build -G Ninja && cmake --build build -j && ctest --test-dir build -j
 ctest --test-dir build -R recipes            # one test by name (regex)
-ctest --test-dir build -E 'oracle|fuzz|bench_smoke|differential|lance' -j   # skip the slow ones (~7 s)
+ctest --test-dir build -L quick -j           # the fast loop: ~70 tests, a few seconds
 python3 tools/metrics.py --check             # no new function over 60 lines / complexity 15
 python3 tools/check_snippets.py              # README/docs code blocks match tests/recipes.cpp
 ```
@@ -31,7 +31,8 @@ A Debug build of everything takes about 2.5 min on 4 cores; the full ctest run a
 Tests skip themselves (exit 77) when an optional oracle (pyarrow, protobuf, cantools, Rust) is missing.
 
 Many tests are built three ways: default, `_strict` (`-DNANOM_STRICT=1`: the compile-time-safe API
-subset) and `_nogen` (`NANOM_GENERATION=0`). Code must compile and pass in all three.
+subset) and `_nogen` (`NANOM_GENERATION=0`). Code must compile and pass in all three
+(`-DNANOM_TEST_VARIANTS=OFF` skips the copies for a faster local build; CI always builds them).
 
 Reproduce CI modes locally:
 

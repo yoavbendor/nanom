@@ -17,14 +17,7 @@
 #include <variant>
 #include <vector>
 
-static int failures = 0;
-#define CHECK(cond)                                                       \
-  do {                                                                    \
-    if (!(cond)) {                                                        \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);         \
-      ++failures;                                                         \
-    }                                                                     \
-  } while (0)
+#include "check.hpp"
 
 // [snippet:tour]
 #include <nanom/nanom.hpp>
@@ -55,6 +48,16 @@ bool tour() {
   return back && back->value.vid == 200u && back->value.eth_type == 0x0800;
 }
 // [/snippet:tour]
+
+// [snippet:roundtrip_test]
+static void test_roundtrip() {
+  SECTION("vlan_tag survives struct -> bytes -> struct and bytes -> struct -> bytes");
+  auto crafter = [](const vlan_tag& t) { return nc::put_struct(t); };
+  CHECK_ROUNDTRIP(nm::strct<vlan_tag>(), crafter, vlan_tag{5, 0, 100, 0x0800});
+  const std::array<std::uint8_t, 4> wire = {0xA0, 0x64, 0x08, 0x00};
+  CHECK_BYTES_ROUNDTRIP(nm::strct<vlan_tag>(), crafter, wire);
+}
+// [/snippet:roundtrip_test]
 
 // [snippet:compose]
 auto item = nm::pair(nm::u8, nm::length_data(nm::u8));          // type, len, value
@@ -440,6 +443,7 @@ static void test_ext_sink() {
 
 int main() {
   CHECK(tour());
+  test_roundtrip();
   test_compose();
   test_tlv();
   test_dispatch();

@@ -1,4 +1,8 @@
-// nanom test suite — plain asserts, no framework needed.
+// SPDX-License-Identifier: Apache-2.0
+// Core unit tests for nanom.hpp: every combinator family (bytes, characters, sequences, branches,
+// repetition, modifiers, numbers, bits), described structs (strct, overlay views, schemas, soa) and
+// error reporting, each checked for its value, the remaining input and its error kind and offset.
+// Expected values are written by hand from nom's documented behaviour.
 #include <nanom/nanom.hpp>
 
 #include <cstdio>
@@ -6,17 +10,10 @@
 #include <string>
 #include <thread>
 
+#include "check.hpp"
+
 namespace nm = nanom;
 using std::uint8_t; using std::uint16_t; using std::uint32_t; using std::uint64_t;
-
-static int failures = 0;
-#define CHECK(cond)                                                        \
-  do {                                                                     \
-    if (!(cond)) {                                                         \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);          \
-      ++failures;                                                          \
-    }                                                                      \
-  } while (0)
 
 static nm::input in(std::string_view s) { return nm::from(s); }
 
