@@ -173,10 +173,6 @@
    "lines": 34,
    "cc": 21
   },
-  "nanom_shark/defrag.hpp::add_fragment": {
-   "lines": 109,
-   "cc": 18
-  },
   "nanom_shark/lldp.hpp::decode_row": {
    "lines": 36,
    "cc": 17
