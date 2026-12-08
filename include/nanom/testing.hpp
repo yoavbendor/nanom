@@ -144,105 +144,88 @@ struct roundtrip_report {
   explicit operator bool() const noexcept { return ok; }
 };
 
+namespace detail {
+template <class T>
+using wire_buf = std::array<std::byte, wire_size_v<T>>;
+
+// Steps 1-4 of one trial: emit, parse + re-emit, overlay + re-emit, computed fields. "" or what failed.
+template <class T, class Ctx>
+std::string roundtrip_once(const T& orig, const roundtrip_options& opts, const Ctx& ctx, wire_buf<T>& wire1,
+                           wire_buf<T>& wire2, wire_buf<T>& wire3) {
+  constexpr std::size_t W = wire_size_v<T>;
+  // 1. Emit into exact-size span
+  auto e1 = emit(orig, std::span<std::byte>(wire1), ctx, opts.order);
+  if (!e1 || *e1 != W) return "emit() failed: " + (e1 ? "wrong size" : std::string(e1.error().what));
+  // 2. Parse back with strct<T>() and re-emit -> must be byte-identical
+  auto p = strct<T>(opts.order)(from(std::span<const std::byte>(wire1)));
+  if (!p || !p->rest.empty()) return "strct<T>() failed on emitted wire " + hex_of(wire1);
+  auto e2 = emit(p->value, std::span<std::byte>(wire2), ctx, opts.order);
+  if (!e2 || wire1 != wire2)
+    return "emit(strct(emit(x))) mismatch:\n  wire1=" + hex_of(wire1) + "\n  wire2=" + hex_of(wire2);
+  // 3. Zero-copy overlay<T>() -> to_struct() -> emit() must also be byte-identical
+  auto ov = overlay<T>(opts.order)(from(std::span<const std::byte>(wire1)));
+  if (!ov || !ov->rest.empty()) return "overlay<T>() failed on emitted wire";
+  auto e3 = emit(ov->value.to_struct(), std::span<std::byte>(wire3), ctx, opts.order);
+  if (!e3 || wire1 != wire3) return "overlay<T>().to_struct() round-trip mismatch";
+  // 4. Computed fields check
+  if (opts.check_computed && ::nanom::detail::has_computed_v<T> &&
+      !verify_computed<T>(std::span<const std::byte>(wire1), ctx, opts.order))
+    return "verify_computed<T>() rejected emitted wire";
+  return {};
+}
+
+// Step 5a: every span_sink smaller than the wire size must make emit fail. "" or what failed.
+template <class T, class Ctx>
+std::string check_small_sinks(const T& orig, const roundtrip_options& opts, const Ctx& ctx, wire_buf<T>& scratch) {
+  for (std::size_t sz = 0; sz < wire_size_v<T>; ++sz) {
+    span_sink ss{std::span<std::byte>(scratch).first(sz)};
+    if (emit_to(orig, ss, ctx, opts.order).has_value())
+      return "too-small span_sink of size " + std::to_string(sz) + " unexpectedly succeeded";
+  }
+  return {};
+}
+
+// Step 5b: every truncated prefix is incomplete(needed = the rest) when streaming, an error when not.
+template <class T>
+std::string check_truncations(const roundtrip_options& opts, const wire_buf<T>& wire) {
+  constexpr std::size_t W = wire_size_v<T>;
+  for (std::size_t sz = 0; sz < W; ++sz) {
+    const auto prefix = std::span<const std::byte>(wire).first(sz);
+    auto sp = strct<T>(opts.order)(streaming(from(prefix)));
+    if (sp.has_value() || sp.error().kind != errk::incomplete || sp.error().needed != (W - sz))
+      return "streaming truncation at size " + std::to_string(sz) + " did not report incomplete(needed=" +
+             std::to_string(W - sz) + ")";
+    if (strct<T>(opts.order)(from(prefix)).has_value())
+      return "complete truncation at size " + std::to_string(sz) + " unexpectedly succeeded";
+  }
+  return {};
+}
+}  // namespace detail
+
 /// Run reflection-driven round-trip, overlay parity, sink-bounds, and streaming-truncation
 /// property checks on any fixed-layout Described struct T.
 template <Described T, class Ctx = emit_ctx>
 roundtrip_report check_roundtrip(roundtrip_options opts = {}, const Ctx& ctx = Ctx{}) {
   static_assert(::nanom::detail::layout_ok<T>(),
                 "nanom::test::check_roundtrip requires a valid fixed-layout Described struct");
-  constexpr std::size_t W = wire_size_v<T>;
   roundtrip_report rep;
   rep.seed = opts.seed;
   rng r(opts.seed);
-
-  std::array<std::byte, W> wire1{};
-  std::array<std::byte, W> wire2{};
-  std::array<std::byte, W> wire3{};
-
+  detail::wire_buf<T> wire1{}, wire2{}, wire3{};
+  auto fail = [&](std::string why) {
+    rep.ok = false;
+    rep.failure = std::move(why);
+    return rep;
+  };
   for (std::size_t t = 0; t < opts.trials; ++t) {
     const T orig = random_value<T>(r);
-
-    // 1. Emit into exact-size span
-    auto e1 = emit(orig, std::span<std::byte>(wire1), ctx, opts.order);
-    if (!e1 || *e1 != W) {
-      rep.ok = false;
-      rep.failure = "trial " + std::to_string(t) + ": emit() failed: " +
-                    (e1 ? "wrong size" : std::string(e1.error().what));
-      return rep;
-    }
-
-    // 2. Parse back with strct<T>() and re-emit -> must be byte-identical
-    auto p = strct<T>(opts.order)(from(std::span<const std::byte>(wire1)));
-    if (!p || !p->rest.empty()) {
-      rep.ok = false;
-      rep.failure = "trial " + std::to_string(t) + ": strct<T>() failed on emitted wire " +
-                    detail::hex_of(wire1);
-      return rep;
-    }
-    auto e2 = emit(p->value, std::span<std::byte>(wire2), ctx, opts.order);
-    if (!e2 || wire1 != wire2) {
-      rep.ok = false;
-      rep.failure = "trial " + std::to_string(t) + ": emit(strct(emit(x))) mismatch:\n  wire1=" +
-                    detail::hex_of(wire1) + "\n  wire2=" + detail::hex_of(wire2);
-      return rep;
-    }
-
-    // 3. Zero-copy overlay<T>() -> to_struct() -> emit() must also be byte-identical
-    auto ov = overlay<T>(opts.order)(from(std::span<const std::byte>(wire1)));
-    if (!ov || !ov->rest.empty()) {
-      rep.ok = false;
-      rep.failure = "trial " + std::to_string(t) + ": overlay<T>() failed on emitted wire";
-      return rep;
-    }
-    auto e3 = emit(ov->value.to_struct(), std::span<std::byte>(wire3), ctx, opts.order);
-    if (!e3 || wire1 != wire3) {
-      rep.ok = false;
-      rep.failure = "trial " + std::to_string(t) + ": overlay<T>().to_struct() round-trip mismatch";
-      return rep;
-    }
-
-    // 4. Computed fields check
-    if (opts.check_computed && ::nanom::detail::has_computed_v<T>) {
-      if (!verify_computed<T>(std::span<const std::byte>(wire1), ctx, opts.order)) {
-        rep.ok = false;
-        rep.failure = "trial " + std::to_string(t) + ": verify_computed<T>() rejected emitted wire";
-        return rep;
-      }
-    }
-
+    if (auto why = detail::roundtrip_once(orig, opts, ctx, wire1, wire2, wire3); !why.empty())
+      return fail("trial " + std::to_string(t) + ": " + why);
     // 5. On trial 0, exhaustively verify every too-small sink & every truncated prefix
-    if (t == 0) {
-      if (opts.check_small_sinks) {
-        for (std::size_t sz = 0; sz < W; ++sz) {
-          span_sink ss{std::span<std::byte>(wire2).first(sz)};
-          auto er = emit_to(orig, ss, ctx, opts.order);
-          if (er.has_value()) {
-            rep.ok = false;
-            rep.failure = "too-small span_sink of size " + std::to_string(sz) + " unexpectedly succeeded";
-            return rep;
-          }
-        }
-      }
-      if (opts.check_truncations) {
-        for (std::size_t sz = 0; sz < W; ++sz) {
-          const auto prefix = std::span<const std::byte>(wire1).first(sz);
-          auto sp = strct<T>(opts.order)(streaming(from(prefix)));
-          if (sp.has_value() || sp.error().kind != errk::incomplete || sp.error().needed != (W - sz)) {
-            rep.ok = false;
-            rep.failure = "streaming truncation at size " + std::to_string(sz) +
-                          " did not report incomplete(needed=" + std::to_string(W - sz) + ")";
-            return rep;
-          }
-          auto cp = strct<T>(opts.order)(from(prefix));
-          if (cp.has_value()) {
-            rep.ok = false;
-            rep.failure = "complete truncation at size " + std::to_string(sz) + " unexpectedly succeeded";
-            return rep;
-          }
-        }
-      }
-    }
-
+    if (t == 0 && opts.check_small_sinks)
+      if (auto why = detail::check_small_sinks(orig, opts, ctx, wire2); !why.empty()) return fail(why);
+    if (t == 0 && opts.check_truncations)
+      if (auto why = detail::check_truncations<T>(opts, wire1); !why.empty()) return fail(why);
     ++rep.trials_passed;
   }
   return rep;

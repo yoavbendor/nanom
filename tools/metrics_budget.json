@@ -161,10 +161,6 @@
    "lines": 46,
    "cc": 25
   },
-  "nanom/testing.hpp::check_roundtrip#2": {
-   "lines": 100,
-   "cc": 26
-  },
   "nanom/testing.hpp::random_field": {
    "lines": 56,
    "cc": 17
