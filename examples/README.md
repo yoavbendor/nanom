@@ -21,13 +21,15 @@ back gives the same bytes. They share [`golden.hpp`](https://github.com/yoavbend
 | [mqtt.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/mqtt.cpp) | 85 | MQTT CONNECT, PUBLISH | flag bits (`bits` / `put_bits`), fields present only if a flag is set (`cond` / `when`), LEB128 remaining length | scapy |
 | [ini.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/ini.cpp) | 76 | INI text | typed values: `dec` / `double_` / text, `put_dec` / `put_float` | Python `configparser` |
 | [dns.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/dns.cpp) | 113 | DNS response | name compression: a hand-written parser that follows pointers, a writer with a suffix table | dnspython |
-| [zip.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/zip.cpp) | 120 | ZIP (stored) | reading from the end, seeking to offsets, CRC per file; writing records offsets | Python `zipfile` |
+| [zip.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/zip.cpp) | 138 | ZIP (stored) | three `record_rules` records (signatures, sized names and data, both ways); reading from the end, seeking to offsets, CRC per file | Python `zipfile` |
 | [fragment.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/fragment.cpp) | 81 | IPv4 fragments | a fragmenter (computed length and checksum per fragment) undone by `nanom_shark::defrag`; `strct_seg` across fragments | scapy `fragment()` |
 | [someip_sd.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp) | 79 | SOME/IP-SD | `nanom_shark`'s described structs written with `put_struct`, read back by its SD walker | scapy |
 | [bad_packets.cpp](https://github.com/yoavbendor/nanom/blob/main/examples/bad_packets.cpp) | 77 | IPv4 / UDP | `nm::keep<"field">()` gets exactly one field wrong; a reader whose errors point at that field | — |
 
-DNS and ZIP are longer because their offsets are written by hand: `record_rules` has no offset
-fields yet ([planned](https://github.com/yoavbendor/nanom/blob/main/docs/CRAFTING.md#read-only-today-planned)).
+DNS and ZIP are the longest. DNS name compression points at names written earlier, which no
+declarative rule covers, so both its parser and its writer are hand-written. ZIP's offsets point
+from one record to another across the file, so the reader seeks and the writer records offsets
+by hand; within each record, `record_rules` does the lengths.
 
 ## Protocol and system programs
 
