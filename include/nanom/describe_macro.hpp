@@ -107,6 +107,7 @@
 #define NANOM_PP_M62(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M61(M,T,__VA_ARGS__))
 #define NANOM_PP_M63(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M62(M,T,__VA_ARGS__))
 #define NANOM_PP_M64(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M63(M,T,__VA_ARGS__))
+// [adv:preprocessor-foreach] docs/ADVANCED_CPP.md#preprocessor-foreach
 #define NANOM_PP_MAP(M, T, ...) \
   NANOM_PP_EXPAND(NANOM_PP_CAT(NANOM_PP_M, NANOM_PP_NARG(__VA_ARGS__))(M, T, __VA_ARGS__))
 

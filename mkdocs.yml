@@ -1,8 +1,8 @@
 site_name: nanom
 site_description: >-
-  A header-only C++23/26 parser-combinator library for binary formats, modeled on Rust's nom —
-  with struct reflection (macro-free under C++26 P2996), Arrow/Avro/JSON/CSV schemas, and columnar
-  storage. Zero-copy; at parity with stable Rust nom on streaming pcapng.
+  Parse and craft binary formats in C++23 with Rust nom's vocabulary: describe a header once as a
+  struct, then read it, write it, check it and turn it into Arrow columns. Header-only, zero-copy,
+  at parity with stable Rust nom on streaming pcapng.
 site_url: https://yoavbendor.github.io/nanom/
 repo_url: https://github.com/yoavbendor/nanom
 repo_name: yoavbendor/nanom
@@ -64,32 +64,44 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Safety for Rust reviewers: RUST_SAFETY_REVIEW.md
-  - Memory safety: MEMORY_SAFETY.md
-  - Compile-time safety (strict profile): COMPILE_TIME_SAFETY.md
-  - Threat model: THREAT_MODEL.md
-  - Getting started: getting-started.md
-  - Cheat sheet (nom → nanom): CHEATSHEET.md
-  - nom parity audit: NOM_PARITY_AUDIT.md
-  - Design: design.md
-  - C++26 reflection: P2996_COMPAT.md
-  - nanom_shark tutorial: NANO_SHARK.md
-  - Tagged messages (Thrift, Parquet): TAGGED.md
-  - Protobuf (Lance metadata): PROTOBUF.md
-  - Columnar kernels and codecs: COLUMNAR.md
-  - Raw records from a JSON layout: LAYOUT.md
-  - 'Guide: JSON layouts to Arrow': LAYOUT_GUIDE.md
-  - "Plan: writing (Parquet, then Lance)": WRITERS.md
-  - Extensions & protocol toolkit: EXTENSIONS.md
-  - Benchmarks:
-      - vs Rust nom (streaming pcapng): BENCH_RUST_NOM.md
+  - Learn:
+      - Getting started: getting-started.md
+      - Recipes (parse and craft): RECIPES.md
+      - Cheat sheet (nom → nanom → craft): CHEATSHEET.md
+      - Crafting (writing formats): CRAFTING.md
+      - Gotchas: GOTCHAS.md
+      - Header map: HEADERS.md
+      - C++26 reflection: P2996_COMPAT.md
+  - Extend:
+      - Extending nanom: EXTENDING.md
+      - Extensions & protocol toolkit: EXTENSIONS.md
+      - Runtime-composed parsers: RUNTIME_COMPOSE.md
+      - Advanced C++ used in nanom: ADVANCED_CPP.md
+  - Formats & modules:
+      - Tagged messages (Thrift, Parquet): TAGGED.md
+      - Protobuf (Lance metadata): PROTOBUF.md
+      - Columnar kernels and codecs: COLUMNAR.md
+      - 'JSON layouts: guide': LAYOUT_GUIDE.md
+      - 'JSON layouts: reference': LAYOUT.md
+      - nanom_shark (packets): NANO_SHARK.md
+      - GPU / bulk decode: GPU.md
+  - Trust:
+      - Safety and speed at a glance: TRUST.md
+      - Safety for Rust reviewers: RUST_SAFETY_REVIEW.md
+      - Memory safety: MEMORY_SAFETY.md
+      - Compile-time safety (strict profile): COMPILE_TIME_SAFETY.md
+      - Threat model: THREAT_MODEL.md
+      - nom parity audit: NOM_PARITY_AUDIT.md
+      - Benchmarks:
+          - vs Rust nom (streaming pcapng): BENCH_RUST_NOM.md
+          - Network decode and crafting: PERF_NETWORK.md
+          - vs nanotins (overlay decode): NANOTINS_COMPARISON.md
+          - Live benchmark chart: https://yoavbendor.github.io/nanom/dev/bench/
+  - Internals:
+      - Design: design.md
       - Hot-path layout (input / error / result): HOT_PATH_LAYOUT.md
-      - vs Rust nom (runtime-composed parsers): RUNTIME_COMPOSE.md
-      - vs nanotins (overlay decode): NANOTINS_COMPARISON.md
-      - GPU / bulk: GPU.md
-      - Network decode and crafting (nanom_shark, checksums): PERF_NETWORK.md
+      - "Plan: writing (Parquet, then Lance)": WRITERS.md
   - API reference: https://yoavbendor.github.io/nanom/api/
-  - Live benchmark chart: https://yoavbendor.github.io/nanom/dev/bench/
 
 extra:
   social:

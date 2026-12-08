@@ -30,6 +30,7 @@ namespace nanom::craft {
 // 45. Crafter tag, concept, and execution entry points
 // ---------------------------------------------------------------------------
 
+// [adv:concepts] docs/ADVANCED_CPP.md#concepts (a tag type + concept keep crafters and parsers disjoint)
 struct crafter_tag {};
 
 /// A composable serializer: derives from crafter_tag, NEVER satisfies nanom::Parser,

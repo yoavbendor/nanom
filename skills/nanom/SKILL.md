@@ -1,0 +1,93 @@
+---
+name: nanom
+description: Parse or craft binary formats (network protocols, file formats, sensor frames, TLV, varints, CRCs) in C++23 with the header-only nanom library, whose API uses Rust nom's names. Use when writing C++ code that reads or writes binary data with nanom, or when the user asks for a C++ binary parser or packet crafter.
+---
+
+# Parsing and crafting binary formats with nanom
+
+nanom is header-only C++23 (gcc ≥ 13, clang ≥ 18): `-std=c++23 -I <nanom>/include`. Its combinators
+have Rust nom's names. A described struct can be both parsed and written.
+
+## Workflow
+
+1. **Describe fixed-layout parts as structs.** Field order = wire order. Use `nm::be<T>` / `nm::le<T>`
+   for byte order, `nm::ubits<N>` / `nm::ibits<N>` for bit fields (msb0 by default), `std::array` for
+   fixed byte runs, nested described structs for sub-headers. Put
+   `NANOM_DESCRIBE(Type, every, field, in, order);` at **global scope** after the struct.
+2. **Parse** with `nm::strct<T>()` (by value) or `nm::overlay<T>()` (zero-copy view,
+   `v.get<"field">()`), and compose variable parts with combinators (`length_data`, `many0`, `alt`,
+   `flat_map`, `verify`, `context`, `cut`).
+3. **Craft** with `nanom::craft` (`<nanom/craft.hpp>`): `nc::put_struct(v)`, `put_u8/be16/…`,
+   `put_bytes`, `put_lit`, joined with `+`; `body | nc::prefixed_with(nc::put_be16)` for length
+   prefixes; `nm::computed<T>` + `body | nc::framed_by(hdr)` for length/checksum fields filled in
+   automatically; `nm::record_rules<T>` for magic / optional / length- and count-prefixed fields in
+   both directions.
+4. **Verify with a round trip**: craft a value, parse it back, compare; and parse known bytes, craft
+   them again, compare bytes.
+5. **Compile with `-Wall -Wextra -Werror`** and fix the first error that mentions your file.
+
+## Minimal shape
+
+```cpp
+#include <nanom/nanom.hpp>
+#include <nanom/craft.hpp>
+namespace nm = nanom;
+namespace nc = nanom::craft;
+
+struct hdr { nm::be<std::uint16_t> type; nm::ubits<4> ver; nm::ubits<12> len; };
+NANOM_DESCRIBE(hdr, type, ver, len);
+
+// parse: result is {value, rest} or an error; render() shows offset, context and a hex caret
+nm::input in = nm::from(std::as_bytes(std::span(buf)));     // buf: std::vector<std::uint8_t>
+auto r = nm::context("hdr", nm::strct<hdr>())(in);
+if (!r) { std::puts(r.error().render(in).c_str()); return; }
+auto payload = nm::take(r->value.len)(r->rest);             // zero-copy nm::bytes
+
+// craft: same struct, any body; to_vector returns expected<std::vector<std::byte>, encode_error>
+auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"));
+```
+
+## Most-used API
+
+- Input: `nm::from(std::array<uint8_t,N>)`, `from(std::span<const std::byte>)`, `from(std::string_view)`;
+  `nm::streaming(in)` when more data may arrive (`errk::incomplete`, `error().needed`).
+- Bytes: `tag("..")`, `take(n)`, `take_while(pred)`, `take_until("..")`, `rest`, `eof`.
+- Numbers: `u8`, `be_u16..be_u64`, `le_*`, `be_i*`, `be_f32/f64`, `uleb128<T>()`, `sleb128<T>()`;
+  text: `dec<T>()`, `hex<T>()`, `float_`.
+- Sequence / branch / repeat: `seq` (→ `std::tuple`), `pair`, `preceded`, `terminated`, `delimited`,
+  `alt` (common type), `many0`, `many1`, `count(p, n)`, `separated_list0/1`, `length_data(np)`,
+  `length_value(np, p)`, `length_count(np, p)`, `fold_many0`.
+- Modifiers: `map`, `map_res` (f returns optional/expected), `flat_map` (value → next parser),
+  `opt`, `verify(p, pred)`, `cut`, `context("name", p)`, `recognize`, `all_consuming`.
+- Write side: `nc::put_*`, `+`, `nc::each(range, fn)`, `nc::when(cond, c)`, `nc::padded_to(n)`,
+  `nc::write(c, sink)`, `nc::size_of(c)`, `nm::emit_record(v, sink)`, `nm::to_bytes(v)`,
+  `nm::overlay_mut<T>(span)->set<"field">(x)` (patch in place, e.g. a deliberately bad checksum).
+- Checksums (`<nanom/checksum.hpp>`): `nm::crc32::compute(span)`, `crc32c`, `crc16_modbus`,
+  `crc_custom<T, Poly, Init, Reflected, XorOut>`, `nm::inet::checksum(span)`.
+- Output: `nm::soa<T>` (columns), `nm::to_json(v)`, `nm::csv_row(v)`, `nm::avro_schema<T>()`.
+
+## Gotchas (check these before compiling)
+
+- `seq` not `tuple`; `chr` not `char`; `not_`; `float_`; error kinds are `errk::err`, `errk::fail`,
+  `errk::incomplete`.
+- `nm::from` does not take C arrays or `std::vector<uint8_t>` directly: use
+  `std::as_bytes(std::span(v))` or a `std::array`. Never `nm::from(std::string(...))` (dangles).
+- `nm::bytes` is not a `std::span`: use `.data()`, `.size()`, `nm::as_str(b)`; for `nc::put_bytes`,
+  `std::span<const std::byte>(b.data(), b.size())`.
+- `alt` branches must yield one type: map them into a `std::variant`.
+- `many0(p)` fails if `p` can succeed without consuming input.
+- `nanom.hpp` is read-only: include `craft.hpp` / `emit.hpp` / `record.hpp` / `checksum.hpp` to write.
+- `nc::put_u8(x)` / `put_be16(x)` take the exact-width type: C++ narrows a bigger value silently;
+  prefer `prefixed_with`, `record_rules` or `computed<T>` for lengths and counts.
+- Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) go at global scope.
+- Initialize every field of a struct you write (computed fields too: `hdr{0xCAFE, 0, 0}`).
+
+## Where to look
+
+- Tested recipes, both directions (TLV, type dispatch, CRC trailer, computed fields, bad packets,
+  records, varints, streaming, text, columns):
+  https://yoavbendor.github.io/nanom/RECIPES/
+- All gotchas: https://yoavbendor.github.io/nanom/GOTCHAS/
+- Everything in one fetch (docs + full single-header source):
+  https://yoavbendor.github.io/nanom/llms-full.txt
+- Single header for a quick start: https://yoavbendor.github.io/nanom/nanom-single.hpp

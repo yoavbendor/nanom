@@ -51,6 +51,7 @@
 namespace nanom {
 namespace refl26 {
 
+// [adv:p2996-reflection] docs/ADVANCED_CPP.md#p2996-reflection
 consteval std::meta::access_context ctx() { return std::meta::access_context::unchecked(); }
 
 template <class T>

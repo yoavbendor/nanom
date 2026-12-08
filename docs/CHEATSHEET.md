@@ -95,6 +95,31 @@ Orders: `bit_order::msb0` (default, network; nom's only mode) and
 - `error().render(in)` ≈ nom `convert_error`: offset, context chain, hex
   caret. Errors are POD; nothing allocates until you render.
 
+## crafting counterparts
+
+Writing uses its own vocabulary in `nanom::craft` (`#include <nanom/craft.hpp>`,
+`namespace nc = nanom::craft;`). Crafters join with `+` and run with `nc::write(c, sink)`,
+`nc::to_vector(c)` or `nc::size_of(c)`. More in [Crafting](CRAFTING.md).
+
+| parse | craft |
+|---|---|
+| `u8`, `be_u16` `be_u24` `be_u32` `be_u48` `be_u64`, `le_*` | `nc::put_u8`, `nc::put_be16` `put_be24` `put_be32` `put_be48` `put_be64`, `nc::put_le*` (each takes its exact-width type) |
+| `uleb128<T>()`, `varint_u32` / `varint_u64` | `nc::put_uleb128(v)` |
+| `tag("...")` | `nc::put_lit("...")` |
+| `take(n)`, `rest` | `nc::put_bytes(span)` |
+| `length_data(np)`, `length_value(np, p)` | `body \| nc::prefixed_with(nc::put_be16)` (any fixed-width `put_*`) |
+| `length_count(np, p)` | `nc::put_uleb128(v.size()) + nc::each(v, fn)`; with a fixed-width count, check it fits first (see [Gotchas](GOTCHAS.md#writing)) |
+| `seq`, `pair`, `preceded`, `terminated`, `delimited` | `a + b + c`, `nc::cat(a, b, c)` |
+| `many0`, `count`, `separated_list0` | `nc::each(range, [](auto& x) { return crafter; })` |
+| `opt(p)`, `cond(b, p)` | `nc::when(b, c)` |
+| `alt(...)` into a `std::variant` | `std::visit` returning a crafter per alternative ([recipe](RECIPES.md#dispatch-on-a-type-field)) |
+| skipping padding | `nc::put_pad(n [, fill])`, `body \| nc::padded_to(n)`, `nc::align_to(n, body)` |
+| `strct<T>()`, `overlay<T>()` | `nc::put_struct(v)`, `nm::to_bytes(v)`, `nm::emit(v, span)`; in place: `nm::overlay_mut<T>(span)->set<"f">(x)` |
+| `verify_computed<T>(wire)` | `nm::computed<T>` + `body \| nc::framed_by(hdr)` fill lengths and checksums in |
+| `parse_record<T>()` | `nm::emit_record(v, sink)`, `nm::record_size(v)` |
+| `be_i*`, `le_i*`, `be_f32` / `f64`, `sleb128`, `zigzag_varint`, `take_bits`, `dec` / `hex` / `float_` | no standalone crafter yet (planned). Inside a described struct, `be<std::int16_t>`, `be<float>`, `ibits<N>` fields already write via `put_struct` |
+| errors: `error`, `render(in)` | `encode_error{what, message, field}` |
+
 ## runtime composition (nom: `Rc<dyn Fn>`) — `<nanom/dyn.hpp>`
 
 For layouts read at run time (schemas, configs, protocol descriptions). Details and benchmark:

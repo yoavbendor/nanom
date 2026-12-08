@@ -57,6 +57,7 @@ struct endian_scalar {
   constexpr endian_scalar() = default;
   constexpr endian_scalar(T v) { set(v); }
 
+  // [adv:bit-cast] docs/ADVANCED_CPP.md#bit-cast
   NANOM_HD constexpr T get() const {
     using U = detail::uint_for_bytes<sizeof(T)>;
     U u = 0;

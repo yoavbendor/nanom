@@ -1,7 +1,7 @@
 # nanom
 
-> A header-only C++23/26 parser-combinator library for binary formats, modeled on Rust's
-> [nom](https://github.com/rust-bakery/nom). Every nom combinator a Rust user knows exists under the
+> Parse **and craft** binary formats in C++23/26 with a header-only parser-combinator library modeled
+> on Rust's [nom](https://github.com/rust-bakery/nom). Every nom combinator a Rust user knows exists under the
 > same name (`tag`, `take`, `alt`, `opt`, `many0`, `preceded`, `length_data`, `be_u16`, `map`,
 > `verify`, `cut`, `context`, …). On top of the nom-parallel core it adds struct reflection
 > (`strct<T>`/`overlay<T>` parse straight into your struct — macro-free under C++26 P2996), automatic
@@ -17,8 +17,17 @@ drop-in / Compiler-Explorer convenience. All source is Apache-2.0 at https://git
 **Start here:** the full documentation site — getting-started, the nom→nanom cheat sheet, design notes,
 benchmarks, and a generated API reference, all as flat crawlable HTML — is at
 **https://yoavbendor.github.io/nanom/** (this file is its machine-readable index; a single fetch of
-https://yoavbendor.github.io/nanom/llms-full.txt inlines the core prose *and* the amalgamated read-side
+https://yoavbendor.github.io/nanom/llms-full.txt inlines the gotchas, recipes and core prose *and* the amalgamated read-side
 `nanom-single.hpp` — opt-in headers like `craft.hpp`, `layout.hpp`, and `checksum.hpp` are linked below).
+
+## Start here (tested, copy-ready)
+
+- [Gotchas](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/GOTCHAS.md): the mistakes people and AIs make first (names, `from()` inputs, `nm::bytes`, `alt` types, write-side includes). Read before writing code.
+- [Recipes](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/RECIPES.md): parse + craft snippets, all compiled and run by ctest (TLV, type dispatch, CRC trailer, computed length/checksum, bad packets, variable-length records, varints, errors, streaming, text, columns).
+- [Skill](https://raw.githubusercontent.com/yoavbendor/nanom/main/skills/nanom/SKILL.md): a drop-in agent skill: workflow, most-used API, gotchas.
+- [Crafting](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/CRAFTING.md): the write side, and what is two-way today.
+- [Extending](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/EXTENDING.md): your own parser, crafter, wire type or sink.
+- [AGENTS.md](https://raw.githubusercontent.com/yoavbendor/nanom/main/AGENTS.md): for changing nanom itself (layout, build/test, rules).
 
 ## Reading vs writing (pick the headers you need)
 
@@ -42,7 +51,8 @@ https://yoavbendor.github.io/nanom/llms-full.txt inlines the core prose *and* th
 - [Documentation site](https://yoavbendor.github.io/nanom/): **start here** — the complete docs (getting-started, cheat sheet, design, benchmarks) plus the generated API reference at `/api/`
 - [README](https://raw.githubusercontent.com/yoavbendor/nanom/main/README.md): overview, install, quick-start, library layout, benchmark hooks
 - [DESIGN](https://raw.githubusercontent.com/yoavbendor/nanom/main/DESIGN.md): architecture, the describe<T> seam, design rationale
-- [Cheat sheet](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/CHEATSHEET.md): nom-name → nanom-name API map (the fastest way in for a nom user)
+- [Cheat sheet](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/CHEATSHEET.md): nom-name → nanom-name → crafting-counterpart API map (the fastest way in for a nom user)
+- [Header map](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/HEADERS.md): every header, what it holds, what it depends on
 - [Extensions & toolkit](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/EXTENSIONS.md): `arrow.hpp`, `record.hpp`, `wire_codec<T>`, `testing.hpp`, `framing.hpp`, `crc_custom`, `push_wire_batch`, `debug.hpp`
 - [Layout guide](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/LAYOUT_GUIDE.md) / [Layout reference](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/LAYOUT.md): JSONL struct descriptions, AUTOSAR I-PDU signals (Intel/Motorola, mux, scaling, E2E), Arrow export
 - [Runtime composition](https://raw.githubusercontent.com/yoavbendor/nanom/main/docs/RUNTIME_COMPOSE.md): `nm::dyn<T>` runtime-composed parsers vs Rust nom

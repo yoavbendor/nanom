@@ -1,0 +1,93 @@
+# Gotchas
+
+The mistakes people (and AI assistants) make first, with the fix. Read this before writing your first
+nanom parser; it is also the first section of `llms-full.txt`.
+
+## Names
+
+| you wrote | write | why |
+|---|---|---|
+| `nm::tuple(a, b)` | `nm::seq(a, b)` | clashes with `std::tuple`; yields a `std::tuple`, so use `std::get<I>` or structured bindings |
+| `nm::char_('x')`, `nm::char('x')` | `nm::chr('x')` | `char` is a keyword |
+| `nm::not(p)` | `nm::not_(p)` | `not` is a keyword |
+| `nm::float(...)`, `nm::double(...)` | `nm::float_`, `nm::double_` | keywords |
+| `nm::u32` for text digits | `nm::dec<std::uint32_t>()` / `nm::hex<...>()` | `nm::u8`, `nm::be_u16`, ... are **binary** parsers |
+| `nm::errk::failure` / `errk::error` | `nm::errk::fail` / `nm::errk::err` | the three kinds are `err`, `fail`, `incomplete` |
+| `nm::u8` as a type | `std::uint8_t` | `nm::u8` is a parser object, not a type |
+
+## Input
+
+- **`nm::from()` takes:** `std::array<T, N>` of a 1-byte `T`, `std::span<const std::byte>` (so a
+  `std::vector<std::byte>` too), `std::string_view`, `nm::bytes`, and `(pointer, length)` (not in the
+  strict profile). **It does not take** a C array or a `std::vector<std::uint8_t>` directly: wrap
+  them, e.g. `nm::from(std::as_bytes(std::span(vec)))`.
+- **Don't parse a temporary string.** `nm::from(std::string("..."))` leaves the input pointing at
+  freed memory once the statement ends. Bind the string to a variable first. The strict profile
+  (`-DNANOM_STRICT=1`) makes this a compile error.
+- **End of input is an ordinary error** by default, so `many0`/`alt`/`opt` simply stop there. Only
+  inputs wrapped in `nm::streaming(...)` report `errk::incomplete` with the number of bytes needed.
+- **Hand-written cursor code:** `input::operator[]` and `input::advance(n)` do not check bounds. Use
+  `in.safe_at(i)` / `in.checked_advance(n)`, or better, a combinator.
+
+## Values
+
+- **`nm::bytes` is not a `std::span`** (it carries a stale-buffer check). It has `data()`, `size()`,
+  `subspan()`, `operator[]` and iterators. For std APIs or `nc::put_bytes`, use
+  `std::span<const std::byte>(b.data(), b.size())`; for text, `nm::as_str(b)`.
+- **`be<T>` / `le<T>` / `ubits<N>` convert to plain integers implicitly** (`if (h.type == 0x0800)`,
+  `int x = h.len;`). In `printf`, cast: `(unsigned)h.type`. Assign plain integers to them:
+  `h.vid = 100;`.
+- **Bit fields are msb0 (network order) by default.** For lsb0 hardware registers:
+  `nm::ubits<4, nm::bit_order::lsb0>`.
+- **`strct<T>(std::endian::big)`** sets the order of *plain* integer fields only; `be<>`/`le<>` fields
+  keep their own.
+
+## Combinators
+
+- **`alt` branches must produce a common type.** Map each branch to a `std::variant` (see the
+  [dispatch recipe](RECIPES.md#dispatch-on-a-type-field)).
+- **`many0(p)` fails if `p` succeeds without consuming input** (as in nom), to stop infinite loops.
+  Don't put `opt(...)` or `many0(...)` directly inside `many0`.
+- **`cut(p)` stops backtracking**: inside `alt`, a failure after `cut` is reported instead of trying
+  the next branch. That is what you want after a magic number or tag has matched.
+- **`map_res(p, f)`:** `f` returns `std::optional<V>` or `expected<V, E>`; empty means "parse error
+  here".
+- **`verify(p, pred)`:** `pred` gets the parsed value; return `bool`.
+
+## Structs
+
+- **`NANOM_DESCRIBE(T, fields...)` goes at global scope**, after the struct, listing *every* member in
+  declaration order. For a type in a namespace, use the qualified name:
+  `NANOM_DESCRIBE(proto::hdr, a, b)`. Under C++26 reflection it is not needed at all.
+- **Specializations (`nm::computed<T>`, `nm::record_rules<T>`, `nm::wire_codec<T>`) also go at
+  global scope**: `template <> struct nm::computed<my_hdr> { ... };`.
+- **Initialize every field** when constructing a header to write, computed ones included
+  (`hdr{0xCAFE, 0, 0}`): designated initializers that skip fields trigger
+  `-Wmissing-field-initializers` under `-Wextra -Werror`.
+
+## Writing
+
+- **Include the write side explicitly.** `<nanom/nanom.hpp>` is read-only. Add `<nanom/craft.hpp>`
+  (composing frames), `<nanom/emit.hpp>` (struct ↔ bytes, `overlay_mut`), `<nanom/record.hpp>`
+  (variable-length records), `<nanom/checksum.hpp>` (CRCs, Internet checksum).
+- **Crafters and parsers are separate vocabularies.** Crafters live in `nanom::craft`
+  (`namespace nc = nanom::craft;`), join with `+`, and wrap with `|` adaptors (`body |
+  nc::framed_by(hdr)`). A crafter is never a parser, and a parser is never a crafter.
+- **`nc::put_u8` / `put_be16` / ... take their exact-width type**, so `nc::put_u8(v.size())` is
+  narrowed by C++ itself before nanom sees the value: a count of 300 is written as 44. Check that a
+  count fits before writing it, or let nanom write lengths for you: `body | nc::prefixed_with(...)`,
+  `record_rules` (`sized_by`, `counted_by`) and `computed<T>` all refuse values that do not fit.
+- **`nc::to_vector(c)` returns `expected<std::vector<std::byte>, encode_error>`**: check it, then use
+  `*v`. Writing fails, rather than truncating, when a value does not fit its field.
+- **Computed fields see the payload only through a frame.** `nc::put_struct(h)` alone computes
+  lengths and checksums with an empty payload; use `payload | nc::framed_by(h)` (or `emit_frame`).
+- **Deliberately wrong values** (negative tests): write the frame, then patch the field with
+  `nm::overlay_mut<T>(span)->set<"field">(value)`. See the
+  [bad-packet recipe](RECIPES.md#bad-packets-for-negative-tests).
+
+## Build
+
+- **C++23 is required**: `-std=c++23` with gcc ≥ 13 or clang ≥ 18.
+- **Compile errors are long template traces.** Read from the first `error:` line that mentions your
+  file; the usual causes are a missing `NANOM_DESCRIBE`, a member missing from it, or a non-parser
+  passed to a combinator.

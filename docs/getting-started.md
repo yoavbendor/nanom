@@ -87,6 +87,10 @@ g++-13 -std=c++23 -I include first.cpp -o first && ./first    # ethertype = 0x08
 
 ## Where to next
 
+- **[Recipes](RECIPES.md)**: short, tested answers to common problems, parsing *and* crafting (TLV,
+  dispatch, CRCs, computed fields, records, varints, streaming).
+- **[Gotchas](GOTCHAS.md)**: the mistakes everyone makes first; read it before your second parser.
+- **[Crafting](CRAFTING.md)**: writing frames with the same structs.
 - **[Cheat sheet](CHEATSHEET.md)** — the fastest way in if you know Rust nom: a nom-name → nanom-name
   map for every combinator.
 - **[Design](design.md)** — how the pieces fit: the `describe<T>` seam, zero-copy views, error model.

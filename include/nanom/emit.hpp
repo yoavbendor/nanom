@@ -137,6 +137,7 @@ template <class T>
 inline constexpr bool has_computed_v =
     std::tuple_size_v<std::remove_cvref_t<decltype(computed<T>::fields)>> > 0;
 
+// [adv:requires-expression] docs/ADVANCED_CPP.md#requires-expression
 template <class F>
 consteval bool has_bitfields_v() {
   if constexpr (CustomWireCodec<F>) {

@@ -317,6 +317,13 @@ foreach(ex ethernet elf fat16 layout_to_arrow craft_frame layout_encode_e2e)
   add_test(NAME example_${ex} COMMAND example_${ex})
 endforeach()
 
+# Every code block in README.md / docs/RECIPES.md is a snippet of tests/recipes.cpp
+# (tools/check_snippets.py keeps them identical), so the docs only show code that compiles and works.
+nanom_exe(nanom_recipes tests/recipes.cpp)
+add_test(NAME recipes COMMAND nanom_recipes)
+nanom_exe_strict(nanom_recipes_strict tests/recipes.cpp)
+add_test(NAME recipes_strict COMMAND nanom_recipes_strict)
+
 # Public API surface canary: names every documented public entity with its documented shape
 # (static_asserts + exact function-pointer signatures), so a rename / removal / signature change
 # fails to compile here with a message naming the entity. Also built in the strict profile.
