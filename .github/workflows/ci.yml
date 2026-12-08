@@ -268,6 +268,22 @@ jobs:
           test -s /tmp/nanom_pitch_deck_ci.html
           ! grep -Eq 'https?://' /tmp/nanom_pitch_deck_ci.html
 
+  # ---- size & simplicity ratchet + docs that must match compiled code ------
+  #      tools/metrics.py fails on any NEW function over 60 lines / complexity 15 (the existing
+  #      ones are listed in tools/metrics_budget.json, which may only shrink).
+  #      tools/check_snippets.py fails if a code block in README / docs/RECIPES.md is not
+  #      verbatim in the compiled-and-tested tests/recipes.cpp. Python only: ~5 s.
+  metrics-docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: size & complexity ratchet
+        run: python3 tools/metrics.py --check && python3 tools/metrics.py --top 5
+      - name: doc snippets are compiled code
+        run: python3 tools/check_snippets.py
+      - name: AI benchmark reference solutions still pass (eval/README.md)
+        run: python3 eval/run.py
+
   # ---- python bindings: soa<T> -> zero-copy Arrow (nanobind) example -------
   #      advisory (pip deps + a compiled extension). First the pure-C++ ASan/UBSan
   #      check of the Arrow C Data Interface lifetime, then build the nanobind
