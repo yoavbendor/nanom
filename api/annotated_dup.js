@@ -1,10 +1,18 @@
 var annotated_dup =
 [
     [ "nanom", "namespacenanom.html", [
+      [ "arrow", "namespacenanom_1_1arrow.html", [
+        [ "detail", "namespacenanom_1_1arrow_1_1detail.html", [
+          [ "child_holder", "structnanom_1_1arrow_1_1detail_1_1child__holder.html", "structnanom_1_1arrow_1_1detail_1_1child__holder" ],
+          [ "stream_state", "structnanom_1_1arrow_1_1detail_1_1stream__state.html", "structnanom_1_1arrow_1_1detail_1_1stream__state" ]
+        ] ],
+        [ "export_options", "structnanom_1_1arrow_1_1export__options.html", "structnanom_1_1arrow_1_1export__options" ]
+      ] ],
       [ "codec", "namespacenanom_1_1codec.html", [
         [ "fsst", "namespacenanom_1_1codec_1_1fsst.html", [
           [ "enc_detail", "namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html", [
-            [ "symbol", "structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1symbol.html", "structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1symbol" ]
+            [ "symbol", "structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1symbol.html", "structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1symbol" ],
+            [ "trainer", "structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1trainer.html", "structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1trainer" ]
           ] ],
           [ "encoder", "structnanom_1_1codec_1_1fsst_1_1encoder.html", "structnanom_1_1codec_1_1fsst_1_1encoder" ],
           [ "symbol_table", "structnanom_1_1codec_1_1fsst_1_1symbol__table.html", "structnanom_1_1codec_1_1fsst_1_1symbol__table" ]
@@ -24,34 +32,154 @@ var annotated_dup =
         [ "string_dictionary", "classnanom_1_1columnar_1_1string__dictionary.html", "classnanom_1_1columnar_1_1string__dictionary" ],
         [ "value_stats", "structnanom_1_1columnar_1_1value__stats.html", "structnanom_1_1columnar_1_1value__stats" ]
       ] ],
+      [ "craft", "namespacenanom_1_1craft.html", [
+        [ "detail", "namespacenanom_1_1craft_1_1detail.html", [
+          [ "align_crafter", "structnanom_1_1craft_1_1detail_1_1align__crafter.html", "structnanom_1_1craft_1_1detail_1_1align__crafter" ],
+          [ "cat_crafter", "structnanom_1_1craft_1_1detail_1_1cat__crafter.html", "structnanom_1_1craft_1_1detail_1_1cat__crafter" ],
+          [ "counted_crafter", "structnanom_1_1craft_1_1detail_1_1counted__crafter.html", "structnanom_1_1craft_1_1detail_1_1counted__crafter" ],
+          [ "cstr_crafter", "structnanom_1_1craft_1_1detail_1_1cstr__crafter.html", "structnanom_1_1craft_1_1detail_1_1cstr__crafter" ],
+          [ "each_crafter", "structnanom_1_1craft_1_1detail_1_1each__crafter.html", "structnanom_1_1craft_1_1detail_1_1each__crafter" ],
+          [ "frame_crafter", "structnanom_1_1craft_1_1detail_1_1frame__crafter.html", "structnanom_1_1craft_1_1detail_1_1frame__crafter" ],
+          [ "length_prefix_crafter", "structnanom_1_1craft_1_1detail_1_1length__prefix__crafter.html", "structnanom_1_1craft_1_1detail_1_1length__prefix__crafter" ],
+          [ "parser_plus_crafter", "structnanom_1_1craft_1_1detail_1_1parser__plus__crafter.html", null ],
+          [ "put_bits_crafter", "structnanom_1_1craft_1_1detail_1_1put__bits__crafter.html", "structnanom_1_1craft_1_1detail_1_1put__bits__crafter" ],
+          [ "put_bytes_crafter", "structnanom_1_1craft_1_1detail_1_1put__bytes__crafter.html", "structnanom_1_1craft_1_1detail_1_1put__bytes__crafter" ],
+          [ "put_float_fn", "structnanom_1_1craft_1_1detail_1_1put__float__fn.html", "structnanom_1_1craft_1_1detail_1_1put__float__fn" ],
+          [ "put_pad_crafter", "structnanom_1_1craft_1_1detail_1_1put__pad__crafter.html", "structnanom_1_1craft_1_1detail_1_1put__pad__crafter" ],
+          [ "put_sleb128_fn", "structnanom_1_1craft_1_1detail_1_1put__sleb128__fn.html", "structnanom_1_1craft_1_1detail_1_1put__sleb128__fn" ],
+          [ "put_struct_crafter", "structnanom_1_1craft_1_1detail_1_1put__struct__crafter.html", "structnanom_1_1craft_1_1detail_1_1put__struct__crafter" ],
+          [ "put_uint_crafter", "structnanom_1_1craft_1_1detail_1_1put__uint__crafter.html", "structnanom_1_1craft_1_1detail_1_1put__uint__crafter" ],
+          [ "put_uint_fn", "structnanom_1_1craft_1_1detail_1_1put__uint__fn.html", "structnanom_1_1craft_1_1detail_1_1put__uint__fn" ],
+          [ "put_uleb128_crafter", "structnanom_1_1craft_1_1detail_1_1put__uleb128__crafter.html", "structnanom_1_1craft_1_1detail_1_1put__uleb128__crafter" ],
+          [ "put_uleb128_fn", "structnanom_1_1craft_1_1detail_1_1put__uleb128__fn.html", "structnanom_1_1craft_1_1detail_1_1put__uleb128__fn" ],
+          [ "put_vlq_fn", "structnanom_1_1craft_1_1detail_1_1put__vlq__fn.html", "structnanom_1_1craft_1_1detail_1_1put__vlq__fn" ],
+          [ "put_zigzag_fn", "structnanom_1_1craft_1_1detail_1_1put__zigzag__fn.html", "structnanom_1_1craft_1_1detail_1_1put__zigzag__fn" ],
+          [ "small_bytes_crafter", "structnanom_1_1craft_1_1detail_1_1small__bytes__crafter.html", "structnanom_1_1craft_1_1detail_1_1small__bytes__crafter" ],
+          [ "variant_crafter", "structnanom_1_1craft_1_1detail_1_1variant__crafter.html", "structnanom_1_1craft_1_1detail_1_1variant__crafter" ],
+          [ "when_crafter", "structnanom_1_1craft_1_1detail_1_1when__crafter.html", "structnanom_1_1craft_1_1detail_1_1when__crafter" ]
+        ] ],
+        [ "craft_adaptor", "structnanom_1_1craft_1_1craft__adaptor.html", "structnanom_1_1craft_1_1craft__adaptor" ],
+        [ "crafter_tag", "structnanom_1_1craft_1_1crafter__tag.html", null ]
+      ] ],
+      [ "inet", "namespacenanom_1_1inet.html", [
+        [ "sum", "classnanom_1_1inet_1_1sum.html", "classnanom_1_1inet_1_1sum" ]
+      ] ],
+      [ "layout", "namespacenanom_1_1layout.html", [
+        [ "arrow_detail", "namespacenanom_1_1layout_1_1arrow__detail.html", [
+          [ "column", "structnanom_1_1layout_1_1arrow__detail_1_1column.html", "structnanom_1_1layout_1_1arrow__detail_1_1column" ],
+          [ "exporter", "structnanom_1_1layout_1_1arrow__detail_1_1exporter.html", "structnanom_1_1layout_1_1arrow__detail_1_1exporter" ],
+          [ "state", "structnanom_1_1layout_1_1arrow__detail_1_1state.html", "structnanom_1_1layout_1_1arrow__detail_1_1state" ]
+        ] ],
+        [ "detail", "namespacenanom_1_1layout_1_1detail.html", [
+          [ "access", "structnanom_1_1layout_1_1detail_1_1access.html", "structnanom_1_1layout_1_1detail_1_1access" ],
+          [ "elem_of", "structnanom_1_1layout_1_1detail_1_1elem__of.html", null ],
+          [ "elem_of< storage::boolean >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1boolean_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1boolean_01_4" ],
+          [ "elem_of< storage::f32 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1f32_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1f32_01_4" ],
+          [ "elem_of< storage::f64 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1f64_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1f64_01_4" ],
+          [ "elem_of< storage::i16 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i16_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i16_01_4" ],
+          [ "elem_of< storage::i32 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i32_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i32_01_4" ],
+          [ "elem_of< storage::i64 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i64_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i64_01_4" ],
+          [ "elem_of< storage::i8 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i8_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1i8_01_4" ],
+          [ "elem_of< storage::u16 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u16_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u16_01_4" ],
+          [ "elem_of< storage::u32 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u32_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u32_01_4" ],
+          [ "elem_of< storage::u64 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u64_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u64_01_4" ],
+          [ "elem_of< storage::u8 >", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u8_01_4.html", "structnanom_1_1layout_1_1detail_1_1elem__of_3_01storage_1_1u8_01_4" ],
+          [ "kernel_pair", "structnanom_1_1layout_1_1detail_1_1kernel__pair.html", "structnanom_1_1layout_1_1detail_1_1kernel__pair" ],
+          [ "name_trie_node", "structnanom_1_1layout_1_1detail_1_1name__trie__node.html", "structnanom_1_1layout_1_1detail_1_1name__trie__node" ],
+          [ "rm_op", "structnanom_1_1layout_1_1detail_1_1rm__op.html", "structnanom_1_1layout_1_1detail_1_1rm__op" ],
+          [ "tree_expander", "structnanom_1_1layout_1_1detail_1_1tree__expander.html", "structnanom_1_1layout_1_1detail_1_1tree__expander" ]
+        ] ],
+        [ "e2e", "namespacenanom_1_1layout_1_1e2e.html", [
+          [ "checker", "classnanom_1_1layout_1_1e2e_1_1checker.html", "classnanom_1_1layout_1_1e2e_1_1checker" ],
+          [ "config", "structnanom_1_1layout_1_1e2e_1_1config.html", "structnanom_1_1layout_1_1e2e_1_1config" ],
+          [ "protector", "classnanom_1_1layout_1_1e2e_1_1protector.html", "classnanom_1_1layout_1_1e2e_1_1protector" ]
+        ] ],
+        [ "json_detail", "namespacenanom_1_1layout_1_1json__detail.html", [
+          [ "piece", "structnanom_1_1layout_1_1json__detail_1_1piece.html", "structnanom_1_1layout_1_1json__detail_1_1piece" ],
+          [ "string_acc", "structnanom_1_1layout_1_1json__detail_1_1string__acc.html", "structnanom_1_1layout_1_1json__detail_1_1string__acc" ],
+          [ "value_p", "structnanom_1_1layout_1_1json__detail_1_1value__p.html", "structnanom_1_1layout_1_1json__detail_1_1value__p" ]
+        ] ],
+        [ "arrow_options", "structnanom_1_1layout_1_1arrow__options.html", "structnanom_1_1layout_1_1arrow__options" ],
+        [ "column_out", "structnanom_1_1layout_1_1column__out.html", "structnanom_1_1layout_1_1column__out" ],
+        [ "compile_options", "structnanom_1_1layout_1_1compile__options.html", "structnanom_1_1layout_1_1compile__options" ],
+        [ "csv_writer", "classnanom_1_1layout_1_1csv__writer.html", "classnanom_1_1layout_1_1csv__writer" ],
+        [ "decode_options", "structnanom_1_1layout_1_1decode__options.html", "structnanom_1_1layout_1_1decode__options" ],
+        [ "decoder", "classnanom_1_1layout_1_1decoder.html", "classnanom_1_1layout_1_1decoder" ],
+        [ "description", "structnanom_1_1layout_1_1description.html", "structnanom_1_1layout_1_1description" ],
+        [ "enum_catalog", "classnanom_1_1layout_1_1enum__catalog.html", "classnanom_1_1layout_1_1enum__catalog" ],
+        [ "enum_dictionary", "structnanom_1_1layout_1_1enum__dictionary.html", "structnanom_1_1layout_1_1enum__dictionary" ],
+        [ "enum_table", "classnanom_1_1layout_1_1enum__table.html", "classnanom_1_1layout_1_1enum__table" ],
+        [ "field", "structnanom_1_1layout_1_1field.html", "structnanom_1_1layout_1_1field" ],
+        [ "field_handle", "structnanom_1_1layout_1_1field__handle.html", "structnanom_1_1layout_1_1field__handle" ],
+        [ "field_signal", "structnanom_1_1layout_1_1field__signal.html", "structnanom_1_1layout_1_1field__signal" ],
+        [ "json", "structnanom_1_1layout_1_1json.html", "structnanom_1_1layout_1_1json" ],
+        [ "json_error", "structnanom_1_1layout_1_1json__error.html", "structnanom_1_1layout_1_1json__error" ],
+        [ "json_member", "structnanom_1_1layout_1_1json__member.html", "structnanom_1_1layout_1_1json__member" ],
+        [ "jsonl_writer", "classnanom_1_1layout_1_1jsonl__writer.html", "classnanom_1_1layout_1_1jsonl__writer" ],
+        [ "layout_error", "structnanom_1_1layout_1_1layout__error.html", "structnanom_1_1layout_1_1layout__error" ],
+        [ "load_options", "structnanom_1_1layout_1_1load__options.html", "structnanom_1_1layout_1_1load__options" ],
+        [ "plan", "classnanom_1_1layout_1_1plan.html", "classnanom_1_1layout_1_1plan" ],
+        [ "record", "classnanom_1_1layout_1_1record.html", "classnanom_1_1layout_1_1record" ],
+        [ "record_range", "structnanom_1_1layout_1_1record__range.html", "structnanom_1_1layout_1_1record__range" ],
+        [ "record_set", "classnanom_1_1layout_1_1record__set.html", "classnanom_1_1layout_1_1record__set" ],
+        [ "scalar", "structnanom_1_1layout_1_1scalar.html", "structnanom_1_1layout_1_1scalar" ],
+        [ "scalar_desc", "structnanom_1_1layout_1_1scalar__desc.html", "structnanom_1_1layout_1_1scalar__desc" ],
+        [ "selection", "structnanom_1_1layout_1_1selection.html", "structnanom_1_1layout_1_1selection" ],
+        [ "signal_desc", "structnanom_1_1layout_1_1signal__desc.html", "structnanom_1_1layout_1_1signal__desc" ],
+        [ "table", "classnanom_1_1layout_1_1table.html", "classnanom_1_1layout_1_1table" ],
+        [ "text_options", "structnanom_1_1layout_1_1text__options.html", "structnanom_1_1layout_1_1text__options" ],
+        [ "tree_node", "structnanom_1_1layout_1_1tree__node.html", "structnanom_1_1layout_1_1tree__node" ],
+        [ "type_info", "structnanom_1_1layout_1_1type__info.html", "structnanom_1_1layout_1_1type__info" ]
+      ] ],
+      [ "test", "namespacenanom_1_1test.html", [
+        [ "rng", "structnanom_1_1test_1_1rng.html", "structnanom_1_1test_1_1rng" ],
+        [ "roundtrip_options", "structnanom_1_1test_1_1roundtrip__options.html", "structnanom_1_1test_1_1roundtrip__options" ],
+        [ "roundtrip_report", "structnanom_1_1test_1_1roundtrip__report.html", "structnanom_1_1test_1_1roundtrip__report" ]
+      ] ],
       [ "bdone", "structnanom_1_1bdone.html", "structnanom_1_1bdone" ],
       [ "bit_input", "structnanom_1_1bit__input.html", "structnanom_1_1bit__input" ],
       [ "bulk_table", "classnanom_1_1bulk__table.html", "classnanom_1_1bulk__table" ],
       [ "calc_t", "structnanom_1_1calc__t.html", "structnanom_1_1calc__t" ],
       [ "checksum_t", "structnanom_1_1checksum__t.html", "structnanom_1_1checksum__t" ],
       [ "computed", "structnanom_1_1computed.html", "structnanom_1_1computed" ],
+      [ "context_chain", "structnanom_1_1context__chain.html", "structnanom_1_1context__chain" ],
+      [ "context_frame", "structnanom_1_1context__frame.html", "structnanom_1_1context__frame" ],
+      [ "counted_by_rule", "structnanom_1_1counted__by__rule.html", "structnanom_1_1counted__by__rule" ],
       [ "counting_sink", "structnanom_1_1counting__sink.html", "structnanom_1_1counting__sink" ],
+      [ "crc", "classnanom_1_1crc.html", "classnanom_1_1crc" ],
+      [ "crc_params", "structnanom_1_1crc__params.html", "structnanom_1_1crc__params" ],
+      [ "cursor", "structnanom_1_1cursor.html", "structnanom_1_1cursor" ],
       [ "describe", "structnanom_1_1describe.html", null ],
+      [ "describe< T >", "structnanom_1_1describe_3_01T_01_4.html", "structnanom_1_1describe_3_01T_01_4" ],
       [ "done", "structnanom_1_1done.html", "structnanom_1_1done" ],
+      [ "dyn", "classnanom_1_1dyn.html", "classnanom_1_1dyn" ],
       [ "emit_ctx", "structnanom_1_1emit__ctx.html", "structnanom_1_1emit__ctx" ],
       [ "empty_struct", "structnanom_1_1empty__struct.html", "structnanom_1_1empty__struct" ],
       [ "encode_error", "structnanom_1_1encode__error.html", "structnanom_1_1encode__error" ],
       [ "endian_scalar", "structnanom_1_1endian__scalar.html", "structnanom_1_1endian__scalar" ],
+      [ "endian_uint", "structnanom_1_1endian__uint.html", "structnanom_1_1endian__uint" ],
       [ "error", "structnanom_1_1error.html", "structnanom_1_1error" ],
       [ "expected", "classnanom_1_1expected.html", "classnanom_1_1expected" ],
       [ "field", "structnanom_1_1field.html", "structnanom_1_1field" ],
       [ "fixed_string", "structnanom_1_1fixed__string.html", "structnanom_1_1fixed__string" ],
       [ "ibits", "structnanom_1_1ibits.html", "structnanom_1_1ibits" ],
       [ "input", "structnanom_1_1input.html", "structnanom_1_1input" ],
+      [ "keep_ctx", "structnanom_1_1keep__ctx.html", null ],
       [ "lazy", "classnanom_1_1lazy.html", "classnanom_1_1lazy" ],
       [ "le_array", "classnanom_1_1le__array.html", "classnanom_1_1le__array" ],
       [ "list", "classnanom_1_1list.html", "classnanom_1_1list" ],
+      [ "magic_rule", "structnanom_1_1magic__rule.html", "structnanom_1_1magic__rule" ],
+      [ "mut_view", "structnanom_1_1mut__view.html", "structnanom_1_1mut__view" ],
+      [ "offset_of_rule", "structnanom_1_1offset__of__rule.html", "structnanom_1_1offset__of__rule" ],
       [ "par_exec", "structnanom_1_1par__exec.html", "structnanom_1_1par__exec" ],
+      [ "parser_adaptor", "structnanom_1_1parser__adaptor.html", "structnanom_1_1parser__adaptor" ],
       [ "pb_box", "classnanom_1_1pb__box.html", "classnanom_1_1pb__box" ],
       [ "pb_fixed", "structnanom_1_1pb__fixed.html", "structnanom_1_1pb__fixed" ],
       [ "pb_lazy", "classnanom_1_1pb__lazy.html", "classnanom_1_1pb__lazy" ],
       [ "pb_sint", "structnanom_1_1pb__sint.html", "structnanom_1_1pb__sint" ],
       [ "pkt_ref", "structnanom_1_1pkt__ref.html", "structnanom_1_1pkt__ref" ],
+      [ "present_if_rule", "structnanom_1_1present__if__rule.html", "structnanom_1_1present__if__rule" ],
+      [ "record_rules", "structnanom_1_1record__rules.html", "structnanom_1_1record__rules" ],
       [ "schema_field", "structnanom_1_1schema__field.html", "structnanom_1_1schema__field" ],
       [ "schema_node", "structnanom_1_1schema__node.html", "structnanom_1_1schema__node" ],
       [ "seg_done", "structnanom_1_1seg__done.html", "structnanom_1_1seg__done" ],
@@ -61,14 +189,18 @@ var annotated_dup =
       [ "segments", "classnanom_1_1segments.html", "classnanom_1_1segments" ],
       [ "seq_exec", "structnanom_1_1seq__exec.html", "structnanom_1_1seq__exec" ],
       [ "single_segment", "classnanom_1_1single__segment.html", "classnanom_1_1single__segment" ],
+      [ "sized_by_rule", "structnanom_1_1sized__by__rule.html", "structnanom_1_1sized__by__rule" ],
       [ "soa", "classnanom_1_1soa.html", "classnanom_1_1soa" ],
       [ "span_sink", "structnanom_1_1span__sink.html", "structnanom_1_1span__sink" ],
       [ "ubits", "structnanom_1_1ubits.html", "structnanom_1_1ubits" ],
       [ "unexpected", "classnanom_1_1unexpected.html", "classnanom_1_1unexpected" ],
       [ "unit", "structnanom_1_1unit.html", null ],
       [ "unknown_fields", "structnanom_1_1unknown__fields.html", "structnanom_1_1unknown__fields" ],
+      [ "until_rule", "structnanom_1_1until__rule.html", "structnanom_1_1until__rule" ],
+      [ "variant_on_rule", "structnanom_1_1variant__on__rule.html", "structnanom_1_1variant__on__rule" ],
       [ "vector_sink", "structnanom_1_1vector__sink.html", "structnanom_1_1vector__sink" ],
-      [ "view", "structnanom_1_1view.html", "structnanom_1_1view" ]
+      [ "view", "structnanom_1_1view.html", "structnanom_1_1view" ],
+      [ "wire_codec", "structnanom_1_1wire__codec.html", null ]
     ] ],
     [ "nanom_formats", "namespacenanom__formats.html", [
       [ "lance", "namespacenanom__formats_1_1lance.html", [
@@ -155,5 +287,9 @@ var annotated_dup =
         [ "TimeType", "structnanom__formats_1_1parquet_1_1TimeType.html", "structnanom__formats_1_1parquet_1_1TimeType" ],
         [ "TimeUnit", "structnanom__formats_1_1parquet_1_1TimeUnit.html", "structnanom__formats_1_1parquet_1_1TimeUnit" ]
       ] ]
-    ] ]
+    ] ],
+    [ "ArrowArray", "structArrowArray.html", "structArrowArray" ],
+    [ "ArrowArrayStream", "structArrowArrayStream.html", "structArrowArrayStream" ],
+    [ "ArrowSchema", "structArrowSchema.html", "structArrowSchema" ],
+    [ "nanom_adl_tag", "structnanom__adl__tag.html", null ]
 ];

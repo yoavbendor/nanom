@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['opt_0',['opt',['../namespacenanom__formats_1_1parquet.html#aeccb90a1075413e253705d258a4cd66e',1,'nanom_formats::parquet']]]
+  ['error_5ftype_0',['error_type',['../classnanom_1_1expected.html#aeb0d9d4829f12aa3a54c56d0fe8198a4',1,'nanom::expected']]]
 ];

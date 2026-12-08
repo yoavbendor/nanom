@@ -13,6 +13,7 @@
 #include <cassert>
 #include <bit>
 #include <charconv>
+#include <compare>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +29,10 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include <atomic>
+#include <new>
+#include <initializer_list>
+#include <ranges>
 
 // ============================================================================
 // nanom — a nom-inspired header-only C++23 binary parser combinator library
@@ -46,6 +51,8 @@
 //   schema.hpp    schemas + Arrow/Avro/JSON/CSV emission  (extra)
 //   soa.hpp       columnar Struct-of-Arrays storage       (extra)
 //   tagged.hpp    reflected tagged messages: Thrift compact codec (extra)
+//   dyn.hpp       runtime-composed parsers: nm::dyn<T>, alt/seq/dispatch over
+//                 runtime-length lists                   (extra)
 //   bulk.hpp      data-parallel (GPU-ready) scatter        (separate, opt-in)
 //
 // Quick start (see README.md for more copy-paste examples):
@@ -156,6 +163,7 @@
 # define NANOM_GENERATION_THROW 0
 #endif
 
+// [adv:lifetimebound] docs/ADVANCED_CPP.md#lifetimebound
 // NANOM_LIFETIMEBOUND — Clang's compile-time dangling-view diagnostic. Applied
 // to the zero-copy entry points (from(), as_str()) so a view/span bound to a
 // temporary buffer is diagnosed at compile time. Zero runtime cost; expands to
@@ -187,12 +195,44 @@
 #  endif
 #endif
 
+// NANOM_ALWAYS_INLINE — force inlining on free helper function templates (e.g. compile-time
+// BitOff struct field traversal) where compiler inline budgets otherwise emit out-of-line calls
+// and stack-copied offset tables. Apply to free functions, not lambdas (Clang warns on lambdas).
+#ifndef NANOM_ALWAYS_INLINE
+#  if defined(__GNUC__) || defined(__clang__)
+#    define NANOM_ALWAYS_INLINE __attribute__((always_inline)) inline
+#  elif defined(_MSC_VER)
+#    define NANOM_ALWAYS_INLINE __forceinline
+#  else
+#    define NANOM_ALWAYS_INLINE inline
+#  endif
+#endif
+
 // SPDX-License-Identifier: Apache-2.0
 // nanom/nom.hpp — the pure rust-nom parallel: everything a nom user knows, under the same name.
 // input/error/result/Parser, the combinator vocabulary (bytes, character, sequence, branch, multi,
 // modifiers), binary numbers (be_/le_/ne_), text numbers (dec/hex/float), and bit-level parsing.
 // This layer has NO struct reflection, schema, or columnar storage — those sit on top in
 // reflect.hpp / schema.hpp / soa.hpp. Include just this header for the parser-only subset.
+//
+// Contents (search for the "// N." banner, e.g. "// 10. repetition"):
+//    0  expected                 std::expected or a stand-in
+//    1  input / bytes            zero-copy cursor over your buffer; from(), streaming()
+//    2  error                    24-byte POD; render() prints offset, context chain, hex caret
+//    3  result<T>                nom's IResult: {value, rest} or error
+//    4  Parser concept           any callable input -> result<T>   (4b: fixed_string)
+//    5  bytes                    tag, take, take_while, take_until, is_a, ...
+//    6  character                chr, one_of, alpha1, digit1, space0, line_ending, ...
+//    7  end of input             eof, rest, rest_len
+//    8  sequence                 seq, pair, separated_pair, preceded, terminated, delimited
+//    9  branch                   alt, permutation
+//   10  repetition               many0/1, many_m_n, many_till, count, separated_list, fold_*, length_*
+//   11  modifiers                map, map_res, flat_map, opt, verify, cut, context, recognize, ...
+//                                (11b: `|` pipeline adaptors)
+//   12  binary numbers           be_/le_/ne_ u8..u64, i8..i64, f32/f64
+//                                (12b varints, 12c hostile-count guards, 12d little-endian arrays)
+//   13  text numbers             dec<T>, hex<T>, float_, double_
+//   14  bits                     bits(), take_bits, tag_bits, msb0 / lsb0
 
 #if NANOM_GENERATION
 // SPDX-License-Identifier: Apache-2.0
@@ -514,6 +554,7 @@ namespace nanom {
 //    (clang < 19 with libstdc++ ships the header but disables it)
 // ---------------------------------------------------------------------------
 
+// [adv:expected] docs/ADVANCED_CPP.md#expected
 #if NANOM_HAS_STD_EXPECTED
 template <class T, class E> using expected = std::expected<T, E>;
 template <class E>          using unexpected = std::unexpected<E>;
@@ -528,30 +569,104 @@ class unexpected {
   E e_;
 };
 
-/// Just enough of std::expected for nanom's needs.
+/// Just enough of std::expected for nanom's needs. A real tagged union (value OR
+/// error, never both), with the special members trivial whenever T's and E's are,
+/// so result<T> has the same size and the same register/copy behaviour as
+/// std::expected. (An optional<T> + E pair would make every successful return
+/// also construct and copy a whole error — see docs/HOT_PATH_LAYOUT.md.)
 template <class T, class E>
 class expected {
+  static constexpr bool triv_copy =
+      std::is_trivially_copy_constructible_v<T> && std::is_trivially_copy_constructible_v<E>;
+  static constexpr bool triv_move =
+      std::is_trivially_move_constructible_v<T> && std::is_trivially_move_constructible_v<E>;
+  static constexpr bool triv_copy_assign =
+      triv_copy && std::is_trivially_copy_assignable_v<T> && std::is_trivially_copy_assignable_v<E> &&
+      std::is_trivially_destructible_v<T> && std::is_trivially_destructible_v<E>;
+  static constexpr bool triv_move_assign =
+      triv_move && std::is_trivially_move_assignable_v<T> && std::is_trivially_move_assignable_v<E> &&
+      std::is_trivially_destructible_v<T> && std::is_trivially_destructible_v<E>;
+  static constexpr bool triv_dtor =
+      std::is_trivially_destructible_v<T> && std::is_trivially_destructible_v<E>;
+
  public:
   using value_type = T;
+  using error_type = E;
   template <class U>
     requires std::constructible_from<T, U&&> &&
              (!std::same_as<std::remove_cvref_t<U>, expected>) &&
              (!std::same_as<std::remove_cvref_t<U>, unexpected<E>>)
-  constexpr expected(U&& u) : v_(std::in_place, std::forward<U>(u)) {}
-  constexpr expected(unexpected<E> u) : e_(std::move(u).error()) {}
+  constexpr expected(U&& u) : v_(std::forward<U>(u)), has_(true) {}
+  constexpr expected(unexpected<E> u) : e_(std::move(u).error()), has_(false) {}
 
-  constexpr bool has_value() const { return v_.has_value(); }
-  constexpr explicit operator bool() const { return has_value(); }
-  constexpr T&       operator*()        { return *v_; }
-  constexpr const T& operator*() const  { return *v_; }
-  constexpr T*       operator->()       { return &*v_; }
-  constexpr const T* operator->() const { return &*v_; }
+  constexpr expected(const expected&) requires triv_copy = default;
+  constexpr expected(const expected& o) requires(!triv_copy) : has_(o.has_) {
+    if (has_) std::construct_at(&v_, o.v_);
+    else      std::construct_at(&e_, o.e_);
+  }
+  constexpr expected(expected&&) requires triv_move = default;
+  constexpr expected(expected&& o) noexcept(std::is_nothrow_move_constructible_v<T> &&
+                                            std::is_nothrow_move_constructible_v<E>)
+    requires(!triv_move)
+      : has_(o.has_) {
+    if (has_) std::construct_at(&v_, std::move(o.v_));
+    else      std::construct_at(&e_, std::move(o.e_));
+  }
+  constexpr expected& operator=(const expected&) requires triv_copy_assign = default;
+  constexpr expected& operator=(const expected& o) requires(!triv_copy_assign) {
+    if (this != &o) *this = expected(o);  // copy first: a throwing copy leaves *this intact
+    return *this;
+  }
+  constexpr expected& operator=(expected&&) requires triv_move_assign = default;
+  constexpr expected& operator=(expected&& o) requires(!triv_move_assign) {
+    if (this != &o) {
+      destroy(); has_ = o.has_;
+      if (has_) std::construct_at(&v_, std::move(o.v_)); else std::construct_at(&e_, std::move(o.e_));
+    }
+    return *this;
+  }
+  constexpr ~expected() requires triv_dtor = default;
+  constexpr ~expected() requires(!triv_dtor) { destroy(); }
+
+  constexpr bool has_value() const { return has_; }
+  constexpr explicit operator bool() const { return has_; }
+  constexpr T&       operator*()        { return v_; }
+  constexpr const T& operator*() const  { return v_; }
+  constexpr T*       operator->()       { return &v_; }
+  constexpr const T* operator->() const { return &v_; }
   constexpr E&       error()            { return e_; }
   constexpr const E& error() const      { return e_; }
 
+  // The three comparisons std::expected has, with its meaning, so `r == 16u` and the like compile
+  // the same with either expected.
+  template <class T2, class E2>
+    requires(!std::is_void_v<T2>)
+  friend constexpr bool operator==(const expected& x, const expected<T2, E2>& y) {
+    if (x.has_value() != y.has_value()) return false;
+    return x.has_value() ? static_cast<bool>(*x == *y) : static_cast<bool>(x.error() == y.error());
+  }
+  template <class T2>
+    requires(!requires { typename T2::value_type; typename T2::error_type; } &&
+             !requires(const T2& u) { u.error(); } &&
+             requires(const T& a, const T2& b) { { a == b } -> std::convertible_to<bool>; })
+  friend constexpr bool operator==(const expected& x, const T2& v) {
+    return x.has_value() && static_cast<bool>(*x == v);
+  }
+  template <class E2>
+  friend constexpr bool operator==(const expected& x, const unexpected<E2>& e) {
+    return !x.has_value() && static_cast<bool>(x.error() == e.error());
+  }
+
  private:
-  std::optional<T> v_;
-  E                e_{};
+  constexpr void destroy() {
+    if (has_) std::destroy_at(&v_);
+    else      std::destroy_at(&e_);
+  }
+  union {
+    T v_;
+    E e_;
+  };
+  bool has_;
 };
 #endif
 
@@ -565,17 +680,38 @@ using bytes = attested_bytes;
 using bytes = std::span<const std::byte>;
 #endif
 
-/// A cursor into the buffer under parse. Copying is free; parsers never copy
-/// or allocate the underlying data. `base` is kept so errors can report
-/// absolute offsets.
+/// A cursor into the buffer under parse. Copying is cheap; parsers never copy
+/// or allocate the underlying data.
+///
+/// Layout (see docs/HOT_PATH_LAYOUT.md): every non-inlined parser boundary
+/// copies an input in and one out (inside done<T>::rest), so it is kept to the
+/// two pointers the hot path reads plus ONE packed word:
+///   first, last       the unconsumed bytes
+///   pos               bits 0..62: offset() of `first` from the buffer start
+///                     (base() = first - offset(), for absolute error offsets);
+///                     bit 63: live() — the streaming flag
+///   arena, gen        (NANOM_GENERATION only) wire-buffer attestation
+/// 24 bytes without generation tracking (was 32), 40 with it (was 48).
+///
+/// Move the cursor with advance()/with_range() (they keep offset() in step), not
+/// by assigning `first` directly.
+///
+/// The copy constructor/assignment are user-provided and copy field by field.
+/// That is deliberate: an implicit (trivial) copy is lowered by Clang to 16-byte
+/// vector loads, and when the callee has just written `rest` with 8-byte scalar
+/// stores every such load misses store-to-load forwarding (~12 cycles each, at
+/// every parser boundary). Field-wise copies forward. It costs the
+/// trivially-copyable property; input stays trivially destructible, and
+/// inlined parsers are unaffected (SROA sees through the copies).
 struct input {
   const std::byte* first = nullptr;
   const std::byte* last  = nullptr;
-  const std::byte* base  = nullptr;
-  /// streaming mode: running out of bytes yields an `incomplete` error
-  /// (fetch more and retry) instead of a plain backtrackable error. Enable
-  /// with nm::streaming(in). Default is complete/whole-buffer mode.
-  bool live = false;
+
+ private:
+  static constexpr std::uint64_t live_bit = std::uint64_t(1) << 63;
+  std::uint64_t pos_ = 0;  ///< offset of first from the buffer start | live_bit
+
+ public:
 #if NANOM_GENERATION
   const wire_arena* arena = nullptr;
   std::uint64_t     gen   = 0;
@@ -583,14 +719,42 @@ struct input {
 
   constexpr input() = default;
   constexpr input(bytes b)
-      : first(b.data()), last(b.data() + b.size()), base(b.data()) {}
+      : first(b.data()), last(b.data() + b.size()) {}
   constexpr input(const std::byte* f, const std::byte* l, const std::byte* b,
                   bool lv = false)
-      : first(f), last(l), base(b), live(lv) {}
+      : first(f), last(l),
+        pos_(std::uint64_t(f - b) | (lv ? live_bit : std::uint64_t(0))) {}
+
+  NANOM_HD constexpr input(const input& o) noexcept
+      : first(o.first), last(o.last), pos_(o.pos_)
+#if NANOM_GENERATION
+      , arena(o.arena), gen(o.gen)
+#endif
+  {}
+  NANOM_HD constexpr input& operator=(const input& o) noexcept {
+    first = o.first;
+    last  = o.last;
+    pos_  = o.pos_;
+#if NANOM_GENERATION
+    arena = o.arena;
+    gen   = o.gen;
+#endif
+    return *this;
+  }
 
   NANOM_HD constexpr std::size_t size()   const { return std::size_t(last - first); }
   NANOM_HD constexpr bool        empty()  const { return first == last; }
-  NANOM_HD constexpr std::size_t offset() const { return std::size_t(first - base); }
+  /// Absolute offset of `first` from the start of the buffer.
+  NANOM_HD constexpr std::size_t offset() const { return std::size_t(pos_ & ~live_bit); }
+  /// Start of the whole buffer (what error offsets are relative to).
+  NANOM_HD constexpr const std::byte* base() const { return first - offset(); }
+  /// Streaming mode: running out of bytes yields an `incomplete` error (fetch
+  /// more and retry) instead of a plain backtrackable error. Enable with
+  /// nm::streaming(in). Default is complete/whole-buffer mode.
+  NANOM_HD constexpr bool live() const { return (pos_ & live_bit) != 0; }
+  NANOM_HD constexpr void set_live(bool on) {
+    pos_ = on ? (pos_ | live_bit) : (pos_ & ~live_bit);
+  }
 #if NANOM_GENERATION
   constexpr bytes span() const { return attested_span(size()); }
   NANOM_HD constexpr bytes attested_span(std::size_t n) const { return attested_span(first, n); }
@@ -609,20 +773,18 @@ struct input {
   }
   /// Cursor advanced by n bytes (precondition: n <= size()).
   NANOM_HD constexpr input advance(std::size_t n) const {
-    input o{first + n, last, base, live};
-#if NANOM_GENERATION
-    o.arena = arena;
-    o.gen   = gen;
-#endif
+    input o = *this;
+    o.first += n;
+    o.pos_  += n;
     return o;
   }
-  /// Subspan cursor sharing arena metadata (for length_value / recognize).
+  /// Subspan cursor sharing base/streaming/arena metadata (for length_value /
+  /// recognize). f must lie within the same buffer.
   NANOM_HD constexpr input with_range(const std::byte* f, const std::byte* l) const {
-    input o{f, l, base, live};
-#if NANOM_GENERATION
-    o.arena = arena;
-    o.gen   = gen;
-#endif
+    input o = *this;
+    o.pos_  += std::uint64_t(f - first);  // wraps correctly for f < first
+    o.first  = f;
+    o.last   = l;
     return o;
   }
   /// First n bytes as a zero-copy span (precondition: n <= size()).
@@ -686,7 +848,7 @@ constexpr input from(std::span<const std::byte> s NANOM_LIFETIMEBOUND) {
 /// Mark an input as a stream prefix: parsers that hit the end will report
 /// `incomplete` with the byte count still needed, so the caller can refill
 /// and retry (nom's streaming mode; default inputs behave like nom complete).
-constexpr input streaming(input in) { in.live = true; return in; }
+constexpr input streaming(input in) { in.set_live(true); return in; }
 
 /// View a span of raw bytes as text (zero-copy). NANOM_LIFETIMEBOUND ties the
 /// returned string_view to the byte buffer so binding it to a temporary is a
@@ -707,7 +869,7 @@ input from(const std::string&&) = delete;
 #endif
 
 // ---------------------------------------------------------------------------
-// 2. error — POD, allocation-free until render()
+// 2. error — POD (24 bytes), allocation-free until render()
 // ---------------------------------------------------------------------------
 
 /// nom's three-way error model:
@@ -716,29 +878,112 @@ input from(const std::string&&) = delete;
 ///   incomplete need more input (streaming) — complete() turns it into err
 enum class errk : std::uint8_t { err, fail, incomplete };
 
-/// Depth of the inline context() chain kept on the error. 4 is deeper than any
-/// realistic hand-written parser nests context() frames; keeping it small
-/// matters because std::expected sizes result<T> to max(sizeof(done<T>),
-/// sizeof(error)), so a fat error taxes every parser return on the SUCCESS
-/// path too. offsets are 32-bit for the same reason (a parse buffer over 4 GiB
-/// is out of scope; the whole point is zero-copy in-memory parsing).
+/// Depth of the context() chain an error keeps (innermost first; deeper frames
+/// are dropped). 4 is deeper than any realistic hand-written parser nests
+/// context() frames.
 inline constexpr std::size_t max_context = 4;
 /// Upper bound on error::needed in streaming incomplete errors — avoids OOM when
 /// callers pre-allocate from hostile length prefixes. 0 still means unknown.
 inline constexpr std::uint32_t max_incomplete_needed = 64 * 1024;
 
+/// One context() frame: the label and the offset where the labelled region began.
+struct context_frame {
+  const char*   label  = "";
+  std::uint32_t offset = 0;
+};
+
+/// A self-contained copy of an error's context() chain (innermost first), as
+/// returned by error::frames(). `expired` is set when the error had frames but
+/// they could no longer be recovered (see error).
+struct context_chain {
+  std::array<context_frame, max_context> frame{};
+  std::uint8_t size    = 0;
+  bool         expired = false;
+  constexpr const context_frame* begin() const { return frame.data(); }
+  constexpr const context_frame* end() const { return frame.data() + size; }
+  constexpr const context_frame& operator[](std::size_t i) const { return frame[i]; }
+};
+
+namespace detail {
+/// Per-thread ring of context() frames. error itself only records where its
+/// frames sit in this ring (24-byte error instead of 88; see error). Fixed
+/// size: the failure path never allocates.
+struct context_log {
+  static constexpr std::uint32_t cap = 256;  // power of two
+  std::array<context_frame, cap> ring{};
+  std::uint32_t head = 0;  ///< frames ever written on this thread (monotonic, wraps)
+  std::uint16_t tag  = 0;  ///< nonzero id of this thread's log
+};
+inline std::uint16_t next_context_log_tag() {
+  static std::atomic<std::uint16_t> n{0};
+  std::uint16_t t;
+  do t = std::uint16_t(n.fetch_add(1, std::memory_order_relaxed) + 1); while (t == 0);
+  return t;
+}
+inline context_log& this_thread_context_log() {
+  thread_local context_log log = [] { context_log l; l.tag = next_context_log_tag(); return l; }();
+  return log;
+}
+}  // namespace detail
+
+/// A parse error: trivially copyable, allocation-free until render(), 24 bytes.
+///
+/// Small on purpose: result<T> is sized max(done<T>, error), and every
+/// non-inlined parser boundary copies it. The context() chain therefore does
+/// not live inline; context() records each frame in a fixed per-thread ring
+/// (detail::context_log) and the error keeps only {nctx, ctx_tag, ctx_end},
+/// the position of its frames there. frames() / render() read them back.
+/// Consequences: render() the error (or copy its chain out with frames()) on
+/// the thread that produced it, before ~256 further context() frames have been
+/// recorded on that thread; otherwise the chain reports `expired` and render()
+/// says so. The kind/offset/expected/needed fields are always exact.
 struct error {
-  struct frame { const char* label; std::uint32_t offset; };
+  using frame = context_frame;
 
-  errk          kind     = errk::err;
-  std::uint8_t  nctx     = 0;
-  std::uint32_t offset   = 0;        ///< absolute byte offset of the failure
   const char*   expected = "";       ///< static string: what was expected here
+  std::uint32_t offset   = 0;        ///< absolute byte offset of the failure
   std::uint32_t needed   = 0;        ///< for incomplete: bytes missing (0 = unknown)
-  std::array<frame, max_context> ctx{};  ///< context() chain, innermost first
+  errk          kind     = errk::err;
+  std::uint8_t  nctx     = 0;        ///< context() frames recorded (<= max_context)
+  std::uint16_t ctx_tag  = 0;        ///< which thread's context_log holds them
+  std::uint32_t ctx_end  = 0;        ///< log position one past the outermost frame
 
+  /// Add an (outer) context() frame. Frames beyond max_context are dropped.
   constexpr void push_context(const char* label, std::size_t off) {
-    if (nctx < ctx.size()) ctx[nctx++] = {label, std::uint32_t(off)};
+    if consteval {
+      return;  // no thread-local ring during constant evaluation: frames are diagnostics only
+    } else {
+      if (nctx >= max_context) return;
+      auto& log = detail::this_thread_context_log();
+      if (nctx != 0 && (ctx_tag != log.tag || ctx_end != log.head)) {
+        // Another error recorded frames since ours: re-append ours so the chain
+        // stays contiguous (or drop it if it was already overwritten).
+        const context_chain mine = frames();
+        nctx = 0;
+        for (std::uint8_t i = 0; i < mine.size; ++i)
+          log.ring[log.head++ & (detail::context_log::cap - 1)] = mine.frame[i];
+        nctx = mine.size;
+      }
+      log.ring[log.head++ & (detail::context_log::cap - 1)] = {label, std::uint32_t(off)};
+      ++nctx;
+      ctx_tag = log.tag;
+      ctx_end = log.head;
+    }
+  }
+
+  /// The context() chain, innermost first, copied out of the per-thread ring.
+  context_chain frames() const {
+    context_chain c;
+    if (nctx == 0) return c;
+    const auto& log = detail::this_thread_context_log();
+    if (ctx_tag != log.tag || std::uint32_t(log.head - ctx_end) > detail::context_log::cap - nctx) {
+      c.expired = true;
+      return c;
+    }
+    for (std::uint8_t i = 0; i < nctx; ++i)
+      c.frame[i] = log.ring[(ctx_end - nctx + i) & (detail::context_log::cap - 1)];
+    c.size = nctx;
+    return c;
   }
 
   /// Pretty, localized message: offset, context chain, hex window with caret.
@@ -752,13 +997,10 @@ struct error {
       out += " (need " + std::to_string(needed) + " more byte(s))";
     out += ": expected ";
     out += expected;
-    for (std::uint8_t i = 0; i < nctx; ++i) {
-      out += "\n  in ";
-      out += ctx[i].label;
-      out += " (starting at offset " + std::to_string(ctx[i].offset) + ")";
-    }
+    append_context(out);
     // hex window: up to 8 bytes before and after the failure point
-    const std::size_t total = whole.base ? std::size_t(whole.last - whole.base) : 0;
+    const std::byte* base = whole.base();
+    const std::size_t total = base ? std::size_t(whole.last - base) : 0;
     const std::size_t off = std::min<std::size_t>(offset, total);  // clamp bogus offsets
     if (offset > total)
       out += " (offset beyond input, hex window clamped)";
@@ -768,7 +1010,7 @@ struct error {
       static constexpr char hexd[] = "0123456789abcdef";
       std::string line = "  ", caret = "  ";
       for (std::size_t i = lo; i < hi; ++i) {
-        const auto b = std::uint8_t(whole.base[i]);
+        const auto b = std::uint8_t(base[i]);
         line += hexd[b >> 4]; line += hexd[b & 15]; line += ' ';
         caret += (i == off) ? "^^ " : "   ";
       }
@@ -776,6 +1018,19 @@ struct error {
       out += "\n" + line + "\n" + caret;
     }
     return out;
+  }
+
+  /// The "\n  in <label> (starting at offset N)" lines of render().
+  void append_context(std::string& out) const {
+    const context_chain c = frames();
+    for (const auto& f : c) {
+      out += "\n  in ";
+      out += f.label;
+      out += " (starting at offset " + std::to_string(f.offset) + ")";
+    }
+    if (c.expired)
+      out += "\n  (context() chain no longer available: render errors on the thread that "
+             "produced them, before further parsing)";
   }
 };
 
@@ -809,7 +1064,7 @@ inline unexpected<error> make_err(input at, const char* expected) {
 /// retries), a plain backtrackable error on complete ones. `needed` is kept
 /// either way for diagnostics.
 inline unexpected<error> make_incomplete(input at, std::size_t needed) {
-  error e; e.kind = at.live ? errk::incomplete : errk::err;
+  error e; e.kind = at.live() ? errk::incomplete : errk::err;
   e.offset = std::uint32_t(at.offset() + at.size());
   e.expected = "more input";
   e.needed = std::uint32_t(std::min(needed, std::size_t(max_incomplete_needed)));
@@ -825,6 +1080,7 @@ template <class R>            struct is_result : std::false_type {};
 template <class T>            struct is_result<result<T>> : std::true_type {};
 }  // namespace detail
 
+// [adv:concepts] docs/ADVANCED_CPP.md#concepts
 /// A parser is any callable: (input) -> result<T>. Lambdas qualify; there is
 /// no base class and no type erasure on the hot path.
 template <class P>
@@ -836,46 +1092,60 @@ template <Parser P>
 using parsed_t = typename std::invoke_result_t<const P&, input>::value_type::type;
 
 // ---------------------------------------------------------------------------
+// 4b. fixed_string — string literals as template parameters (tag<"GET">(), get<"name">())
+// ---------------------------------------------------------------------------
+
+// [adv:nttp-string] docs/ADVANCED_CPP.md#nttp-string
+template <std::size_t N>
+struct fixed_string {
+  char data[N]{};
+  constexpr fixed_string() = default;  // synthesized names (nanom26 reflection) fill data directly
+  constexpr fixed_string(const char (&s)[N]) { std::copy_n(s, N, data); }
+  constexpr std::string_view sv() const { return {data, N - 1}; }
+  constexpr bool operator==(std::string_view s) const { return sv() == s; }
+};
+
+// ---------------------------------------------------------------------------
 // 5. primitive byte parsers (nom::bytes)
 // ---------------------------------------------------------------------------
 
 namespace detail {
-inline constexpr std::size_t tag_sbo_cap = 15;
 constexpr char lower(char c) { return (c >= 'A' && c <= 'Z') ? char(c + 32) : c; }
 
-/// Owns a tag pattern by value (SBO ≤15 B, else heap string) so parsers outlive
-/// ephemeral std::string sources.
+/// Owns a tag/needle pattern by value (relying on std::string SSO — 15 B on
+/// libstdc++, 22 B on libc++) so parsers outlive ephemeral std::string sources
+/// while staying compact (<= 32 bytes, branchless data()/size()).
 struct owned_pattern {
-  std::array<char, 16> small{};
-  std::string          large;
-  std::size_t          len = 0;
+  std::string s;
 
-  explicit owned_pattern(std::string_view p) : len(p.size()) {
-    if (len <= tag_sbo_cap) {
-      for (std::size_t i = 0; i < len; ++i) small[static_cast<std::size_t>(i)] = p[i];
-    } else {
-      large.assign(p);
-    }
-  }
+  explicit owned_pattern(std::string_view p) : s(p) {}
 
-  const char* data() const noexcept {
-    return len <= tag_sbo_cap ? small.data() : large.data();
-  }
+  const char* data() const noexcept { return s.data(); }
+  std::size_t size() const noexcept { return s.size(); }
 };
+static_assert(sizeof(owned_pattern) <= 32, "owned_pattern should rely on std::string SSO without extra fields");
 
 inline auto make_tag_parser(owned_pattern pat) {
   return [pat = std::move(pat)](input in) -> result<bytes> {
-    const std::size_t n = pat.len;
-    if (in.size() < n) return make_incomplete(in, n - in.size());
-    if (std::memcmp(in.first, pat.data(), n) != 0) return make_err(in, "tag");
+    const std::size_t n = pat.size();
+    if (in.size() < n) {
+      if (!in.empty() && std::memcmp(in.first, pat.data(), in.size()) != 0)
+        return make_err(in, "tag");
+      return make_incomplete(in, n - in.size());
+    }
+    if (n && std::memcmp(in.first, pat.data(), n) != 0) return make_err(in, "tag");
     return done{in.take_span(n), in.advance(n)};
   };
 }
 
 inline auto make_tag_no_case_parser(owned_pattern pat) {
   return [pat = std::move(pat)](input in) -> result<bytes> {
-    const std::size_t n = pat.len;
-    if (in.size() < n) return make_incomplete(in, n - in.size());
+    const std::size_t n = pat.size();
+    if (in.size() < n) {
+      for (std::size_t i = 0; i < in.size(); ++i)
+        if (lower(char(in[i])) != lower(pat.data()[i])) return make_err(in, "tag_no_case");
+      return make_incomplete(in, n - in.size());
+    }
     for (std::size_t i = 0; i < n; ++i)
       if (lower(char(in[i])) != lower(pat.data()[i])) return make_err(in, "tag_no_case");
     return done{in.take_span(n), in.advance(n)};
@@ -883,15 +1153,44 @@ inline auto make_tag_no_case_parser(owned_pattern pat) {
 }
 }  // namespace detail
 
+/// tag<"GET">() — zero-overhead, stateless (sizeof == 1), constexpr compile-time tag.
+template <fixed_string Pat>
+constexpr auto tag() {
+  return [](input in) -> result<bytes> {
+    constexpr std::size_t n = Pat.sv().size();
+    if (in.size() < n) {
+      if consteval {
+        for (std::size_t i = 0; i < in.size(); ++i)
+          if (char(in[i]) != Pat.data[i]) return make_err(in, "tag");
+      } else {
+        if (!in.empty() && std::memcmp(in.first, Pat.data, in.size()) != 0)
+          return make_err(in, "tag");
+      }
+      return make_incomplete(in, n - in.size());
+    }
+    if consteval {
+      for (std::size_t i = 0; i < n; ++i)
+        if (char(in[i]) != Pat.data[i]) return make_err(in, "tag");
+    } else {
+      if (n && std::memcmp(in.first, Pat.data, n) != 0) return make_err(in, "tag");
+    }
+    return done{in.take_span(n), in.advance(n)};
+  };
+}
+
 /// tag("GET") / tag(bytes) — match an exact byte sequence, yield it zero-copy.
-/// Stores the pattern by value (small-buffer optimized up to 15 bytes).
+/// Stores the pattern by value (SSO via std::string).
 inline auto tag(std::string_view pattern) {
   return detail::make_tag_parser(detail::owned_pattern(pattern));
 }
 constexpr auto tag(bytes pattern) {
   return [pattern](input in) -> result<bytes> {
-    if (in.size() < pattern.size()) return make_incomplete(in, pattern.size() - in.size());
-    if (std::memcmp(in.first, pattern.data(), pattern.size()) != 0)
+    if (in.size() < pattern.size()) {
+      if (!in.empty() && std::memcmp(in.first, pattern.data(), in.size()) != 0)
+        return make_err(in, "tag");
+      return make_incomplete(in, pattern.size() - in.size());
+    }
+    if (!pattern.empty() && std::memcmp(in.first, pattern.data(), pattern.size()) != 0)
       return make_err(in, "tag");
     return done{in.take_span(pattern.size()), in.advance(pattern.size())};
   };
@@ -962,31 +1261,48 @@ constexpr auto take_till1(Pred pred) {
   };
 }
 
+namespace detail {
+/// 256-bit constexpr byte membership table — owns character sets by value
+/// (eliminating dangling string_view captures) and enables O(1) lookup.
+struct byte_set {
+  std::array<std::uint64_t, 4> bits{};
+  constexpr explicit byte_set(std::string_view s) noexcept {
+    for (char c : s) {
+      const auto b = static_cast<std::uint8_t>(c);
+      bits[b >> 6] |= std::uint64_t(1) << (b & 63);
+    }
+  }
+  constexpr bool contains(std::uint8_t b) const noexcept {
+    return ((bits[b >> 6] >> (b & 63)) & 1u) != 0;
+  }
+};
+}  // namespace detail
+
 /// take_until("\r\n") — everything before the first occurrence of the needle
 /// (needle not consumed). Incomplete if the needle never appears.
-constexpr auto take_until(std::string_view needle) {
-  return [needle](input in) -> result<bytes> {
-    auto hay = in.span();
-    auto ned = bytes(reinterpret_cast<const std::byte*>(needle.data()), needle.size());
-    auto it = std::search(hay.begin(), hay.end(), ned.begin(), ned.end());
-    if (it == hay.end()) return make_incomplete(in, 1);
-    const std::size_t n = std::size_t(it - hay.begin());
-    return done{in.take_span(n), in.advance(n)};
+/// Owns the needle by value so parsers outlive ephemeral std::string sources.
+inline auto take_until(std::string_view needle) {
+  return [pat = detail::owned_pattern(needle)](input in) -> result<bytes> {
+    const std::string_view hay(reinterpret_cast<const char*>(in.first), in.size());
+    const std::string_view ned(pat.data(), pat.size());
+    const std::size_t pos = hay.find(ned);
+    if (pos == std::string_view::npos) return make_incomplete(in, 1);
+    return done{in.take_span(pos), in.advance(pos)};
   };
 }
 
 /// is_a("0123456789abcdef") — 1+ bytes from the set. is_not — 1+ bytes NOT in it.
 constexpr auto is_a(std::string_view set) {
-  return [set](input in) {
+  return [bs = detail::byte_set(set)](input in) {
     return detail::take_pred(
-        in, [set](std::uint8_t b) { return set.find(char(b)) != std::string_view::npos; },
+        in, [bs](std::uint8_t b) { return bs.contains(b); },
         1, detail::nmax, "is_a: byte from set");
   };
 }
 constexpr auto is_not(std::string_view set) {
-  return [set](input in) {
+  return [bs = detail::byte_set(set)](input in) {
     return detail::take_pred(
-        in, [set](std::uint8_t b) { return set.find(char(b)) == std::string_view::npos; },
+        in, [bs](std::uint8_t b) { return !bs.contains(b); },
         1, detail::nmax, "is_not: byte outside set");
   };
 }
@@ -1014,16 +1330,16 @@ constexpr auto satisfy(Pred pred) {
 }
 /// one_of("+-") / none_of("\r\n") — one char (not) in the set.
 constexpr auto one_of(std::string_view set) {
-  return [set](input in) -> result<char> {
+  return [bs = detail::byte_set(set)](input in) -> result<char> {
     if (in.empty()) return make_incomplete(in, 1);
-    if (set.find(char(in[0])) == std::string_view::npos) return make_err(in, "one_of");
+    if (!bs.contains(std::uint8_t(in[0]))) return make_err(in, "one_of");
     return done{char(in[0]), in.advance(1)};
   };
 }
 constexpr auto none_of(std::string_view set) {
-  return [set](input in) -> result<char> {
+  return [bs = detail::byte_set(set)](input in) -> result<char> {
     if (in.empty()) return make_incomplete(in, 1);
-    if (set.find(char(in[0])) != std::string_view::npos) return make_err(in, "none_of");
+    if (bs.contains(std::uint8_t(in[0]))) return make_err(in, "none_of");
     return done{char(in[0]), in.advance(1)};
   };
 }
@@ -1076,7 +1392,7 @@ inline constexpr auto crlf    = [](input in) -> result<std::string_view> {
 /// "\n" or "\r\n"
 inline constexpr auto line_ending = [](input in) -> result<std::string_view> {
   if (in.empty()) return make_incomplete(in, 1);
-  if (char(in[0]) == '\n') return done{std::string_view("\n"), in.advance(1)};
+  if (char(in[0]) == '\n') return done{as_str(in.take_span(1)), in.advance(1)};
   if (char(in[0]) == '\r') {
     if (in.size() < 2) return make_incomplete(in, 1);
     if (char(in[1]) == '\n') return done{as_str(in.take_span(2)), in.advance(2)};
@@ -1110,26 +1426,36 @@ inline constexpr auto rest_len = [](input in) -> result<std::size_t> {
 // 8. sequence combinators (nom::sequence)
 // ---------------------------------------------------------------------------
 
-namespace detail {
-template <class Tup, Parser P, Parser... Ps>
-constexpr auto seq_step(Tup&& acc, input in, const P& p, const Ps&... ps)
-    -> result<decltype(std::tuple_cat(std::move(acc), std::declval<std::tuple<parsed_t<P>, parsed_t<Ps>...>>()))> {
-  auto r = p(in);
-  if (!r) return unexp(r.error());
-  auto acc2 = std::tuple_cat(std::move(acc), std::make_tuple(std::move(r->value)));
-  if constexpr (sizeof...(Ps) == 0)
-    return done{std::move(acc2), r->rest};
-  else
-    return seq_step(std::move(acc2), r->rest, ps...);
-}
-}  // namespace detail
-
 /// seq(p1, p2, …) — run parsers in order, yield std::tuple of their values.
 /// (nom calls this `tuple`; `seq` avoids clashing with std::tuple.)
 template <Parser... Ps>
   requires(sizeof...(Ps) >= 1)
 constexpr auto seq(Ps... ps) {
-  return [ps...](input in) { return detail::seq_step(std::tuple<>{}, in, ps...); };
+  return [ps...](input in) -> result<std::tuple<parsed_t<Ps>...>> {
+    std::tuple<std::optional<parsed_t<Ps>>...> vals;
+    input cur = in;
+    error err{};
+    bool ok = true;
+    auto step = [&]<std::size_t I>(const auto& p, std::integral_constant<std::size_t, I>) {
+      if (!ok) return;
+      auto r = p(cur);
+      if (!r) {
+        err = r.error();
+        ok = false;
+        return;
+      }
+      std::get<I>(vals).emplace(std::move(r->value));
+      cur = r->rest;
+    };
+    // [adv:index-sequence-fold] docs/ADVANCED_CPP.md#index-sequence-fold
+    [&]<std::size_t... I>(std::index_sequence<I...>) {
+      (step(ps, std::integral_constant<std::size_t, I>{}), ...);
+    }(std::make_index_sequence<sizeof...(Ps)>{});
+    if (!ok) return unexp(err);
+    return [&]<std::size_t... I>(std::index_sequence<I...>) {
+      return done{std::tuple<parsed_t<Ps>...>{std::move(*std::get<I>(vals))...}, cur};
+    }(std::make_index_sequence<sizeof...(Ps)>{});
+  };
 }
 
 /// pair(a, b) — two values as std::pair.
@@ -1220,9 +1546,20 @@ constexpr result<V> alt_step(input in, const error* best, const P& p, const Ps&.
 /// alt(p1, p2, …) — first parser that succeeds wins. Backtracks on
 /// recoverable errors; a cut() failure aborts the whole alt (nom semantics).
 /// All alternatives must yield a common value type.
+namespace detail {
+template <class... Ts> struct alt_value { using type = void; };
+template <class... Ts>
+  requires requires { typename std::common_type<Ts...>::type; }
+struct alt_value<Ts...> { using type = std::common_type_t<Ts...>; };
+}  // namespace detail
 template <Parser P, Parser... Ps>
 constexpr auto alt(P p, Ps... ps) {
-  using V = std::common_type_t<parsed_t<P>, parsed_t<Ps>...>;
+  using common = typename detail::alt_value<parsed_t<P>, parsed_t<Ps>...>::type;
+  static_assert(!std::is_void_v<common>,
+                "nanom::alt: the alternatives produce different types with no common type. Map each "
+                "into one type first, e.g. nm::map(p, [](auto v) { return my_variant{v}; }) "
+                "(docs/RECIPES.md#dispatch-on-a-type-field)");
+  using V = std::conditional_t<std::is_void_v<common>, int, common>;
   return [p, ps...](input in) -> result<V> {
     return detail::alt_step<V>(in, nullptr, p, ps...);
   };
@@ -1331,10 +1668,22 @@ constexpr auto many1(P p) {
   return [p](input in) -> result<std::vector<parsed_t<P>>> {
     auto first = p(in);
     if (!first) return unexp(first.error());
-    auto more = many0(p)(first->rest);
-    if (!more) return unexp(more.error());
-    more->value.insert(more->value.begin(), std::move(first->value));
-    return done{std::move(more->value), more->rest};
+    if (first->rest.first == in.first)
+      return make_err(in, "many1: inner parser must consume input");
+    std::vector<parsed_t<P>> out;
+    out.push_back(std::move(first->value));
+    input cur = first->rest;
+    for (;;) {
+      auto r = p(cur);
+      if (!r) {
+        if (r.error().kind != errk::err) return unexp(r.error());
+        return done{std::move(out), cur};
+      }
+      if (r->rest.first == cur.first)
+        return make_err(cur, "many1: inner parser must consume input");
+      out.push_back(std::move(r->value));
+      cur = r->rest;
+    }
   };
 }
 /// many_m_n(m, n, p) — between m and n repetitions.
@@ -1379,7 +1728,10 @@ template <Parser P>
 constexpr auto count(P p, std::size_t n) {
   return [p, n](input in) -> result<std::vector<parsed_t<P>>> {
     std::vector<parsed_t<P>> out;
-    out.reserve(n);
+    // Cap pre-reservation: a hostile wire count (e.g. length_count(be_u32, u8)
+    // with 0xFFFFFFFF) must not trigger a multi-GiB allocation before elements
+    // are proven present in the input.
+    out.reserve(std::min<std::size_t>(n, std::min<std::size_t>(in.size(), 4096)));
     input cur = in;
     for (std::size_t i = 0; i < n; ++i) {
       auto r = p(cur);
@@ -1392,13 +1744,14 @@ constexpr auto count(P p, std::size_t n) {
 }
 
 /// separated_list0(sep, p) / separated_list1 — p (sep p)*, seps discarded.
+/// Failure (from cut()) and Incomplete (in streaming mode) propagate.
 template <Parser S, Parser P>
 constexpr auto separated_list0(S sep, P p) {
   return [sep, p](input in) -> result<std::vector<parsed_t<P>>> {
     std::vector<parsed_t<P>> out;
     auto r = p(in);
     if (!r) {
-      if (r.error().kind == errk::fail) return unexp(r.error());
+      if (r.error().kind != errk::err) return unexp(r.error());
       return done{std::move(out), in};
     }
     out.push_back(std::move(r->value));
@@ -1406,12 +1759,12 @@ constexpr auto separated_list0(S sep, P p) {
     for (;;) {
       auto rs = sep(cur);
       if (!rs) {
-        if (rs.error().kind == errk::fail) return unexp(rs.error());
+        if (rs.error().kind != errk::err) return unexp(rs.error());
         return done{std::move(out), cur};
       }
       auto rp = p(rs->rest);
       if (!rp) {
-        if (rp.error().kind == errk::fail) return unexp(rp.error());
+        if (rp.error().kind != errk::err) return unexp(rp.error());
         return done{std::move(out), cur};
       }
       if (rp->rest.first == cur.first) return make_err(cur, "separated_list0: no progress");
@@ -1430,8 +1783,32 @@ constexpr auto separated_list1(S sep, P p) {
   };
 }
 
+namespace detail {
+/// Apply a fold step, accepting both mutating void(Acc&, V) and Rust-style
+/// functional Acc(Acc, V) -> Acc callables (never silently discarding a return).
+template <class F, class Acc, class V>
+constexpr void apply_fold(const F& f, Acc& acc, V&& v) {
+  if constexpr (std::invocable<const F&, Acc&, V&&>) {
+    if constexpr (std::is_void_v<std::invoke_result_t<const F&, Acc&, V&&>>) {
+      f(acc, std::forward<V>(v));
+    } else {
+      static_assert(std::assignable_from<Acc&, std::invoke_result_t<const F&, Acc&, V&&>>,
+                    "nanom fold: non-void fold function must return the updated accumulator");
+      acc = f(std::move(acc), std::forward<V>(v));
+    }
+  } else {
+    static_assert(std::invocable<const F&, Acc&&, V&&>,
+                  "nanom fold: fold function must accept (Acc&, V) or (Acc, V) -> Acc");
+    static_assert(std::assignable_from<Acc&, std::invoke_result_t<const F&, Acc&&, V&&>>,
+                  "nanom fold: non-void fold function must return the updated accumulator");
+    acc = f(std::move(acc), std::forward<V>(v));
+  }
+}
+}  // namespace detail
+
 /// fold_many0(p, init, f) — like many0 but folds instead of collecting.
-/// init is a callable returning the accumulator; f(acc&, value).
+/// init is a callable returning the accumulator; f accepts either mutating
+/// void(acc&, value) or functional acc(acc, value) -> acc.
 template <Parser P, class Init, class F>
 constexpr auto fold_many0(P p, Init init, F f) {
   return [p, init, f](input in) -> result<std::decay_t<std::invoke_result_t<const Init&>>> {
@@ -1444,7 +1821,7 @@ constexpr auto fold_many0(P p, Init init, F f) {
         return done{std::move(acc), cur};
       }
       if (r->rest.first == cur.first) return make_err(cur, "fold_many0: inner parser must consume input");
-      f(acc, std::move(r->value));
+      detail::apply_fold(f, acc, std::move(r->value));
       cur = r->rest;
     }
   };
@@ -1455,7 +1832,7 @@ constexpr auto fold_many1(P p, Init init, F f) {
     auto first = p(in);
     if (!first) return unexp(first.error());
     auto acc = init();
-    f(acc, std::move(first->value));
+    detail::apply_fold(f, acc, std::move(first->value));
     input cur = first->rest;
     for (;;) {
       auto r = p(cur);
@@ -1464,7 +1841,7 @@ constexpr auto fold_many1(P p, Init init, F f) {
         return done{std::move(acc), cur};
       }
       if (r->rest.first == cur.first) return make_err(cur, "fold_many1: inner parser must consume input");
-      f(acc, std::move(r->value));
+      detail::apply_fold(f, acc, std::move(r->value));
       cur = r->rest;
     }
   };
@@ -1482,7 +1859,7 @@ constexpr auto fold_many_m_n(std::size_t m, std::size_t n, P p, Init init, F f) 
         break;
       }
       if (r->rest.first == cur.first) return make_err(cur, "fold_many_m_n: inner parser must consume input");
-      f(acc, std::move(r->value));
+      detail::apply_fold(f, acc, std::move(r->value));
       cur = r->rest;
       ++got;
     }
@@ -1555,9 +1932,34 @@ constexpr auto map_opt(P p, F f) {
     return done{std::move(*v), r->rest};
   };
 }
-/// map_res — alias of map_opt (C++ has no std Result; use optional/expected).
+/// map_res(p, f) — f returns std::optional<V> or expected<V, E>; empty/unexpected = parse error.
+/// When E is nanom::error, it propagates verbatim; const char* or structs with .what become the message.
 template <Parser P, class F>
-constexpr auto map_res(P p, F f) { return map_opt(p, f); }
+constexpr auto map_res(P p, F f) {
+  return [p, f](input in)
+             -> result<typename std::decay_t<std::invoke_result_t<const F&, parsed_t<P>&&>>::value_type> {
+    auto r = p(in);
+    if (!r) return unexp(r.error());
+    auto v = f(std::move(r->value));
+    if (!v) {
+      if constexpr (requires { v.error(); }) {
+        using E = std::decay_t<decltype(v.error())>;
+        if constexpr (std::is_same_v<E, error>) {
+          return unexp(std::move(v.error()));
+        } else if constexpr (std::convertible_to<const E&, const char*>) {
+          return make_err(in, static_cast<const char*>(v.error()));
+        } else if constexpr (requires { v.error().what; }) {
+          return make_err(in, v.error().what);
+        } else {
+          return make_err(in, "map_res: conversion");
+        }
+      } else {
+        return make_err(in, "map_res: conversion");
+      }
+    }
+    return done{std::move(*v), r->rest};
+  };
+}
 
 /// map_parser(p, q) — run q over the bytes produced by p (p must yield bytes
 /// or string_view).
@@ -1591,13 +1993,13 @@ constexpr auto flat_map(P p, F f) {
 }
 
 /// opt(p) — std::optional<V>: engaged on success, nullopt on recoverable
-/// error (Failure from cut() still propagates).
+/// error (Failure from cut() and Incomplete in streaming mode still propagate).
 template <Parser P>
 constexpr auto opt(P p) {
   return [p](input in) -> result<std::optional<parsed_t<P>>> {
     auto r = p(in);
     if (r) return done{std::optional<parsed_t<P>>(std::move(r->value)), r->rest};
-    if (r.error().kind == errk::fail) return unexp(r.error());
+    if (r.error().kind != errk::err) return unexp(r.error());
     return done{std::optional<parsed_t<P>>{}, in};
   };
 }
@@ -1620,13 +2022,14 @@ constexpr auto peek(P p) {
     return done{std::move(r->value), in};
   };
 }
-/// not_(p) — succeed (consuming nothing) iff p fails. (nom's `not`.)
+/// not_(p) — succeed (consuming nothing) iff p fails with recoverable err
+/// (Failure from cut() and Incomplete in streaming mode still propagate).
 template <Parser P>
 constexpr auto not_(P p) {
   return [p](input in) -> result<unit> {
     auto r = p(in);
     if (r) return make_err(in, "not: inner parser must fail");
-    if (r.error().kind == errk::fail) return unexp(r.error());
+    if (r.error().kind != errk::err) return unexp(r.error());
     return done{unit{}, in};
   };
 }
@@ -1735,6 +2138,131 @@ constexpr auto context(const char* label, P p) {
     return r;
   };
 }
+
+// ---------------------------------------------------------------------------
+// 11b. scoped parser pipeline adaptors (`|`) & latching cursor
+// ---------------------------------------------------------------------------
+// C++20 std::ranges-style scoped pipes: `|` is ONLY enabled when the LHS is a
+// Parser (or another parser_adaptor) and the RHS is a nanom::parser_adaptor.
+// It is strictly disjoint from nanom::craft::craft_adaptor.
+
+template <class F>
+struct parser_adaptor {
+  F fn;
+};
+template <class F>
+parser_adaptor(F) -> parser_adaptor<F>;
+
+template <Parser P, class F>
+constexpr auto operator|(P p, parser_adaptor<F> a) {
+  return a.fn(std::move(p));
+}
+
+template <class F, class G>
+constexpr auto operator|(parser_adaptor<F> a, parser_adaptor<G> b) {
+  return parser_adaptor{[a = std::move(a), b = std::move(b)](Parser auto p) {
+    return b.fn(a.fn(std::move(p)));
+  }};
+}
+
+// Curried pipe adaptors (0-arg or 1-arg non-Parser overloads — zero ambiguity with prefix forms).
+template <class F>
+  requires(!Parser<F>)
+constexpr auto map(F f) {
+  return parser_adaptor{[f = std::move(f)](Parser auto p) { return map(std::move(p), f); }};
+}
+template <class F>
+  requires(!Parser<F>)
+constexpr auto map_opt(F f) {
+  return parser_adaptor{[f = std::move(f)](Parser auto p) { return map_opt(std::move(p), f); }};
+}
+template <class F>
+  requires(!Parser<F>)
+constexpr auto map_res(F f) {
+  return parser_adaptor{[f = std::move(f)](Parser auto p) { return map_res(std::move(p), f); }};
+}
+template <class F>
+  requires(!Parser<F>)
+constexpr auto flat_map(F f) {
+  return parser_adaptor{[f = std::move(f)](Parser auto p) { return flat_map(std::move(p), f); }};
+}
+template <class Pred>
+  requires(!Parser<Pred>)
+constexpr auto verify(Pred pred) {
+  return parser_adaptor{[pred = std::move(pred)](Parser auto p) { return verify(std::move(p), pred); }};
+}
+constexpr auto context(const char* label) {
+  return parser_adaptor{[label](Parser auto p) { return context(label, std::move(p)); }};
+}
+template <class T>
+constexpr auto into() {
+  return parser_adaptor{[](Parser auto p) { return into<T>(std::move(p)); }};
+}
+constexpr auto opt() {
+  return parser_adaptor{[](Parser auto p) { return opt(std::move(p)); }};
+}
+constexpr auto cut() {
+  return parser_adaptor{[](Parser auto p) { return cut(std::move(p)); }};
+}
+constexpr auto complete() {
+  return parser_adaptor{[](Parser auto p) { return complete(std::move(p)); }};
+}
+constexpr auto all_consuming() {
+  return parser_adaptor{[](Parser auto p) { return all_consuming(std::move(p)); }};
+}
+constexpr auto recognize() {
+  return parser_adaptor{[](Parser auto p) { return recognize(std::move(p)); }};
+}
+constexpr auto consumed() {
+  return parser_adaptor{[](Parser auto p) { return consumed(std::move(p)); }};
+}
+constexpr auto many0() {
+  return parser_adaptor{[](Parser auto p) { return many0(std::move(p)); }};
+}
+constexpr auto many1() {
+  return parser_adaptor{[](Parser auto p) { return many1(std::move(p)); }};
+}
+constexpr auto peek() {
+  return parser_adaptor{[](Parser auto p) { return peek(std::move(p)); }};
+}
+
+/// Latching imperative cursor over nanom::input — generalizes manual `cur = r->rest`
+/// walkers while latching the FIRST error (preserving offset, needed, and context).
+struct cursor {
+  input cur;
+  error err{};
+  bool  ok = true;
+
+  constexpr explicit cursor(input in) noexcept : cur(in) {}
+
+  constexpr explicit operator bool() const noexcept { return ok; }
+  constexpr bool empty() const noexcept { return cur.empty(); }
+  constexpr std::size_t remaining() const noexcept { return cur.size(); }
+  constexpr input rest() const noexcept { return cur; }
+  constexpr const error& failure() const noexcept { return err; }
+
+  template <Parser P>
+  constexpr parsed_t<P> next(P p) {
+    if (!ok) return parsed_t<P>{};
+    auto r = p(cur);
+    if (!r) {
+      err = r.error();
+      ok = false;
+      return parsed_t<P>{};
+    }
+    cur = r->rest;
+    return std::move(r->value);
+  }
+
+  constexpr bytes take(std::size_t n) { return next(::nanom::take(n)); }
+  constexpr void skip(std::size_t n) { (void)next(::nanom::take(n)); }
+
+  template <class T>
+  constexpr result<T> finish(T val) const {
+    if (!ok) return unexp(err);
+    return done{std::move(val), cur};
+  }
+};
 
 // ---------------------------------------------------------------------------
 // 12. binary numbers (nom::number) — be_/le_/ne_ × u8..u64, i8..i64, f32, f64
@@ -1943,6 +2471,24 @@ constexpr auto zigzag_varint() {
     return done{S(wide), r->rest};
   };
 }
+/// vlq<U>(max_bytes) — big-endian base-128 ("variable-length quantity": MIDI delta times, ASN.1
+/// tags and OID arcs): 7 bits per byte, most significant group first, the high bit set on every
+/// byte but the last. More than max_bytes bytes, or a value wider than U, is an error.
+template <std::unsigned_integral U = std::uint32_t>
+constexpr auto vlq(std::size_t max_bytes = leb128_max_bytes<U>) {
+  return [max_bytes](input in) -> result<U> {
+    U v = 0;
+    for (std::size_t i = 0; i < in.size(); ++i) {
+      if (i == max_bytes) return make_err(in, "variable-length quantity of at most max_bytes bytes");
+      if ((v >> (8 * sizeof(U) - 7)) != 0) return make_err(in, "variable-length quantity fitting the target width");
+      const std::uint8_t b = in[i];
+      v = U((v << 7) | (b & 0x7fu));
+      if (!(b & 0x80u)) return done{v, in.advance(i + 1)};
+    }
+    return make_incomplete(in.advance(in.size()), 1);
+  };
+}
+
 inline constexpr auto varint_u32 = [](input in) { return detail::read_uleb128<std::uint32_t>(in); };
 inline constexpr auto varint_u64 = [](input in) { return detail::read_uleb128<std::uint64_t>(in); };
 
@@ -2291,23 +2837,33 @@ constexpr auto bool_bit(bit_order ord = bit_order::msb0) {
 }
 
 /// bseq(b1, b2, …) — sequence of bit parsers, tuple of values.
-namespace detail {
-template <class Tup, BitParser P, BitParser... Ps>
-constexpr auto bseq_step(Tup&& acc, bit_input bi, const P& p, const Ps&... ps)
-    -> bresult<decltype(std::tuple_cat(std::move(acc), std::declval<std::tuple<bit_parsed_t<P>, bit_parsed_t<Ps>...>>()))> {
-  auto r = p(bi);
-  if (!r) return unexp(r.error());
-  auto acc2 = std::tuple_cat(std::move(acc), std::make_tuple(std::move(r->value)));
-  if constexpr (sizeof...(Ps) == 0)
-    return bdone{std::move(acc2), r->rest};
-  else
-    return bseq_step(std::move(acc2), r->rest, ps...);
-}
-}  // namespace detail
 template <BitParser... Ps>
   requires(sizeof...(Ps) >= 1)
 constexpr auto bseq(Ps... ps) {
-  return [ps...](bit_input bi) { return detail::bseq_step(std::tuple<>{}, bi, ps...); };
+  return [ps...](bit_input bi) -> bresult<std::tuple<bit_parsed_t<Ps>...>> {
+    std::tuple<std::optional<bit_parsed_t<Ps>>...> vals;
+    bit_input cur = bi;
+    error err{};
+    bool ok = true;
+    auto step = [&]<std::size_t I>(const auto& p, std::integral_constant<std::size_t, I>) {
+      if (!ok) return;
+      auto r = p(cur);
+      if (!r) {
+        err = r.error();
+        ok = false;
+        return;
+      }
+      std::get<I>(vals).emplace(std::move(r->value));
+      cur = r->rest;
+    };
+    [&]<std::size_t... I>(std::index_sequence<I...>) {
+      (step(ps, std::integral_constant<std::size_t, I>{}), ...);
+    }(std::make_index_sequence<sizeof...(Ps)>{});
+    if (!ok) return unexp(err);
+    return [&]<std::size_t... I>(std::index_sequence<I...>) {
+      return bdone{std::tuple<bit_parsed_t<Ps>...>{std::move(*std::get<I>(vals))...}, cur};
+    }(std::make_index_sequence<sizeof...(Ps)>{});
+  };
 }
 
 /// bits(bp) — enter bit mode: run a bit parser over the byte stream, then
@@ -2337,9 +2893,17 @@ constexpr auto bytes_(P p) {
 // ---------------------------------------------------------------------------
 // sanity pledges (see DESIGN.md §6)
 // ---------------------------------------------------------------------------
-static_assert(sizeof(error) <= 96, "error must stay POD-small (it taxes the result<T> value path)");
+static_assert(sizeof(error) <= 24, "error must stay small: it sizes result<T> and is copied at every failing boundary");
 static_assert(std::is_trivially_copyable_v<error>);
-static_assert(std::is_trivially_copyable_v<input>);
+// input is deliberately NOT trivially copyable (field-wise copy: see input) but
+// it is trivially destructible and nothrow-copyable.
+static_assert(std::is_trivially_destructible_v<input>);
+static_assert(std::is_nothrow_copy_constructible_v<input>);
+// first, last, pos (+ arena, gen): 24 / 40 bytes with 64-bit pointers, 16 / 32 with 32-bit (wasm32)
+inline constexpr std::size_t input_pledge_bytes =
+    ((NANOM_GENERATION ? 3 * sizeof(void*) + 16 : 2 * sizeof(void*) + 8) + alignof(std::uint64_t) - 1) /
+    alignof(std::uint64_t) * alignof(std::uint64_t);
+static_assert(sizeof(input) == input_pledge_bytes, "input: first, last, pos (+ arena, gen)");
 
 }  // namespace nanom
 
@@ -2352,24 +2916,43 @@ static_assert(std::is_trivially_copyable_v<input>);
 // (outside namespace nanom): nanom26.hpp (C++26 P2996 reflection, macro-free) and describe_macro.hpp
 // (the NANOM_DESCRIBE registration macro).
 
+/// The first argument of the functions NANOM_DESCRIBE declares. Being a global type, it makes the
+/// global namespace one of the places argument-dependent lookup searches, so a NANOM_DESCRIBE line
+/// at global scope is found as well as one in the type's own namespace.
+struct nanom_adl_tag {};
+
 namespace nanom {
 
-// ---------------------------------------------------------------------------
-// 15. fixed_string — string literals as template parameters (get<"name">())
-// ---------------------------------------------------------------------------
-
-template <std::size_t N>
-struct fixed_string {
-  char data[N]{};
-  constexpr fixed_string() = default;  // synthesized names (nanom26 reflection) fill data directly
-  constexpr fixed_string(const char (&s)[N]) { std::copy_n(s, N, data); }
-  constexpr std::string_view sv() const { return {data, N - 1}; }
-  constexpr bool operator==(std::string_view s) const { return sv() == s; }
-};
+// fixed_string is defined in nom.hpp (shared by tag<"LIT">() and view::get<"field">()).
 
 // ---------------------------------------------------------------------------
 // 16. wire field types — endianness and bit width live in the TYPE
 // ---------------------------------------------------------------------------
+
+namespace detail {
+template <class A, class B>
+NANOM_HD constexpr bool wire_eq(A a, B b) noexcept {
+  if constexpr (std::is_integral_v<A> && std::is_integral_v<B> &&
+                !std::is_same_v<A, bool> && !std::is_same_v<B, bool> &&
+                !std::is_same_v<A, char> && !std::is_same_v<B, char>) {
+    return std::cmp_equal(a, b);
+  } else {
+    return a == b;
+  }
+}
+template <class A, class B>
+NANOM_HD constexpr auto wire_cmp(A a, B b) noexcept {
+  if constexpr (std::is_integral_v<A> && std::is_integral_v<B> &&
+                !std::is_same_v<A, bool> && !std::is_same_v<B, bool> &&
+                !std::is_same_v<A, char> && !std::is_same_v<B, char>) {
+    return std::cmp_less(a, b)    ? std::strong_ordering::less
+         : std::cmp_greater(a, b) ? std::strong_ordering::greater
+                                  : std::strong_ordering::equal;
+  } else {
+    return a <=> b;
+  }
+}
+}  // namespace detail
 
 /// be<T> / le<T> — an explicitly big/little-endian wire scalar. Stored as raw
 /// bytes (alignment 1, packing-safe); converts to/from host order on access.
@@ -2384,6 +2967,7 @@ struct endian_scalar {
   constexpr endian_scalar() = default;
   constexpr endian_scalar(T v) { set(v); }
 
+  // [adv:bit-cast] docs/ADVANCED_CPP.md#bit-cast
   NANOM_HD constexpr T get() const {
     using U = detail::uint_for_bytes<sizeof(T)>;
     U u = 0;
@@ -2404,9 +2988,82 @@ struct endian_scalar {
       for (std::size_t i = 0; i < sizeof(T); ++i) raw[i] = std::byte((u >> (8 * i)) & 0xff);
   }
   NANOM_HD constexpr operator T() const { return get(); }
+
+  NANOM_HD friend constexpr bool operator==(endian_scalar a, endian_scalar b) {
+    return a.get() == b.get();
+  }
+  NANOM_HD friend constexpr auto operator<=>(endian_scalar a, endian_scalar b) {
+    return a.get() <=> b.get();
+  }
+  template <class U>
+    requires(std::integral<U> || std::floating_point<U>)
+  NANOM_HD friend constexpr bool operator==(endian_scalar a, U b) {
+    return detail::wire_eq(a.get(), b);
+  }
+  template <class U>
+    requires(std::integral<U> || std::floating_point<U>)
+  NANOM_HD friend constexpr auto operator<=>(endian_scalar a, U b) {
+    return detail::wire_cmp(a.get(), b);
+  }
 };
 template <class T> using be = endian_scalar<T, std::endian::big>;
 template <class T> using le = endian_scalar<T, std::endian::little>;
+
+/// be_uint<Bytes> / le_uint<Bytes> — fixed-width byte-aligned unsigned wire
+/// integers of any width 1..8 bytes (notably 24-bit be_u24_t and 48-bit
+/// be_u48_t for gPTP timestamps, SOME/IP TTLs, and 24-bit frame lengths).
+template <std::size_t Bytes, std::endian E>
+  requires(Bytes >= 1 && Bytes <= 8)
+struct endian_uint {
+  using value_type = detail::uint_for_bytes<Bytes>;
+  static constexpr std::endian order      = E;
+  static constexpr std::size_t wire_bytes = Bytes;
+  std::array<std::byte, Bytes> raw{};
+
+  constexpr endian_uint() = default;
+  constexpr endian_uint(value_type v) { set(v); }
+
+  NANOM_HD constexpr value_type get() const {
+    value_type u = 0;
+    if constexpr (E == std::endian::big)
+      for (std::size_t i = 0; i < Bytes; ++i) u = value_type((u << 8) | std::uint8_t(raw[i]));
+    else
+      for (std::size_t i = 0; i < Bytes; ++i)
+        u = value_type(u | (value_type(std::uint8_t(raw[i])) << (8 * i)));
+    return u;
+  }
+  NANOM_HD constexpr void set(value_type v) {
+    if constexpr (E == std::endian::big)
+      for (std::size_t i = 0; i < Bytes; ++i)
+        raw[i] = std::byte((v >> (8 * (Bytes - 1 - i))) & 0xff);
+    else
+      for (std::size_t i = 0; i < Bytes; ++i) raw[i] = std::byte((v >> (8 * i)) & 0xff);
+  }
+  NANOM_HD constexpr operator value_type() const { return get(); }
+
+  NANOM_HD friend constexpr bool operator==(endian_uint a, endian_uint b) {
+    return a.raw == b.raw;
+  }
+  NANOM_HD friend constexpr auto operator<=>(endian_uint a, endian_uint b) {
+    return a.get() <=> b.get();
+  }
+  template <class U>
+    requires(std::integral<U>)
+  NANOM_HD friend constexpr bool operator==(endian_uint a, U b) {
+    return detail::wire_eq(a.get(), b);
+  }
+  template <class U>
+    requires(std::integral<U>)
+  NANOM_HD friend constexpr auto operator<=>(endian_uint a, U b) {
+    return detail::wire_cmp(a.get(), b);
+  }
+};
+template <std::size_t Bytes> using be_uint = endian_uint<Bytes, std::endian::big>;
+template <std::size_t Bytes> using le_uint = endian_uint<Bytes, std::endian::little>;
+using be_u24_t = be_uint<3>;
+using le_u24_t = le_uint<3>;
+using be_u48_t = be_uint<6>;
+using le_u48_t = le_uint<6>;
 
 namespace detail {
 template <unsigned Bits>
@@ -2426,7 +3083,20 @@ struct ubits {
   static constexpr unsigned  bits  = N;
   static constexpr bit_order order = O;
   value_type v{};
+
+  constexpr ubits() = default;
+  constexpr ubits(value_type x) : v(x) {}
+  constexpr ubits& operator=(value_type x) { v = x; return *this; }
   constexpr operator value_type() const { return v; }
+
+  friend constexpr bool operator==(ubits a, ubits b) = default;
+  friend constexpr auto operator<=>(ubits a, ubits b) = default;
+  template <class U>
+    requires(std::integral<U>)
+  friend constexpr bool operator==(ubits a, U b) { return detail::wire_eq(a.v, b); }
+  template <class U>
+    requires(std::integral<U>)
+  friend constexpr auto operator<=>(ubits a, U b) { return detail::wire_cmp(a.v, b); }
 };
 template <unsigned N, bit_order O = bit_order::msb0>
   requires(N >= 2 && N <= 64)
@@ -2435,7 +3105,20 @@ struct ibits {
   static constexpr unsigned  bits  = N;
   static constexpr bit_order order = O;
   value_type v{};
+
+  constexpr ibits() = default;
+  constexpr ibits(value_type x) : v(x) {}
+  constexpr ibits& operator=(value_type x) { v = x; return *this; }
   constexpr operator value_type() const { return v; }
+
+  friend constexpr bool operator==(ibits a, ibits b) = default;
+  friend constexpr auto operator<=>(ibits a, ibits b) = default;
+  template <class U>
+    requires(std::integral<U>)
+  friend constexpr bool operator==(ibits a, U b) { return detail::wire_eq(a.v, b); }
+  template <class U>
+    requires(std::integral<U>)
+  friend constexpr auto operator<=>(ibits a, U b) { return detail::wire_cmp(a.v, b); }
 };
 
 // ---------------------------------------------------------------------------
@@ -2443,10 +3126,25 @@ struct ibits {
 //     only thing P2996 reflection will replace)
 // ---------------------------------------------------------------------------
 
-/// Specialized by NANOM_DESCRIBE. The single customization point for all
+/// Filled in by NANOM_DESCRIBE. The single customization point for all
 /// reflection: strct(), overlay(), schema_of(), soa, to_json, csv…
+/// (A hand-written explicit specialization also works, and wins over the macro.)
 template <class T>
 struct describe;  // intentionally undefined for unregistered types
+
+namespace detail {
+/// T was registered with NANOM_DESCRIBE (the two functions it declares are found by ADL).
+template <class T>
+concept adl_described = requires { nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); };
+}  // namespace detail
+
+/// What NANOM_DESCRIBE declares, next to the type or at global scope, found by ADL. Under C++26
+/// reflection nanom26's partial specialization steps aside for these types (NANOM_DESCRIBE_FORCE_MACRO).
+template <detail::adl_described T>
+struct describe<T> {
+  static constexpr const char* name() { return nanom_describe_name(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+  static constexpr auto fields() { return nanom_describe_fields(::nanom_adl_tag{}, static_cast<T*>(nullptr)); }
+};
 
 template <class T>
 concept Described = requires {
@@ -2455,15 +3153,17 @@ concept Described = requires {
 };
 
 namespace detail {
+template <class M> struct member_type;
+template <class C, class M> struct member_type<M C::*> { using type = M; };
+template <auto P> using member_t = typename member_type<std::remove_cv_t<decltype(P)>>::type;
+
 /// One registered field: name + member pointer, all compile-time.
 template <fixed_string Name, auto MemPtr>
 struct fld {
   static constexpr auto name    = Name;
   static constexpr auto mem_ptr = MemPtr;
+  using value_type              = member_t<MemPtr>;
 };
-template <class M> struct member_type;
-template <class C, class M> struct member_type<M C::*> { using type = M; };
-template <auto P> using member_t = typename member_type<std::remove_cv_t<decltype(P)>>::type;
 
 /// Visit every registered field of T in declaration order: v(f) receives a fld<> value — read
 /// decltype(f)::name / ::mem_ptr / member_t<decltype(f)::mem_ptr>. THE one field-iteration
@@ -2479,15 +3179,43 @@ NANOM_HD constexpr void for_each_field(V&& v) {
 // macro — are included at the END of this header, outside namespace nanom; see there.)
 
 // ---------------------------------------------------------------------------
-// 18. wire traits & compile-time layout
+// 18. wire traits, user-defined wire_codec<T>, & compile-time layout
 // ---------------------------------------------------------------------------
+
+/// Public customization point for user-defined wire field types (fixed-point,
+/// float16/bfloat16, scaled integers, validated enums, custom bit encodings).
+///
+/// Specialize `nanom::wire_codec<MyType>` with:
+///   using wire_type = ...;  // any built-in wire type (be<u16>, le<i16>, ubits<12>, ...)
+///   static constexpr MyType decode(WireDecoded raw);
+/// Optional write-side hook (used by emit.hpp / craft.hpp / overlay_mut):
+///   static constexpr auto encode(const MyType& v);  // returns WireDecoded or wire_type or expected<..., const char*>
+/// Optional Arrow/SoA/JSON projection hook (used by schema.hpp / soa.hpp):
+///   static constexpr auto to_arrow(const MyType& v); // returns an Arrow-native scalar (e.g. double, uint8_t)
+template <class T>
+struct wire_codec {};
+
+template <class T>
+concept CustomWireCodec = requires {
+  typename wire_codec<std::remove_cvref_t<T>>::wire_type;
+  &wire_codec<std::remove_cvref_t<T>>::decode;
+};
 
 namespace detail {
 
 template <class F> struct wire;  // wire representation of one field type
 
+template <class F>
+  requires CustomWireCodec<F>
+struct wire<F> {
+  using raw_wire = typename wire_codec<std::remove_cvref_t<F>>::wire_type;
+  static constexpr std::size_t bits = wire<raw_wire>::bits;
+  static constexpr bool is_bits = wire<raw_wire>::is_bits;
+  using decoded = std::remove_cvref_t<F>;
+};
+
 template <class T>
-  requires(std::integral<T> || std::floating_point<T>)
+  requires((std::integral<T> || std::floating_point<T>) && !CustomWireCodec<T>)
 struct wire<T> {                                 // native scalar: endianness
   static constexpr std::size_t bits = 8 * sizeof(T);   // chosen at parse time
   static constexpr bool is_bits = false;
@@ -2498,6 +3226,12 @@ struct wire<endian_scalar<T, E>> {
   static constexpr std::size_t bits = 8 * sizeof(T);
   static constexpr bool is_bits = false;
   using decoded = T;
+};
+template <std::size_t Bytes, std::endian E>
+struct wire<endian_uint<Bytes, E>> {
+  static constexpr std::size_t bits = 8 * Bytes;
+  static constexpr bool is_bits = false;
+  using decoded = typename endian_uint<Bytes, E>::value_type;
 };
 template <unsigned N, bit_order O>
 struct wire<ubits<N, O>> {
@@ -2519,6 +3253,7 @@ struct wire<std::array<U, N>> {
   static_assert(!wire<U>::is_bits, "arrays of bit fields are not supported");
 };
 template <Described T>
+  requires(!CustomWireCodec<T>)
 struct wire<T> {
   static constexpr std::size_t bits = []() {
     std::size_t total = 0;
@@ -2547,6 +3282,10 @@ NANOM_HD constexpr auto field_bit_offsets() {
 template <class F> struct bit_order_of { static constexpr int value = -1; };  // not a bit field
 template <unsigned N, bit_order O> struct bit_order_of<ubits<N, O>> { static constexpr int value = int(O); };
 template <unsigned N, bit_order O> struct bit_order_of<ibits<N, O>> { static constexpr int value = int(O); };
+template <CustomWireCodec F>
+struct bit_order_of<F> {
+  static constexpr int value = bit_order_of<typename wire_codec<std::remove_cvref_t<F>>::wire_type>::value;
+};
 
 /// Layout validity: every non-bit field byte-aligned, total a whole number of
 /// bytes, and no byte shared by msb0 and lsb0 bit fields (the two orders fill a
@@ -2595,37 +3334,164 @@ template <class T> constexpr bool is_byte_array_v = is_byte_array<T>::value;
 template <class F>
 NANOM_HD constexpr F assign_field(const std::byte* p, std::size_t bitoff, std::endian dflt);
 
+template <class F, std::size_t BitOff>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr typename wire<F>::decoded decode_field_at(const std::byte* p,
+                                                                                 std::endian dflt);
+template <class F, std::size_t BitOff>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr F assign_field_at(const std::byte* p, std::endian dflt);
+template <Described T, std::size_t BaseBitOff = 0>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr T decode_struct_at(const std::byte* p, std::endian dflt);
+
+template <Described T, class Fn, std::size_t... I>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr void for_each_field_offset_impl(Fn&& fn,
+                                                                       std::index_sequence<I...>) {
+  constexpr auto fs = describe<std::remove_cvref_t<T>>::fields();
+  constexpr auto offs = field_bit_offsets<std::remove_cvref_t<T>>();
+  (fn(std::get<I>(fs), std::integral_constant<std::size_t, offs[I]>{}), ...);
+}
+
+/// Visit every field of T with its compile-time bit offset as std::integral_constant<std::size_t, Off>.
+template <Described T, class Fn>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr void for_each_field_with_offset(Fn&& fn) {
+  for_each_field_offset_impl<T>(std::forward<Fn>(fn),
+                                std::make_index_sequence<field_count_v<std::remove_cvref_t<T>>>{});
+}
+
+template <class U>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr U load_uint_bytes(const std::byte* q, std::endian order) {
+  if consteval {
+    U u = 0;
+    if (order == std::endian::big)
+      for (std::size_t i = 0; i < sizeof(U); ++i) u = U(U(u << 8) | std::uint8_t(q[i]));
+    else
+      for (std::size_t i = 0; i < sizeof(U); ++i) u |= U(U(std::uint8_t(q[i])) << (8 * i));
+    return u;
+  } else {
+    U u{};
+    std::memcpy(&u, q, sizeof(U));
+    if constexpr (sizeof(U) > 1) {
+      if (order != std::endian::native) u = std::byteswap(u);
+    }
+    return u;
+  }
+}
+
+/// Decode one field value at compile-time bit offset BitOff.
+template <class F, std::size_t BitOff>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr typename wire<F>::decoded decode_field_at(const std::byte* p,
+                                                                                 std::endian dflt) {
+  using D = typename wire<F>::decoded;
+  if constexpr (CustomWireCodec<F>) {
+    using W = typename wire_codec<std::remove_cvref_t<F>>::wire_type;
+    return wire_codec<std::remove_cvref_t<F>>::decode(decode_field_at<W, BitOff>(p, dflt));
+  } else if constexpr (std::integral<F> || std::floating_point<F>) {
+    using U = uint_for_bytes<sizeof(F)>;
+    return std::bit_cast<F>(load_uint_bytes<U>(p + BitOff / 8, dflt));
+  } else if constexpr (requires { F::order; F::bits; }) {  // ubits / ibits
+    using VT = typename F::value_type;
+    constexpr unsigned N = F::bits;
+    std::uint64_t raw;
+    if constexpr (F::order == bit_order::msb0 && ((BitOff % 8) + N) <= 64u) {
+      constexpr unsigned startbit = unsigned(BitOff % 8);
+      constexpr unsigned nbytes = (startbit + N + 7) / 8;
+      constexpr unsigned shift = nbytes * 8 - startbit - N;
+      const std::byte* q = p + BitOff / 8;
+      std::uint64_t w = 0;
+      for (unsigned i = 0; i < nbytes; ++i) w = (w << 8) | std::uint8_t(q[i]);
+      raw = (w >> shift) & (~std::uint64_t(0) >> (64 - N));
+    } else if constexpr (F::order == bit_order::lsb0 && ((BitOff % 8) + N) <= 64u) {
+      constexpr unsigned startbit = unsigned(BitOff % 8);
+      constexpr unsigned nbytes = (startbit + N + 7) / 8;
+      const std::byte* q = p + BitOff / 8;
+      std::uint64_t w = 0;
+      for (unsigned i = 0; i < nbytes; ++i) w |= std::uint64_t(std::uint8_t(q[i])) << (8 * i);
+      raw = (w >> startbit) & (~std::uint64_t(0) >> (64 - N));
+    } else {
+      input fake{p + BitOff / 8, p + (BitOff + N + 7) / 8, p};
+      raw = read_bits(bit_input{fake, BitOff % 8}, N, F::order)->value;
+    }
+    if constexpr (std::is_signed_v<VT>) {
+      using UV = std::make_unsigned_t<VT>;
+      UV u = UV(raw);
+      const UV sign = UV(1) << (N - 1);
+      if (u & sign) u |= ~((sign << 1) - 1);          // sign-extend
+      return std::bit_cast<VT>(u);
+    } else {
+      return VT(raw);
+    }
+  } else if constexpr (requires { F::wire_bytes; F::order; typename F::value_type; }) {  // be_uint / le_uint
+    using U = typename F::value_type;
+    constexpr std::size_t B = F::wire_bytes;
+    if constexpr (B == sizeof(U)) {
+      return load_uint_bytes<U>(p + BitOff / 8, F::order);
+    } else {
+      const std::byte* q = p + BitOff / 8;
+      U u = 0;
+      if constexpr (F::order == std::endian::big)
+        for (std::size_t i = 0; i < B; ++i) u = U((u << 8) | std::uint8_t(q[i]));
+      else
+        for (std::size_t i = 0; i < B; ++i) u = U(u | (U(std::uint8_t(q[i])) << (8 * i)));
+      return u;
+    }
+  } else if constexpr (requires { F::order; typename F::value_type; }) {  // be/le
+    using T = typename F::value_type;
+    using U = uint_for_bytes<sizeof(T)>;
+    return std::bit_cast<T>(load_uint_bytes<U>(p + BitOff / 8, F::order));
+  } else if constexpr (is_byte_array_v<F>) {
+    D out{};
+    if consteval {
+      for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = static_cast<typename D::value_type>(p[BitOff / 8 + i]);
+    } else {
+      std::memcpy(out.data(), p + BitOff / 8, out.size());
+    }
+    return out;
+  } else if constexpr (is_std_array_v<F>) {
+    using E = typename F::value_type;
+    D out{};
+    constexpr std::size_t eb = wire<E>::bits;
+    for (std::size_t i = 0; i < out.size(); ++i)
+      out[i] = decode_field<E>(p, BitOff + i * eb, dflt);
+    return out;
+  } else {  // nested described struct
+    return decode_struct_at<F, BitOff>(p, dflt);
+  }
+}
+
 /// Decode one field value from wire bytes. `p` points at the struct start;
 /// bitoff is the field's bit offset from p. Used by both strct() and view<T>.
 template <class F>
 NANOM_HD constexpr typename wire<F>::decoded decode_field(const std::byte* p, std::size_t bitoff,
                                                  std::endian dflt) {
   using D = typename wire<F>::decoded;
-  if constexpr (std::integral<F> || std::floating_point<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    using W = typename wire_codec<std::remove_cvref_t<F>>::wire_type;
+    return wire_codec<std::remove_cvref_t<F>>::decode(decode_field<W>(p, bitoff, dflt));
+  } else if constexpr (std::integral<F> || std::floating_point<F>) {
     using U = uint_for_bytes<sizeof(F)>;
-    const std::byte* q = p + bitoff / 8;
-    U u = 0;
-    if (dflt == std::endian::big)
-      for (std::size_t i = 0; i < sizeof(F); ++i) u = U(u << 8) | std::uint8_t(q[i]);
-    else
-      for (std::size_t i = 0; i < sizeof(F); ++i) u |= U(U(std::uint8_t(q[i])) << (8 * i));
-    return std::bit_cast<F>(U(u));
+    return std::bit_cast<F>(load_uint_bytes<U>(p + bitoff / 8, dflt));
   } else if constexpr (requires { F::order; F::bits; }) {  // ubits / ibits
     using VT = typename F::value_type;
     constexpr unsigned N = F::bits;
     std::uint64_t raw;
     if constexpr (F::order == bit_order::msb0 && (7u + N) <= 64u) {
       // fast path: load the covering bytes as one big-endian word and
-      // shift+mask — O(bytes) instead of read_bits' O(bits) loop. This is the
-      // hot path for network headers (msb0) and is what makes overlay<>()
-      // competitive with a hand-tuned overlay parser.
+      // shift+mask — O(bytes) instead of read_bits' O(bits) loop.
       const std::byte* q = p + bitoff / 8;
       const unsigned startbit = unsigned(bitoff % 8);
       const unsigned nbytes = (startbit + N + 7) / 8;
       std::uint64_t w = 0;
       for (unsigned i = 0; i < nbytes; ++i) w = (w << 8) | std::uint8_t(q[i]);
       const unsigned shift = nbytes * 8 - startbit - N;
-      raw = (w >> shift) & (N >= 64 ? ~std::uint64_t(0) : ((std::uint64_t(1) << N) - 1));
+      raw = (w >> shift) & (~std::uint64_t(0) >> (64 - N));
+    } else if constexpr (F::order == bit_order::lsb0 && (7u + N) <= 64u) {
+      // symmetric O(bytes) fast path for little-endian bit fields
+      const std::byte* q = p + bitoff / 8;
+      const unsigned startbit = unsigned(bitoff % 8);
+      const unsigned nbytes = (startbit + N + 7) / 8;
+      std::uint64_t w = 0;
+      for (unsigned i = 0; i < nbytes; ++i) w |= std::uint64_t(std::uint8_t(q[i])) << (8 * i);
+      raw = (w >> startbit) & (~std::uint64_t(0) >> (64 - N));
     } else {
       input fake{p + bitoff / 8, p + (bitoff + N + 7) / 8, p};
       raw = read_bits(bit_input{fake, bitoff % 8}, N, F::order)->value;
@@ -2639,20 +3505,33 @@ NANOM_HD constexpr typename wire<F>::decoded decode_field(const std::byte* p, st
     } else {
       return VT(raw);
     }
+  } else if constexpr (requires { F::wire_bytes; F::order; typename F::value_type; }) {  // be_uint / le_uint
+    using U = typename F::value_type;
+    constexpr std::size_t B = F::wire_bytes;
+    if constexpr (B == sizeof(U)) {
+      return load_uint_bytes<U>(p + bitoff / 8, F::order);
+    } else {
+      const std::byte* q = p + bitoff / 8;
+      U u = 0;
+      if constexpr (F::order == std::endian::big)
+        for (std::size_t i = 0; i < B; ++i) u = U((u << 8) | std::uint8_t(q[i]));
+      else
+        for (std::size_t i = 0; i < B; ++i) u = U(u | (U(std::uint8_t(q[i])) << (8 * i)));
+      return u;
+    }
   } else if constexpr (requires { F::order; typename F::value_type; }) {  // be/le
-    // assemble the host value directly from the wire bytes in a single pass —
-    // for widths 2/4/8 the compiler lowers this to one load + bswap, matching
-    // a hand-tuned overlay parser (the old path copied to a temp, then that
-    // temp re-assembled: two loops on the hottest reads — ethertype, ports…).
     using T = typename F::value_type;
     using U = uint_for_bytes<sizeof(T)>;
-    const std::byte* q = p + bitoff / 8;
-    U u = 0;
-    if constexpr (F::order == std::endian::big)
-      for (std::size_t i = 0; i < sizeof(T); ++i) u = U(U(u << 8) | std::uint8_t(q[i]));
-    else
-      for (std::size_t i = 0; i < sizeof(T); ++i) u |= U(U(std::uint8_t(q[i])) << (8 * i));
-    return std::bit_cast<T>(u);
+    return std::bit_cast<T>(load_uint_bytes<U>(p + bitoff / 8, F::order));
+  } else if constexpr (is_byte_array_v<F>) {
+    D out{};
+    if consteval {
+      for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = static_cast<typename D::value_type>(p[bitoff / 8 + i]);
+    } else {
+      std::memcpy(out.data(), p + bitoff / 8, out.size());
+    }
+    return out;
   } else if constexpr (is_std_array_v<F>) {
     using E = typename F::value_type;
     D out{};
@@ -2661,27 +3540,73 @@ NANOM_HD constexpr typename wire<F>::decoded decode_field(const std::byte* p, st
       out[i] = decode_field<E>(p, bitoff + i * eb, dflt);
     return out;
   } else {  // nested described struct
-    D out{};
-    constexpr auto offs = field_bit_offsets<F>();
-    std::size_t i = 0;
-    for_each_field<F>([&](auto f) {
-      out.*(decltype(f)::mem_ptr) =
-          assign_field<member_t<decltype(f)::mem_ptr>>(p, bitoff + offs[i++], dflt);
-    });
-    return out;
+    return decode_struct_at<F, 0>(p + bitoff / 8, dflt);
   }
 }
 
-/// Like decode_field, but produces the FIELD type (so be<u16> members keep
+/// Like decode_field_at, but produces the FIELD type (so be<u16> members keep
 /// their raw wire bytes instead of being converted to host order).
+template <class F, std::size_t BitOff>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr F assign_field_at(const std::byte* p, std::endian dflt) {
+  if constexpr (CustomWireCodec<F>) {
+    return decode_field_at<F, BitOff>(p, dflt);
+  } else if constexpr (requires(F f) { f.raw; typename F::value_type; }) {  // be/le: copy raw
+    F out;
+    if consteval {
+      for (std::size_t i = 0; i < out.raw.size(); ++i) out.raw[i] = p[BitOff / 8 + i];
+    } else {
+      std::memcpy(out.raw.data(), p + BitOff / 8, out.raw.size());
+    }
+    return out;
+  } else if constexpr (requires { F::order; F::bits; }) {  // ubits/ibits
+    return F{decode_field_at<F, BitOff>(p, dflt)};
+  } else if constexpr (is_byte_array_v<F>) {
+    F out{};
+    if consteval {
+      for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = static_cast<typename F::value_type>(p[BitOff / 8 + i]);
+    } else {
+      std::memcpy(out.data(), p + BitOff / 8, out.size());
+    }
+    return out;
+  } else if constexpr (is_std_array_v<F>) {
+    using E = typename F::value_type;
+    F out{};
+    constexpr std::size_t eb = wire<E>::bits;
+    for (std::size_t i = 0; i < out.size(); ++i)
+      out[i] = assign_field<E>(p, BitOff + i * eb, dflt);
+    return out;
+  } else if constexpr (std::integral<F> || std::floating_point<F>) {
+    return decode_field_at<F, BitOff>(p, dflt);
+  } else {  // nested described struct
+    return decode_struct_at<F, BitOff>(p, dflt);
+  }
+}
+
+/// Like decode_field, but produces the FIELD type (runtime bitoff overload for arrays).
 template <class F>
 NANOM_HD constexpr F assign_field(const std::byte* p, std::size_t bitoff, std::endian dflt) {
-  if constexpr (requires(F f) { f.raw; typename F::value_type; }) {  // be/le: copy raw
+  if constexpr (CustomWireCodec<F>) {
+    return decode_field<F>(p, bitoff, dflt);
+  } else if constexpr (requires(F f) { f.raw; typename F::value_type; }) {  // be/le: copy raw
     F out;
-    for (std::size_t i = 0; i < out.raw.size(); ++i) out.raw[i] = p[bitoff / 8 + i];
+    if consteval {
+      for (std::size_t i = 0; i < out.raw.size(); ++i) out.raw[i] = p[bitoff / 8 + i];
+    } else {
+      std::memcpy(out.raw.data(), p + bitoff / 8, out.raw.size());
+    }
     return out;
   } else if constexpr (requires { F::order; F::bits; }) {  // ubits/ibits
     return F{decode_field<F>(p, bitoff, dflt)};
+  } else if constexpr (is_byte_array_v<F>) {
+    F out{};
+    if consteval {
+      for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = static_cast<typename F::value_type>(p[bitoff / 8 + i]);
+    } else {
+      std::memcpy(out.data(), p + bitoff / 8, out.size());
+    }
+    return out;
   } else if constexpr (is_std_array_v<F>) {
     using E = typename F::value_type;
     F out{};
@@ -2692,15 +3617,26 @@ NANOM_HD constexpr F assign_field(const std::byte* p, std::size_t bitoff, std::e
   } else if constexpr (std::integral<F> || std::floating_point<F>) {
     return decode_field<F>(p, bitoff, dflt);
   } else {  // nested described struct
-    F out{};
-    constexpr auto offs = field_bit_offsets<F>();
-    std::size_t i = 0;
-    for_each_field<F>([&](auto f) {
-      out.*(decltype(f)::mem_ptr) =
-          assign_field<member_t<decltype(f)::mem_ptr>>(p, bitoff + offs[i++], dflt);
-    });
-    return out;
+    return decode_struct_at<F, 0>(p + bitoff / 8, dflt);
   }
+}
+
+template <Described T, std::size_t BaseBitOff, std::size_t... I>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr T decode_struct_impl(const std::byte* p, std::endian dflt,
+                                                            std::index_sequence<I...>) {
+  T out{};
+  constexpr auto fs = describe<T>::fields();
+  constexpr auto offs = field_bit_offsets<T>();
+  ((out.*(std::tuple_element_t<I, decltype(fs)>::mem_ptr) =
+        assign_field_at<member_t<std::tuple_element_t<I, decltype(fs)>::mem_ptr>,
+                        BaseBitOff + offs[I]>(p, dflt)),
+   ...);
+  return out;
+}
+
+template <Described T, std::size_t BaseBitOff>
+NANOM_HD NANOM_ALWAYS_INLINE constexpr T decode_struct_at(const std::byte* p, std::endian dflt) {
+  return decode_struct_impl<T, BaseBitOff>(p, dflt, std::make_index_sequence<field_count_v<T>>{});
 }
 
 template <Described T, fixed_string Name>
@@ -2716,6 +3652,75 @@ template <Described T, std::size_t I>
 using field_type_at = member_t<std::remove_cvref_t<decltype(std::get<I>(describe<T>::fields()))>::mem_ptr>;
 
 }  // namespace detail
+
+// ---------------------------------------------------------------------------
+// 18b. public reflection & wire-layout queries (for downstream libraries)
+// ---------------------------------------------------------------------------
+
+/// One registered field descriptor: `name`, `mem_ptr`, and `value_type`.
+template <fixed_string Name, auto MemPtr>
+using field_desc = detail::fld<Name, MemPtr>;
+
+/// Member value type for a pointer-to-member `MemPtr`.
+template <auto MemPtr>
+using member_t = detail::member_t<MemPtr>;
+
+/// Number of registered fields in a Described struct.
+template <Described T>
+inline constexpr std::size_t field_count_v = detail::field_count_v<std::remove_cv_t<T>>;
+
+/// Visit every registered field of T in declaration order: `fn(field<Name, MemPtr>{})`.
+template <Described T, class Fn>
+NANOM_HD constexpr void for_each_field(Fn&& fn) {
+  detail::for_each_field<std::remove_cv_t<T>>(std::forward<Fn>(fn));
+}
+
+/// Visit every registered field of T with its compile-time bit offset as `std::integral_constant`.
+template <Described T, class Fn>
+NANOM_HD constexpr void for_each_field_with_offset(Fn&& fn) {
+  detail::for_each_field_with_offset<std::remove_cv_t<T>>(std::forward<Fn>(fn));
+}
+
+/// Index of field `Name` in T, or `std::size_t(-1)` if absent.
+template <Described T, fixed_string Name>
+NANOM_HD constexpr std::size_t field_index() {
+  return detail::field_index<std::remove_cv_t<T>, Name>();
+}
+
+template <Described T, fixed_string Name>
+inline constexpr std::size_t field_index_v = field_index<T, Name>();
+
+/// Member type of field `I` in T.
+template <Described T, std::size_t I>
+using field_type_t = detail::field_type_at<std::remove_cv_t<T>, I>;
+
+/// Compile-time bit offsets (msb0 from struct start) of every field in T.
+template <Described T>
+NANOM_HD constexpr auto field_bit_offsets() {
+  return detail::field_bit_offsets<std::remove_cv_t<T>>();
+}
+
+/// Compile-time bit offset of field `Name` in T (fails with static_assert if absent).
+template <Described T, fixed_string Name>
+inline constexpr std::size_t field_bit_offset_v = [] {
+  constexpr std::size_t i = field_index<T, Name>();
+  static_assert(i != std::size_t(-1), "nanom: unknown field name");
+  return field_bit_offsets<T>()[i];
+}();
+
+/// Width in bits of a wire field type F (scalar, be/le, ubits/ibits, array, or Described struct).
+template <class F>
+inline constexpr std::size_t wire_bits_v = detail::wire<F>::bits;
+
+/// Host-order decoded value type of a wire field type F.
+template <class F>
+using decoded_t = typename detail::wire<F>::decoded;
+
+/// Type traits for fixed-size arrays in wire structs.
+template <class T>
+inline constexpr bool is_std_array_v = detail::is_std_array_v<T>;
+template <class T>
+inline constexpr bool is_byte_array_v = detail::is_byte_array_v<T>;
 
 // ---------------------------------------------------------------------------
 // 19. strct<T>() — parse a registered struct by value; the workhorse
@@ -2734,14 +3739,7 @@ constexpr auto strct(std::endian dflt = std::endian::native) {
   return [dflt](input in) -> result<T> {
     constexpr std::size_t need = wire_size_v<T>;
     if (in.size() < need) return make_incomplete(in, need - in.size());
-    T out{};
-    constexpr auto offs = detail::field_bit_offsets<T>();
-    std::size_t i = 0;
-    detail::for_each_field<T>([&](auto f) {
-      out.*(decltype(f)::mem_ptr) =
-          detail::assign_field<detail::member_t<decltype(f)::mem_ptr>>(in.first, offs[i++], dflt);
-    });
-    return done{std::move(out), in.advance(need)};
+    return done{detail::decode_struct_at<T, 0>(in.first, dflt), in.advance(need)};
   };
 }
 
@@ -2787,6 +3785,18 @@ inline constexpr bool runtime_span_lifetime_is_enforced = false;
 /// Set true when in-place wire mutation behind a live view is runtime-detected.
 inline constexpr bool wire_mutation_is_runtime_detected = false;
 
+namespace detail {
+template <fixed_string Bad, fixed_string... Valid>
+struct field_not_found {
+  static constexpr bool value = false;
+};
+template <fixed_string Bad, class... Flds>
+consteval void diagnose_unknown_field(std::tuple<Flds...>) {
+  static_assert(field_not_found<Bad, Flds::name...>::value,
+                "nanom: unknown field name (see field_not_found template arguments for valid fields)");
+}
+}  // namespace detail
+
 /// A zero-copy overlay of T's wire format over the original buffer. Fields
 /// decode on access (endian conversion / bit extraction), nothing is stored.
 template <Described T>
@@ -2800,7 +3810,7 @@ struct view {
 
   NANOM_HD constexpr bool valid() const noexcept { return p != nullptr; }
 
-  /// Decoded value of the named field. Unknown names are a compile error.
+  /// Decoded value of the named field. Unknown names are a compile error listing valid fields.
   template <fixed_string Name>
   NANOM_HD constexpr auto get() const {
     detail::guard_view_pointer(p);
@@ -2811,29 +3821,31 @@ struct view {
     }
 #endif
     constexpr std::size_t I = detail::field_index<T, Name>();
-    static_assert(I != std::size_t(-1),
-                  "nanom: no such field in this struct — check NANOM_DESCRIBE");
-    using F = detail::field_type_at<T, I>;
-    constexpr std::size_t off = detail::field_bit_offsets<T>()[I];
-    if constexpr (Described<F>) {
-#if NANOM_GENERATION
-      return view<F>{p + off / 8, dflt, arena, gen};
-#else
-      return view<F>{p + off / 8, dflt};
-#endif
-    } else if constexpr (detail::is_byte_array_v<F>) {
-      // byte array (MAC / IPv4 / IPv6 address, name field…): the wire bytes ARE
-      // the value, so return a zero-copy span into the buffer instead of
-      // materializing a std::array. get<"src">()[0] is then a single byte load.
-#if NANOM_GENERATION
-      return bytes(reinterpret_cast<const std::byte*>(p + off / 8), std::tuple_size_v<F>, arena,
-                   gen);
-#else
-      return std::span<const typename F::value_type, std::tuple_size_v<F>>(
-          reinterpret_cast<const typename F::value_type*>(p + off / 8), std::tuple_size_v<F>);
-#endif
+    if constexpr (I == std::size_t(-1)) {
+      detail::diagnose_unknown_field<Name>(describe<T>::fields());
     } else {
-      return detail::decode_field<F>(p, off, dflt);
+      using F = detail::field_type_at<T, I>;
+      constexpr std::size_t off = detail::field_bit_offsets<T>()[I];
+      if constexpr (Described<F> && !CustomWireCodec<F>) {
+#if NANOM_GENERATION
+        return view<F>{p + off / 8, dflt, arena, gen};
+#else
+        return view<F>{p + off / 8, dflt};
+#endif
+      } else if constexpr (detail::is_byte_array_v<F>) {
+        // byte array (MAC / IPv4 / IPv6 address, name field…): the wire bytes ARE
+        // the value, so return a zero-copy span into the buffer instead of
+        // materializing a std::array. get<"src">()[0] is then a single byte load.
+#if NANOM_GENERATION
+        return bytes(reinterpret_cast<const std::byte*>(p + off / 8), std::tuple_size_v<F>, arena,
+                     gen);
+#else
+        return std::span<const typename F::value_type, std::tuple_size_v<F>>(
+            reinterpret_cast<const typename F::value_type*>(p + off / 8), std::tuple_size_v<F>);
+#endif
+      } else {
+        return detail::decode_field_at<F, off>(p, dflt);
+      }
     }
   }
   /// The struct's raw wire bytes.
@@ -2860,16 +3872,20 @@ struct view {
       detail::check_wire_access(arena, gen, p, wire_size_v<T>, "view::to_struct");
     }
 #endif
-    T out{};
-    constexpr auto offs = detail::field_bit_offsets<T>();
-    std::size_t i = 0;
-    detail::for_each_field<T>([&](auto f) {
-      out.*(decltype(f)::mem_ptr) =
-          detail::assign_field<detail::member_t<decltype(f)::mem_ptr>>(p, offs[i++], dflt);
-    });
-    return out;
+    return detail::decode_struct_at<T, 0>(p, dflt);
   }
 };
+
+/// Undescribed T: stop with a fix-it message instead of "no matching function". (These overloads
+/// exist only to be diagnosed; nothing checks whether strct<T>() is callable.)
+template <class T>
+  requires(!Described<T>)
+constexpr auto strct(std::endian = std::endian::native) {
+  static_assert(Described<T>, "nanom::strct<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
+                              "field2, ...) after the struct, in the struct's namespace or at global scope, "
+                              "listing every field in wire order");
+  return [](input in) -> result<int> { return make_err(in, "undescribed"); };
+}
 
 /// overlay<T>() — parser yielding a view<T> (bounds-checked, zero-copy).
 template <Described T>
@@ -2886,6 +3902,14 @@ constexpr auto overlay(std::endian dflt = std::endian::native) {
     return done{view<T>{in.first, dflt}, in.advance(need)};
 #endif
   };
+}
+template <class T>
+  requires(!Described<T>)
+constexpr auto overlay(std::endian = std::endian::native) {
+  static_assert(Described<T>, "nanom::overlay<T>(): T is not described: add NANOM_DESCRIBE(T, field1, "
+                              "field2, ...) after the struct, in the struct's namespace or at global scope, "
+                              "listing every field in wire order");
+  return [](input in) -> result<int> { return make_err(in, "undescribed"); };
 }
 }  // namespace nanom
 
@@ -2946,6 +3970,7 @@ constexpr auto overlay(std::endian dflt = std::endian::native) {
 namespace nanom {
 namespace refl26 {
 
+// [adv:p2996-reflection] docs/ADVANCED_CPP.md#p2996-reflection
 consteval std::meta::access_context ctx() { return std::meta::access_context::unchecked(); }
 
 template <class T>
@@ -3052,9 +4077,10 @@ concept Reflectable = refl26::reflectable<std::remove_cv_t<T>>();
 
 /// The whole point of nanom26: describe<T> for every Reflectable type, synthesizing the exact
 /// tuple shape the macro produces — the ~19 field-iteration sites in the core are untouched and
-/// cannot tell which provider ran. An explicit specialization (NANOM_DESCRIBE_FORCE_MACRO) still
-/// wins over this partial specialization, giving per-type override semantics for free.
+/// cannot tell which provider ran. A type registered with NANOM_DESCRIBE (NANOM_DESCRIBE_FORCE_MACRO)
+/// or by a hand-written explicit specialization uses that instead: per-type override.
 template <Reflectable T>
+  requires(!detail::adl_described<T>)
 struct describe<T> {
   static constexpr const char* name() { return refl26::name_holder<T>::value.data; }
   static constexpr auto fields() {
@@ -3079,10 +4105,10 @@ struct describe<T> {
 //
 // Under C++26 reflection (NANOM_HAS_REFLECTION, see nanom.hpp), NANOM_DESCRIBE degrades to a
 // static_assert that reflection covers the type — every legacy registration line becomes a proof,
-// not a no-op. Define NANOM_DESCRIBE_FORCE_MACRO to restore the explicit specialization even under
-// reflection (an explicit specialization always beats nanom26's constrained partial
-// specialization, so this is also the per-type override for fields that reflection must not pick
-// up, e.g. registering a subset of members).
+// not a no-op. Define NANOM_DESCRIBE_FORCE_MACRO to use the macro's registration even under
+// reflection (nanom26's partial specialization steps aside for a registered type, so this is also
+// the per-type override for fields that reflection must not pick up, e.g. registering a subset of
+// members). Either way the macro works at global scope or in the type's own namespace.
 //
 // This header is self-contained by design: it defines only macros, so it can be included before
 // nanom.hpp (the expansions reference ::nanom:: symbols at the USE site, where nanom.hpp must have
@@ -3100,60 +4126,96 @@ struct describe<T> {
 
 #else
 
-// --- preprocessor map machinery (bounded, 32 fields max) -------------------
-#define NANOM_PP_NARG(...) NANOM_PP_NARG_(__VA_ARGS__, NANOM_PP_RSEQ())
-#define NANOM_PP_NARG_(...) NANOM_PP_ARG_N(__VA_ARGS__)
-#define NANOM_PP_ARG_N(_1,_2,_3,_4,_5,_6,_7,_8,_9,_10,_11,_12,_13,_14,_15,_16,_17,_18,_19,_20,_21,_22,_23,_24,_25,_26,_27,_28,_29,_30,_31,_32,N,...) N
-#define NANOM_PP_RSEQ() 32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1
+// --- preprocessor map machinery (bounded, 64 fields max) -------------------
+// MSVC's traditional preprocessor passes a __VA_ARGS__ forwarded to another macro as one argument;
+// forcing a rescan through NANOM_PP_EXPAND makes each forwarding expansion see the separate arguments.
+#define NANOM_PP_EXPAND(x) x
+#define NANOM_PP_NARG(...) NANOM_PP_EXPAND(NANOM_PP_NARG_(__VA_ARGS__, NANOM_PP_RSEQ()))
+#define NANOM_PP_NARG_(...) NANOM_PP_EXPAND(NANOM_PP_ARG_N(__VA_ARGS__))
+#define NANOM_PP_ARG_N(_1,_2,_3,_4,_5,_6,_7,_8,_9,_10,_11,_12,_13,_14,_15,_16,_17,_18,_19,_20,_21,_22,_23,_24,_25,_26,_27,_28,_29,_30,_31,_32,_33,_34,_35,_36,_37,_38,_39,_40,_41,_42,_43,_44,_45,_46,_47,_48,_49,_50,_51,_52,_53,_54,_55,_56,_57,_58,_59,_60,_61,_62,_63,_64,N,...) N
+#define NANOM_PP_RSEQ() 64,63,62,61,60,59,58,57,56,55,54,53,52,51,50,49,48,47,46,45,44,43,42,41,40,39,38,37,36,35,34,33,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1
 #define NANOM_PP_CAT(a, b) NANOM_PP_CAT_(a, b)
 #define NANOM_PP_CAT_(a, b) a##b
 #define NANOM_FLD(T, m) ::nanom::detail::fld<#m, &T::m>{}
 #define NANOM_PP_M1(M,T,a) M(T,a)
-#define NANOM_PP_M2(M,T,a,...) M(T,a), NANOM_PP_M1(M,T,__VA_ARGS__)
-#define NANOM_PP_M3(M,T,a,...) M(T,a), NANOM_PP_M2(M,T,__VA_ARGS__)
-#define NANOM_PP_M4(M,T,a,...) M(T,a), NANOM_PP_M3(M,T,__VA_ARGS__)
-#define NANOM_PP_M5(M,T,a,...) M(T,a), NANOM_PP_M4(M,T,__VA_ARGS__)
-#define NANOM_PP_M6(M,T,a,...) M(T,a), NANOM_PP_M5(M,T,__VA_ARGS__)
-#define NANOM_PP_M7(M,T,a,...) M(T,a), NANOM_PP_M6(M,T,__VA_ARGS__)
-#define NANOM_PP_M8(M,T,a,...) M(T,a), NANOM_PP_M7(M,T,__VA_ARGS__)
-#define NANOM_PP_M9(M,T,a,...) M(T,a), NANOM_PP_M8(M,T,__VA_ARGS__)
-#define NANOM_PP_M10(M,T,a,...) M(T,a), NANOM_PP_M9(M,T,__VA_ARGS__)
-#define NANOM_PP_M11(M,T,a,...) M(T,a), NANOM_PP_M10(M,T,__VA_ARGS__)
-#define NANOM_PP_M12(M,T,a,...) M(T,a), NANOM_PP_M11(M,T,__VA_ARGS__)
-#define NANOM_PP_M13(M,T,a,...) M(T,a), NANOM_PP_M12(M,T,__VA_ARGS__)
-#define NANOM_PP_M14(M,T,a,...) M(T,a), NANOM_PP_M13(M,T,__VA_ARGS__)
-#define NANOM_PP_M15(M,T,a,...) M(T,a), NANOM_PP_M14(M,T,__VA_ARGS__)
-#define NANOM_PP_M16(M,T,a,...) M(T,a), NANOM_PP_M15(M,T,__VA_ARGS__)
-#define NANOM_PP_M17(M,T,a,...) M(T,a), NANOM_PP_M16(M,T,__VA_ARGS__)
-#define NANOM_PP_M18(M,T,a,...) M(T,a), NANOM_PP_M17(M,T,__VA_ARGS__)
-#define NANOM_PP_M19(M,T,a,...) M(T,a), NANOM_PP_M18(M,T,__VA_ARGS__)
-#define NANOM_PP_M20(M,T,a,...) M(T,a), NANOM_PP_M19(M,T,__VA_ARGS__)
-#define NANOM_PP_M21(M,T,a,...) M(T,a), NANOM_PP_M20(M,T,__VA_ARGS__)
-#define NANOM_PP_M22(M,T,a,...) M(T,a), NANOM_PP_M21(M,T,__VA_ARGS__)
-#define NANOM_PP_M23(M,T,a,...) M(T,a), NANOM_PP_M22(M,T,__VA_ARGS__)
-#define NANOM_PP_M24(M,T,a,...) M(T,a), NANOM_PP_M23(M,T,__VA_ARGS__)
-#define NANOM_PP_M25(M,T,a,...) M(T,a), NANOM_PP_M24(M,T,__VA_ARGS__)
-#define NANOM_PP_M26(M,T,a,...) M(T,a), NANOM_PP_M25(M,T,__VA_ARGS__)
-#define NANOM_PP_M27(M,T,a,...) M(T,a), NANOM_PP_M26(M,T,__VA_ARGS__)
-#define NANOM_PP_M28(M,T,a,...) M(T,a), NANOM_PP_M27(M,T,__VA_ARGS__)
-#define NANOM_PP_M29(M,T,a,...) M(T,a), NANOM_PP_M28(M,T,__VA_ARGS__)
-#define NANOM_PP_M30(M,T,a,...) M(T,a), NANOM_PP_M29(M,T,__VA_ARGS__)
-#define NANOM_PP_M31(M,T,a,...) M(T,a), NANOM_PP_M30(M,T,__VA_ARGS__)
-#define NANOM_PP_M32(M,T,a,...) M(T,a), NANOM_PP_M31(M,T,__VA_ARGS__)
+#define NANOM_PP_M2(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M1(M,T,__VA_ARGS__))
+#define NANOM_PP_M3(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M2(M,T,__VA_ARGS__))
+#define NANOM_PP_M4(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M3(M,T,__VA_ARGS__))
+#define NANOM_PP_M5(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M4(M,T,__VA_ARGS__))
+#define NANOM_PP_M6(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M5(M,T,__VA_ARGS__))
+#define NANOM_PP_M7(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M6(M,T,__VA_ARGS__))
+#define NANOM_PP_M8(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M7(M,T,__VA_ARGS__))
+#define NANOM_PP_M9(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M8(M,T,__VA_ARGS__))
+#define NANOM_PP_M10(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M9(M,T,__VA_ARGS__))
+#define NANOM_PP_M11(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M10(M,T,__VA_ARGS__))
+#define NANOM_PP_M12(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M11(M,T,__VA_ARGS__))
+#define NANOM_PP_M13(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M12(M,T,__VA_ARGS__))
+#define NANOM_PP_M14(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M13(M,T,__VA_ARGS__))
+#define NANOM_PP_M15(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M14(M,T,__VA_ARGS__))
+#define NANOM_PP_M16(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M15(M,T,__VA_ARGS__))
+#define NANOM_PP_M17(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M16(M,T,__VA_ARGS__))
+#define NANOM_PP_M18(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M17(M,T,__VA_ARGS__))
+#define NANOM_PP_M19(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M18(M,T,__VA_ARGS__))
+#define NANOM_PP_M20(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M19(M,T,__VA_ARGS__))
+#define NANOM_PP_M21(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M20(M,T,__VA_ARGS__))
+#define NANOM_PP_M22(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M21(M,T,__VA_ARGS__))
+#define NANOM_PP_M23(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M22(M,T,__VA_ARGS__))
+#define NANOM_PP_M24(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M23(M,T,__VA_ARGS__))
+#define NANOM_PP_M25(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M24(M,T,__VA_ARGS__))
+#define NANOM_PP_M26(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M25(M,T,__VA_ARGS__))
+#define NANOM_PP_M27(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M26(M,T,__VA_ARGS__))
+#define NANOM_PP_M28(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M27(M,T,__VA_ARGS__))
+#define NANOM_PP_M29(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M28(M,T,__VA_ARGS__))
+#define NANOM_PP_M30(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M29(M,T,__VA_ARGS__))
+#define NANOM_PP_M31(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M30(M,T,__VA_ARGS__))
+#define NANOM_PP_M32(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M31(M,T,__VA_ARGS__))
+#define NANOM_PP_M33(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M32(M,T,__VA_ARGS__))
+#define NANOM_PP_M34(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M33(M,T,__VA_ARGS__))
+#define NANOM_PP_M35(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M34(M,T,__VA_ARGS__))
+#define NANOM_PP_M36(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M35(M,T,__VA_ARGS__))
+#define NANOM_PP_M37(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M36(M,T,__VA_ARGS__))
+#define NANOM_PP_M38(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M37(M,T,__VA_ARGS__))
+#define NANOM_PP_M39(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M38(M,T,__VA_ARGS__))
+#define NANOM_PP_M40(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M39(M,T,__VA_ARGS__))
+#define NANOM_PP_M41(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M40(M,T,__VA_ARGS__))
+#define NANOM_PP_M42(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M41(M,T,__VA_ARGS__))
+#define NANOM_PP_M43(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M42(M,T,__VA_ARGS__))
+#define NANOM_PP_M44(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M43(M,T,__VA_ARGS__))
+#define NANOM_PP_M45(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M44(M,T,__VA_ARGS__))
+#define NANOM_PP_M46(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M45(M,T,__VA_ARGS__))
+#define NANOM_PP_M47(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M46(M,T,__VA_ARGS__))
+#define NANOM_PP_M48(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M47(M,T,__VA_ARGS__))
+#define NANOM_PP_M49(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M48(M,T,__VA_ARGS__))
+#define NANOM_PP_M50(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M49(M,T,__VA_ARGS__))
+#define NANOM_PP_M51(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M50(M,T,__VA_ARGS__))
+#define NANOM_PP_M52(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M51(M,T,__VA_ARGS__))
+#define NANOM_PP_M53(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M52(M,T,__VA_ARGS__))
+#define NANOM_PP_M54(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M53(M,T,__VA_ARGS__))
+#define NANOM_PP_M55(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M54(M,T,__VA_ARGS__))
+#define NANOM_PP_M56(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M55(M,T,__VA_ARGS__))
+#define NANOM_PP_M57(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M56(M,T,__VA_ARGS__))
+#define NANOM_PP_M58(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M57(M,T,__VA_ARGS__))
+#define NANOM_PP_M59(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M58(M,T,__VA_ARGS__))
+#define NANOM_PP_M60(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M59(M,T,__VA_ARGS__))
+#define NANOM_PP_M61(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M60(M,T,__VA_ARGS__))
+#define NANOM_PP_M62(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M61(M,T,__VA_ARGS__))
+#define NANOM_PP_M63(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M62(M,T,__VA_ARGS__))
+#define NANOM_PP_M64(M,T,a,...) M(T,a), NANOM_PP_EXPAND(NANOM_PP_M63(M,T,__VA_ARGS__))
+// [adv:preprocessor-foreach] docs/ADVANCED_CPP.md#preprocessor-foreach
 #define NANOM_PP_MAP(M, T, ...) \
-  NANOM_PP_CAT(NANOM_PP_M, NANOM_PP_NARG(__VA_ARGS__))(M, T, __VA_ARGS__)
+  NANOM_PP_EXPAND(NANOM_PP_CAT(NANOM_PP_M, NANOM_PP_NARG(__VA_ARGS__))(M, T, __VA_ARGS__))
 
-/// NANOM_DESCRIBE(type, field1, field2, …) — register a struct with nanom.
-/// Must appear at GLOBAL scope (it specializes nanom::describe). List fields
-/// in wire order.
-#define NANOM_DESCRIBE(T, ...)                                              \
-  template <>                                                               \
-  struct nanom::describe<T> {                                               \
-    static constexpr const char* name() { return #T; }                      \
-    static constexpr auto fields() {                                        \
-      return std::make_tuple(NANOM_PP_MAP(NANOM_FLD, T, __VA_ARGS__));      \
-    }                                                                       \
-  }
+/// NANOM_DESCRIBE(type, field1, field2, …) — register a struct with nanom. List fields in wire
+/// order. Put it at global scope or in the type's own namespace: it declares two constexpr
+/// functions that nanom::describe<T> finds by argument-dependent lookup (the ::nanom_adl_tag
+/// argument makes the global namespace one of the places looked in).
+// [adv:adl-registration] docs/ADVANCED_CPP.md#adl-registration
+#define NANOM_DESCRIBE(T, ...)                                                        \
+  constexpr const char* nanom_describe_name(::nanom_adl_tag, T*) { return #T; }       \
+  constexpr auto nanom_describe_fields(::nanom_adl_tag, T*) {                         \
+    return std::make_tuple(NANOM_PP_MAP(NANOM_FLD, T, __VA_ARGS__));                  \
+  }                                                                                   \
+  static_assert(true, "NANOM_DESCRIBE(" #T ", ...) needs a ';' after it")
 
 #endif  // reflection / macro provider
 
@@ -3567,11 +4629,7 @@ inline std::string render(const error& e, const segments& whole) {
   if (e.needed) out += " (need " + std::to_string(e.needed) + " more byte(s))";
   out += ": expected ";
   out += e.expected;
-  for (std::uint8_t i = 0; i < e.nctx; ++i) {
-    out += "\n  in ";
-    out += e.ctx[i].label;
-    out += " (starting at offset " + std::to_string(e.ctx[i].offset) + ")";
-  }
+  e.append_context(out);
   const std::size_t total = whole.size();
   const std::size_t off   = std::min<std::size_t>(e.offset, total);
   if (e.offset > total) out += " (offset beyond input, hex window clamped)";
@@ -3610,14 +4668,7 @@ constexpr auto strct_seg(std::endian dflt = std::endian::native) {
     constexpr std::size_t need = wire_size_v<T>;
     seg_window<need>      w;
     if (!in.gather(w)) return seg_make_incomplete(in, need - in.size());
-    T out{};
-    constexpr auto offs = detail::field_bit_offsets<T>();
-    std::size_t    i    = 0;
-    detail::for_each_field<T>([&](auto f) {
-      out.*(decltype(f)::mem_ptr) =
-          detail::assign_field<detail::member_t<decltype(f)::mem_ptr>>(w.data(), offs[i++], dflt);
-    });
-    return seg_done{std::move(out), in.advance(need)};
+    return seg_done{detail::decode_struct_at<T, 0>(w.data(), dflt), in.advance(need)};
   };
 }
 
@@ -3757,6 +4808,32 @@ constexpr dkind scalar_kind() {
   }
 }
 
+template <class F>
+  requires CustomWireCodec<F>
+constexpr auto custom_column_value(const F& v) {
+  using C = wire_codec<std::remove_cvref_t<F>>;
+  if constexpr (requires { C::to_arrow(v); }) {
+    return C::to_arrow(v);
+  } else if constexpr (std::is_enum_v<std::remove_cvref_t<F>>) {
+    return static_cast<std::underlying_type_t<std::remove_cvref_t<F>>>(v);
+  } else if constexpr (requires { C::encode(v); }) {
+    using R = std::remove_cvref_t<decltype(C::encode(v))>;
+    if constexpr (requires(const R& r) { r.has_value(); *r; }) {
+      using V = std::remove_cvref_t<decltype(*C::encode(v))>;
+      auto r = C::encode(v);
+      return r ? *r : V{};
+    } else {
+      return C::encode(v);
+    }
+  } else {
+    return std::bit_cast<std::array<std::byte, sizeof(F)>>(v);
+  }
+}
+
+template <class F>
+  requires CustomWireCodec<F>
+using custom_column_t = std::remove_cvref_t<decltype(custom_column_value(std::declval<const F&>()))>;
+
 template <Described T> struct schema_holder;
 
 template <class F>
@@ -3764,7 +4841,12 @@ constexpr schema_field field_schema(std::string_view name) {
   schema_field s{};
   s.name = name;
   s.bits = std::uint32_t(wire<F>::bits);
-  if constexpr (Described<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    using ColT = custom_column_t<F>;
+    auto sub = field_schema<ColT>(name);
+    sub.bits = std::uint32_t(wire<F>::bits);
+    return sub;
+  } else if constexpr (Described<F>) {
     s.kind = dkind::record;
     s.nested = &schema_holder<F>::node;
   } else if constexpr (is_std_array_v<F>) {
@@ -3893,7 +4975,9 @@ namespace detail {
 
 template <class F>
 void json_value(const F& v, std::string& out) {
-  if constexpr (Described<F>) {
+  if constexpr (CustomWireCodec<F>) {
+    json_value(custom_column_value(v), out);
+  } else if constexpr (Described<F>) {
     out += '{';
     bool first = true;
     for_each_field<F>([&](auto f) {
@@ -3948,7 +5032,7 @@ void json_value(const F& v, std::string& out) {
 
 template <class F>
 void csv_names(std::string prefix, std::string_view name, std::string& out, bool& first) {
-  if constexpr (Described<F>) {
+  if constexpr (Described<F> && !CustomWireCodec<F>) {
     std::string p2 = prefix + std::string(name) + ".";
     for_each_field<F>([&](auto f) {
       csv_names<member_t<decltype(f)::mem_ptr>>(p2, decltype(f)::name.sv(), out, first);
@@ -3963,7 +5047,7 @@ void csv_names(std::string prefix, std::string_view name, std::string& out, bool
 
 template <class F>
 void csv_value(const F& v, std::string& out, bool& first) {
-  if constexpr (Described<F>) {
+  if constexpr (Described<F> && !CustomWireCodec<F>) {
     for_each_field<F>([&](auto f) { csv_value(v.*(decltype(f)::mem_ptr), out, first); });
   } else {
     if (!first) out += ',';
@@ -4012,43 +5096,389 @@ namespace nanom {
 // 23. soa<T> — columnar chunked storage (SoA) for nanoarrow / nanolance
 // ---------------------------------------------------------------------------
 
+namespace detail {
+
+template <fixed_string Name, class LeafType>
+struct soa_leaf_col {
+  static constexpr auto name = Name;
+  using type = LeafType;
+};
+
+template <std::size_t NA, std::size_t NB>
+consteval auto soa_join_names(fixed_string<NA> a, fixed_string<NB> b) {
+  fixed_string<NA + NB> out{};
+  std::size_t pos = 0;
+  for (std::size_t i = 0; i < NA - 1; ++i) out.data[pos++] = a.data[i];
+  out.data[pos++] = '.';
+  for (std::size_t i = 0; i < NB - 1; ++i) out.data[pos++] = b.data[i];
+  out.data[pos] = '\0';
+  return out;
+}
+
+template <Described T, fixed_string Prefix, bool HasPrefix>
+struct soa_flatten;
+
+template <class Fld, fixed_string Prefix, bool HasPrefix>
+struct soa_build_one {
+  using M = member_t<Fld::mem_ptr>;
+
+  static consteval auto full_name() {
+    if constexpr (HasPrefix) return soa_join_names(Prefix, Fld::name);
+    else return Fld::name;
+  }
+
+  static consteval auto make() {
+    if constexpr (CustomWireCodec<M>) {
+      return std::tuple<soa_leaf_col<full_name(), custom_column_t<M>>>{};
+    } else if constexpr (Described<M>) {
+      return soa_flatten<M, full_name(), true>::make();
+    } else {
+      return std::tuple<soa_leaf_col<full_name(), typename wire<M>::decoded>>{};
+    }
+  }
+};
+
+template <Described T, fixed_string Prefix, bool HasPrefix>
+struct soa_flatten {
+  using Flds = decltype(describe<T>::fields());
+
+  template <std::size_t... I>
+  static consteval auto build(std::index_sequence<I...>) {
+    return std::tuple_cat(soa_build_one<std::tuple_element_t<I, Flds>, Prefix, HasPrefix>::make()...);
+  }
+
+  static consteval auto make() { return build(std::make_index_sequence<std::tuple_size_v<Flds>>{}); }
+};
+
+template <Described T>
+using soa_columns_of_t = decltype(soa_flatten<T, fixed_string{""}, false>::make());
+
+template <class Cols, fixed_string Name, std::size_t... I>
+consteval std::size_t soa_col_index_impl(std::index_sequence<I...>) {
+  std::size_t idx = std::size_t(-1);
+  ((std::tuple_element_t<I, Cols>::name == Name.sv() ? void(idx = I) : void()), ...);
+  return idx;
+}
+
+template <class Cols, fixed_string Name>
+consteval std::size_t soa_col_index() {
+  return soa_col_index_impl<Cols, Name>(std::make_index_sequence<std::tuple_size_v<Cols>>{});
+}
+
+template <fixed_string Bad, fixed_string... Valid>
+struct soa_column_not_found {
+  static constexpr bool value = false;
+};
+
+template <fixed_string Bad, class... Cols>
+consteval void diagnose_unknown_soa_column(std::tuple<Cols...>) {
+  static_assert(soa_column_not_found<Bad, Cols::name...>::value,
+                "nanom::soa: unknown column name (see soa_column_not_found template args for valid names)");
+}
+
+/// Number of leaf columns soa<T> flattens F into (a nested described struct recurses, everything
+/// else -- scalars, be/le, bit fields, fixed arrays, CustomWireCodec -- is one column).
+template <class F>
+consteval std::size_t soa_leaf_count() {
+  if constexpr (CustomWireCodec<F>) {
+    return 1;
+  } else if constexpr (Described<F>) {
+    std::size_t n = 0;
+    for_each_field<F>([&](auto f) { n += soa_leaf_count<member_t<decltype(f)::mem_ptr>>(); });
+    return n;
+  } else {
+    return 1;
+  }
+}
+/// Index of field I's first leaf column among F's leaf columns.
+template <class F, std::size_t I>
+consteval std::size_t soa_leaf_offset() {
+  return []<std::size_t... J>(std::index_sequence<J...>) {
+    return (std::size_t{0} + ... + soa_leaf_count<field_type_at<F, J>>());
+  }(std::make_index_sequence<I>{});
+}
+/// Bytes per row of one leaf column of type F.
+template <class F>
+consteval std::size_t soa_elem_bytes() {
+  if constexpr (CustomWireCodec<F>) {
+    return sizeof(custom_column_t<F>);
+  } else if constexpr (is_std_array_v<F>) {
+    static_assert(!Described<typename F::value_type>,
+                  "nanom::soa: arrays of Described structs are not supported as a single leaf column");
+    return std::tuple_size_v<F> * sizeof(typename wire<typename F::value_type>::decoded);
+  } else {
+    return sizeof(typename wire<F>::decoded);
+  }
+}
+}  // namespace detail
+
 /// Column-oriented accumulator: push() decomposes each struct into flat,
 /// host-order leaf columns; full chunks are sealed at chunk_rows so buffers
 /// can be handed to ArrowArray / Lance fragment writers without a transpose.
 /// Nested described structs are flattened with dotted names; byte arrays
 /// become fixed-size binary columns; bit fields widen to their decoded type.
+///
+/// The append path is built for per-packet decoding (nanom_shark pushes several rows into dozens
+/// of columns for every packet). The column layout is a compile-time fact, so push() is an
+/// unrolled sequence of fixed-size stores at `column base + row * width` -- one per leaf, no
+/// per-field size check, no per-column growth. A chunk owns ONE allocation holding every column
+/// (each 64-byte aligned); the only per-row branch is "is the open chunk full", and the open chunk
+/// grows geometrically (256 rows, doubling) up to chunk_rows, after which each new chunk is
+/// allocated at the size the previous one reached. A table that never gets a row allocates
+/// nothing.
 template <Described T>
 class soa {
  public:
+  /// Number of leaf columns (compile time).
+  static constexpr std::size_t column_count = detail::soa_leaf_count<T>();
+
   struct column_info {
     std::string  name;        ///< flattened, dotted
     dkind        kind;        ///< scalar kind, or fixed_bin
     std::size_t  elem_bytes;  ///< bytes per row in this column
     std::string  arrow;       ///< Arrow C data interface format string
   };
-  struct chunk {
-    std::size_t                         rows = 0;
-    std::vector<std::vector<std::byte>> cols;   ///< one contiguous buffer per column
+
+  class chunk;
+  /// One column's bytes inside a chunk: a read-only, contiguous `rows * elem_bytes` byte buffer
+  /// (the vector<std::byte> it replaces exposed the same data()/size()/begin()/end()/[] reads).
+  /// Its storage belongs to the chunk; data() stays valid when the chunk object is moved (e.g. by
+  /// the sealed-chunk vector growing), so a sealed chunk's column pointers are stable for the
+  /// lifetime of the soa.
+  class column_bytes {
+   public:
+    const std::byte* data() const noexcept { return data_; }
+    std::size_t      size() const noexcept { return (rows_ptr_ ? *rows_ptr_ : fixed_rows_) * elem_; }
+    bool             empty() const noexcept { return size() == 0; }
+    const std::byte* begin() const noexcept { return data_; }
+    const std::byte* end() const noexcept { return data_ + size(); }
+    std::byte        operator[](std::size_t i) const noexcept { return data_[i]; }
+    std::size_t      elem_bytes() const noexcept { return elem_; }
+
+   private:
+    friend class soa;
+    friend class chunk;
+    std::byte*         data_ = nullptr;
+    std::size_t        elem_ = 0;
+    const std::size_t* rows_ptr_ = nullptr;  // live pointer while open; null once sealed
+    std::size_t        fixed_rows_ = 0;      // row count frozen on seal() (safe across chunk moves)
+  };
+
+  class chunk {
+   public:
+    std::size_t                             rows = 0;
+    std::array<column_bytes, column_count>  cols{};  ///< one contiguous buffer per column
     bytes col(std::size_t i) const { return {cols[i].data(), cols[i].size()}; }
     /// Typed access; V must match the column's decoded type.
     template <class V>
     std::span<const V> as(std::size_t i) const {
       return std::span<const V>(reinterpret_cast<const V*>(cols[i].data()), rows);
     }
+    /// Compile-time named raw column access (supports top-level and dotted nested names).
+    template <fixed_string Name>
+    bytes column() const {
+      using Cols = detail::soa_columns_of_t<T>;
+      constexpr std::size_t I = detail::soa_col_index<Cols, Name>();
+      if constexpr (I == std::size_t(-1)) {
+        detail::diagnose_unknown_soa_column<Name>(Cols{});
+        return {};
+      } else {
+        return col(I);
+      }
+    }
+    /// Compile-time named typed span access (deduces the column's decoded type V).
+    template <fixed_string Name>
+    auto span() const {
+      using Cols = detail::soa_columns_of_t<T>;
+      constexpr std::size_t I = detail::soa_col_index<Cols, Name>();
+      if constexpr (I == std::size_t(-1)) {
+        detail::diagnose_unknown_soa_column<Name>(Cols{});
+        return std::span<const std::byte>{};
+      } else {
+        using V = typename std::tuple_element_t<I, Cols>::type;
+        return as<V>(I);
+      }
+    }
+
+    chunk() = default;
+    chunk(chunk&& o) noexcept
+        : rows(o.rows), cols(o.cols), block_(o.block_), block_bytes_(o.block_bytes_), cap_(o.cap_),
+          sealed_flag_(o.sealed_flag_) {
+      o.release_();
+      rebind_();
+    }
+    chunk& operator=(chunk&& o) noexcept {
+      if (this != &o) {
+        free_();
+        rows = o.rows;
+        cols = o.cols;
+        block_ = o.block_;
+        block_bytes_ = o.block_bytes_;
+        cap_ = o.cap_;
+        sealed_flag_ = o.sealed_flag_;
+        o.release_();
+        rebind_();
+      }
+      return *this;
+    }
+    chunk(const chunk& o) : rows(o.rows), cols(o.cols), cap_(o.cap_), sealed_flag_(o.sealed_flag_) {
+      if (o.block_) {
+        block_ = alloc_(o.block_bytes_);
+        block_bytes_ = o.block_bytes_;
+        std::memcpy(block_, o.block_, o.block_bytes_);
+        for (std::size_t c = 0; c < cols.size(); ++c) cols[c].data_ = block_ + (o.cols[c].data_ - o.block_);
+      }
+      rebind_();
+    }
+    chunk& operator=(const chunk& o) {
+      if (this != &o) *this = chunk(o);
+      return *this;
+    }
+    ~chunk() { free_(); }
+
+   private:
+    friend class soa;
+    static constexpr std::size_t kAlign = 64;
+    static std::byte* alloc_(std::size_t n) {
+      return static_cast<std::byte*>(::operator new(n, std::align_val_t{kAlign}));
+    }
+    void free_() noexcept {
+      if (block_) ::operator delete(block_, std::align_val_t{kAlign});
+      block_ = nullptr;
+    }
+    void release_() noexcept {  // a moved-from chunk: empty, owns nothing
+      block_ = nullptr;
+      block_bytes_ = 0;
+      cap_ = 0;
+      rows = 0;
+      sealed_flag_ = false;
+      cols = {};
+    }
+    void freeze_() noexcept {
+      sealed_flag_ = true;
+      for (auto& c : cols) {
+        c.rows_ptr_ = nullptr;
+        c.fixed_rows_ = rows;
+      }
+    }
+    void rebind_() noexcept {
+      if (sealed_flag_) {
+        freeze_();
+      } else {
+        for (auto& c : cols) {
+          c.rows_ptr_ = &rows;
+          c.fixed_rows_ = 0;
+        }
+      }
+    }
+    std::byte*  block_ = nullptr;  // every column of this chunk, each kAlign-aligned
+    std::size_t block_bytes_ = 0;
+    std::size_t cap_ = 0;          // rows the block has room for
+    bool        sealed_flag_ = false;
   };
 
-  explicit soa(std::size_t chunk_rows = 65536) : chunk_rows_(chunk_rows) {
+  explicit soa(std::size_t chunk_rows = 65536) : chunk_rows_(chunk_rows ? chunk_rows : 1) {
     build_columns<T>("");
-    open_.cols.resize(columns_.size());
+    for (std::size_t c = 0; c < column_count; ++c) elem_[c] = columns_[c].elem_bytes;
+    init_open_();
+  }
+  soa(const soa& o)
+      : chunk_rows_(o.chunk_rows_), columns_(o.columns_), elem_(o.elem_), sealed_(o.sealed_), open_(o.open_),
+        sealed_rows_(o.sealed_rows_), next_cap_(o.next_cap_) {
+    bind_base_();
+  }
+  soa(soa&& o) noexcept
+      : chunk_rows_(o.chunk_rows_), columns_(std::move(o.columns_)), elem_(o.elem_), sealed_(std::move(o.sealed_)),
+        open_(std::move(o.open_)), sealed_rows_(o.sealed_rows_), next_cap_(o.next_cap_) {
+    bind_base_();
+    o.sealed_rows_ = 0;
+    o.init_open_();
+  }
+  soa& operator=(const soa& o) {
+    if (this != &o) *this = soa(o);
+    return *this;
+  }
+  soa& operator=(soa&& o) noexcept {
+    if (this != &o) {
+      chunk_rows_ = o.chunk_rows_;
+      columns_ = std::move(o.columns_);
+      elem_ = o.elem_;
+      sealed_ = std::move(o.sealed_);
+      open_ = std::move(o.open_);
+      sealed_rows_ = o.sealed_rows_;
+      next_cap_ = o.next_cap_;
+      bind_base_();
+      o.sealed_rows_ = 0;
+      o.init_open_();
+    }
+    return *this;
   }
 
   const std::vector<column_info>& columns() const { return columns_; }
   std::size_t rows() const { return sealed_rows_ + open_.rows; }
+  std::size_t chunk_rows() const { return chunk_rows_; }
 
   void push(const T& v) {
-    std::size_t c = 0;
-    push_fields(v, c);
-    if (++open_.rows == chunk_rows_) seal();
+    if (open_.rows == open_.cap_) [[unlikely]] grow_();
+    put_<0>(v, open_.rows);
+    if (++open_.rows == chunk_rows_) [[unlikely]] seal();
+  }
+
+  /// Decode directly from a zero-copy view<T> into columns without materializing an intermediate T.
+  void push(view<T> v) {
+    detail::guard_view_pointer(v.p);
+#if NANOM_GENERATION
+    detail::check_wire_access(v.arena, v.gen, v.p, wire_size_v<T>, "soa::push(view)");
+#endif
+    if (open_.rows == open_.cap_) [[unlikely]] grow_();
+    put_view_<0, T, 0>(v.p, v.dflt, open_.rows);
+    if (++open_.rows == chunk_rows_) [[unlikely]] seal();
+  }
+
+  /// Parse one T directly from wire `in` into columns without materializing an intermediate T.
+  /// Returns done{unit, rest} on success or an error / streaming incomplete on short input.
+  result<unit> push_wire(input in, std::endian dflt = std::endian::native) {
+    static_assert(detail::layout_ok<T>(),
+                  "struct layout invalid: non-bit fields must be byte-aligned, total whole bytes");
+    constexpr std::size_t n = wire_size_v<T>;
+    if (in.size() < n) return make_incomplete(in, n - in.size());
+#if NANOM_GENERATION
+    detail::check_wire_access(in.arena, in.gen, in.first, n, "soa::push_wire");
+#endif
+    if (open_.rows == open_.cap_) [[unlikely]] grow_();
+    put_view_<0, T, 0>(in.first, dflt, open_.rows);
+    if (++open_.rows == chunk_rows_) [[unlikely]] seal();
+    return done{unit{}, in.advance(n)};
+  }
+
+  /// Batch-decode every complete packed T record in `in` directly into columns with pre-reservation,
+  /// returning the remaining unconsumed trailing bytes (< wire_size_v<T>).
+  input push_wire_batch(input in, std::endian dflt = std::endian::native) {
+    static_assert(detail::layout_ok<T>(),
+                  "struct layout invalid: non-bit fields must be byte-aligned, total whole bytes");
+    constexpr std::size_t n = wire_size_v<T>;
+    if constexpr (n == 0) return in;
+    const std::size_t count = in.size() / n;
+    if (count == 0) return in;
+#if NANOM_GENERATION
+    detail::check_wire_access(in.arena, in.gen, in.first, count * n, "soa::push_wire_batch");
+#endif
+    reserve(count);
+    const std::byte* p = in.first;
+    for (std::size_t i = 0; i < count; ++i, p += n) {
+      if (open_.rows == open_.cap_) [[unlikely]] grow_();
+      put_view_<0, T, 0>(p, dflt, open_.rows);
+      if (++open_.rows == chunk_rows_) [[unlikely]] seal();
+    }
+    return in.advance(count * n);
+  }
+
+  /// Make room for `n` more rows in the open chunk now (capped at chunk_rows), so the next pushes
+  /// do not grow it. Purely an optimization; pushes work without it.
+  void reserve(std::size_t n) {
+    const std::size_t room = chunk_rows_ - open_.rows;
+    const std::size_t want = n >= room ? chunk_rows_ : open_.rows + n;
+    if (want > open_.cap_) regrow_(want);
   }
 
   /// Visit every chunk (sealed ones, then the open remainder if non-empty).
@@ -4082,32 +5512,151 @@ class soa {
   /// Force-seal the open chunk (e.g. before a final flush).
   void seal() {
     if (!open_.rows) return;
-    sealed_rows_ += open_.rows;
+    const std::size_t n = open_.rows;
     sealed_.push_back(std::move(open_));
-    open_ = {};
-    open_.cols.resize(columns_.size());
+    sealed_.back().freeze_();
+    sealed_rows_ += n;
+    // the next chunk starts at the size this one reached: a table that fills whole chunks gets
+    // chunk_rows at once, one sealed early and often (streaming flushes) stays small
+    next_cap_ = std::max(n, kFirstRows);
+    init_open_();
   }
 
  private:
+  static constexpr std::size_t kFirstRows = 256;
+
+  void init_open_() noexcept {
+    open_ = chunk{};
+    for (std::size_t c = 0; c < column_count; ++c) open_.cols[c].elem_ = elem_[c];
+    open_.rebind_();
+    base_.fill(nullptr);
+  }
+  void bind_base_() noexcept {
+    for (std::size_t c = 0; c < column_count; ++c) base_[c] = open_.cols[c].data_;
+  }
+
+  // Cold path: the open chunk is full (or was never allocated).
+  void grow_() {
+    constexpr std::size_t kMax = std::numeric_limits<std::size_t>::max();
+    std::size_t want;
+    if (open_.cap_) {
+      want = open_.cap_ > kMax / 2 ? chunk_rows_ : open_.cap_ * 2;
+    } else {
+      want = next_cap_;
+    }
+    regrow_(std::min(std::max<std::size_t>(want, 1), chunk_rows_));
+  }
+  void regrow_(std::size_t cap) {
+    constexpr std::size_t kMax = std::numeric_limits<std::size_t>::max();
+    std::array<std::size_t, column_count> off{};
+    std::size_t total = 0;
+    for (std::size_t c = 0; c < column_count; ++c) {
+      off[c] = total;
+      const std::size_t eb = elem_[c];
+      if (eb && cap > (kMax - (chunk::kAlign - 1)) / eb) throw std::bad_alloc{};
+      const std::size_t bytes_c = cap * eb;
+      const std::size_t aligned = ((bytes_c + chunk::kAlign - 1) / chunk::kAlign) * chunk::kAlign;
+      if (aligned > kMax - total) throw std::bad_alloc{};
+      total += aligned;
+    }
+    const std::size_t alloc_bytes = total ? total : chunk::kAlign;
+    std::byte* nb = chunk::alloc_(alloc_bytes);
+    for (std::size_t c = 0; c < column_count; ++c) {
+      if (open_.rows && elem_[c]) std::memcpy(nb + off[c], open_.cols[c].data_, open_.rows * elem_[c]);
+      open_.cols[c].data_ = nb + off[c];
+      base_[c] = nb + off[c];
+    }
+    open_.free_();
+    open_.block_ = nb;
+    open_.block_bytes_ = alloc_bytes;
+    open_.cap_ = cap;
+  }
+
+  // ---- the append path: one fixed-size store per leaf column, unrolled at compile time ----
+  template <std::size_t C, class F>
+  void put_(const F& v, std::size_t r) noexcept {
+    if constexpr (CustomWireCodec<F>) {
+      const auto col_v = detail::custom_column_value(v);
+      std::memcpy(base_[C] + r * sizeof(col_v), &col_v, sizeof(col_v));
+    } else if constexpr (Described<F>) {
+      put_fields_<C>(v, r, std::make_index_sequence<detail::field_count_v<F>>{});
+    } else if constexpr (detail::is_std_array_v<F>) {
+      if constexpr (std::tuple_size_v<F> > 0) {
+        using ED = typename detail::wire<typename F::value_type>::decoded;
+        std::array<ED, std::tuple_size_v<F>> d;
+        for (std::size_t i = 0; i < d.size(); ++i) d[i] = ED(v[i]);
+        static_assert(sizeof(d) == detail::soa_elem_bytes<F>());
+        std::memcpy(base_[C] + r * sizeof(d), &d, sizeof(d));
+      }
+    } else {
+      using D = typename detail::wire<F>::decoded;
+      const D d = D(v);
+      std::memcpy(base_[C] + r * sizeof(D), &d, sizeof(D));
+    }
+  }
+  template <std::size_t C, class F, std::size_t... I>
+  void put_fields_(const F& v, std::size_t r, std::index_sequence<I...>) noexcept {
+    (put_<C + detail::soa_leaf_offset<F, I>()>(
+         v.*(std::remove_cvref_t<decltype(std::get<I>(describe<F>::fields()))>::mem_ptr), r),
+     ...);
+  }
+
+  // the same stores, decoding each leaf straight from the wire bytes at its compile-time offset
+  template <std::size_t C, class F, std::size_t BitOff>
+  void put_view_(const std::byte* p, std::endian dflt, std::size_t r) noexcept {
+    if constexpr (CustomWireCodec<F>) {
+      const F decoded_v = detail::decode_field_at<F, BitOff>(p, dflt);
+      const auto col_v = detail::custom_column_value(decoded_v);
+      std::memcpy(base_[C] + r * sizeof(col_v), &col_v, sizeof(col_v));
+    } else if constexpr (Described<F>) {
+      put_view_fields_<C, F, BitOff>(p, dflt, r, std::make_index_sequence<detail::field_count_v<F>>{});
+    } else if constexpr (detail::is_byte_array_v<F>) {
+      if constexpr (std::tuple_size_v<F> > 0) {
+        std::memcpy(base_[C] + r * std::tuple_size_v<F>, p + BitOff / 8, std::tuple_size_v<F>);
+      }
+    } else if constexpr (detail::is_std_array_v<F>) {
+      if constexpr (std::tuple_size_v<F> > 0) {
+        using E = typename F::value_type;
+        using ED = typename detail::wire<E>::decoded;
+        constexpr std::size_t eb = detail::wire<E>::bits;
+        std::array<ED, std::tuple_size_v<F>> d;
+        for (std::size_t i = 0; i < d.size(); ++i) d[i] = detail::decode_field<E>(p, BitOff + i * eb, dflt);
+        static_assert(sizeof(d) == detail::soa_elem_bytes<F>());
+        std::memcpy(base_[C] + r * sizeof(d), &d, sizeof(d));
+      }
+    } else {
+      using D = typename detail::wire<F>::decoded;
+      const D d = detail::decode_field_at<F, BitOff>(p, dflt);
+      std::memcpy(base_[C] + r * sizeof(D), &d, sizeof(D));
+    }
+  }
+  template <std::size_t C, class F, std::size_t BaseBitOff, std::size_t... I>
+  void put_view_fields_(const std::byte* p, std::endian dflt, std::size_t r, std::index_sequence<I...>) noexcept {
+    constexpr auto offs = detail::field_bit_offsets<F>();
+    (put_view_<C + detail::soa_leaf_offset<F, I>(), detail::field_type_at<F, I>, BaseBitOff + offs[I]>(p, dflt, r),
+     ...);
+  }
+
+  // ---- column metadata (runtime names/Arrow formats, built once) ----
   template <class F>
   void build_columns(std::string prefix, std::string_view name = "") {
-    if constexpr (Described<F>) {
+    if constexpr (Described<F> && !CustomWireCodec<F>) {
       build_nested<F>(name.empty() ? prefix : prefix + std::string(name) + ".");
     } else {
       schema_field s = detail::field_schema<F>(name);
       column_info ci;
       ci.name = prefix + std::string(name);
       if (s.kind == dkind::fixed_bin || s.kind == dkind::list) {
-        // store fixed lists as flat fixed-size binary (elem×len bytes per row)
+        // store fixed lists as flat fixed-size binary (decoded elem * len bytes per row)
         ci.kind = dkind::fixed_bin;
-        ci.elem_bytes = detail::wire<F>::bits / 8;
+        ci.elem_bytes = detail::soa_elem_bytes<F>();
         schema_field bin = s;
         bin.kind = dkind::fixed_bin;
         bin.size = std::uint32_t(ci.elem_bytes);
         ci.arrow = arrow_format(bin);
       } else {
         ci.kind = s.kind;
-        ci.elem_bytes = sizeof(typename detail::wire<F>::decoded);
+        ci.elem_bytes = detail::soa_elem_bytes<F>();
         ci.arrow = arrow_format(s);
       }
       columns_.push_back(std::move(ci));
@@ -4120,36 +5669,14 @@ class soa {
     });
   }
 
-  template <class F>
-  void push_one(const F& v, std::size_t& c) {
-    if constexpr (Described<F>) {
-      push_fields(v, c);
-    } else if constexpr (detail::is_std_array_v<F>) {
-      auto& col = open_.cols[c++];
-      for (const auto& e : v) {
-        using ED = typename detail::wire<typename F::value_type>::decoded;
-        ED d = ED(e);
-        const auto* b = reinterpret_cast<const std::byte*>(&d);
-        col.insert(col.end(), b, b + sizeof(ED));
-      }
-    } else {
-      using D = typename detail::wire<F>::decoded;
-      D d = D(v);
-      auto& col = open_.cols[c++];
-      const auto* b = reinterpret_cast<const std::byte*>(&d);
-      col.insert(col.end(), b, b + sizeof(D));
-    }
-  }
-  template <class F>
-  void push_fields(const F& v, std::size_t& c) {
-    detail::for_each_field<F>([&](auto f) { push_one(v.*(decltype(f)::mem_ptr), c); });
-  }
-
-  std::size_t              chunk_rows_;
-  std::vector<column_info> columns_;
-  std::vector<chunk>       sealed_;
-  chunk                    open_;
-  std::size_t              sealed_rows_ = 0;
+  std::size_t                            chunk_rows_;
+  std::vector<column_info>               columns_;
+  std::array<std::size_t, column_count>  elem_{};
+  std::array<std::byte*, column_count>   base_{};  // the open chunk's column starts (hot path)
+  std::vector<chunk>                     sealed_;
+  chunk                                  open_;
+  std::size_t                            sealed_rows_ = 0;
+  std::size_t                            next_cap_ = kFirstRows;
 };
 }  // namespace nanom
 
@@ -4595,10 +6122,10 @@ struct ctx {
   }
   constexpr error to_error() const {
     error e;
-    e.offset = std::uint32_t(at && origin.base ? std::size_t(at - origin.base) : origin.offset());
+    e.offset = std::uint32_t(at && origin.base() ? std::size_t(at - origin.base()) : origin.offset());
     switch (f) {
       case fault::truncated:
-        e.kind = origin.live ? errk::incomplete : errk::err;
+        e.kind = origin.live() ? errk::incomplete : errk::err;
         e.expected = "more input";
         e.needed = need;
         break;
@@ -5030,6 +6557,593 @@ constexpr expected<M, error> lazy<M>::decode() const {
   M m{};
   if (!detail::tc::read_struct<M>(c, p, region_.last, depth_, m)) return unexpected<error>(c.to_error());
   return m;
+}
+
+}  // namespace nanom
+
+// nanom/dyn.hpp — parsers composed at RUN TIME (layout read from a spec, a schema,
+// a config file, …): a cheap type-erased parser handle plus combinators over
+// runtime-length collections of parsers.
+//
+//   nm::dyn<T>                         type-erased (input) -> result<T>; any parser converts to it
+//   nm::alt(range)                     first success over a runtime list (nom 8's alt([..]))
+//   nm::seq(range) / nm::seq_fold(..)  every parser of a runtime list, in order
+//   nm::length_fold(np, p, init, f)    count prefix, then that many p, folded (no vector)
+//   nm::dispatch(key, arms[, other])   parse a key, jump to its arm (tag -> parser table)
+//   nm::recursive<T>(build)            tie a recursive runtime grammar without leaking a cycle
+//
+// Everything here composes with the static combinators of nom.hpp in both
+// directions: a dyn<T> is a Parser, and every Parser converts to a dyn<T>.
+//
+// Design (see docs/RUNTIME_COMPOSE.md for the measurements behind it):
+//  * dyn<T> is two words: a function pointer and a pointer to an immutable,
+//    heap-allocated node holding the concrete parser. Copies bump a NON-atomic
+//    intrusive refcount (like Rust's Rc<dyn Fn>); calling never touches it.
+//    Stateless parsers (nm::u8, nm::be_u16, captureless lambdas …) need no node.
+//  * Calling is ONE indirect call through a thin convention,
+//        bool fn(const void* node, input& in, T* out, error* err)
+//    that writes the value / the error into caller-provided storage. A dyn
+//    calling a dyn (the runtime combinators below calling their children)
+//    never materializes an nm::result; only the outermost operator() does.
+//  * The runtime combinators return small static parser objects that share
+//    their (immutable) child list through the same refcount, so they are cheap
+//    to copy, inline into static code, and convert to dyn<T> with no extra hop.
+//
+// Lifetime and threading rules:
+//  * A dyn<T> owns (shares) its node; the node owns the parser by value.
+//    Building a tree and returning the root keeps every node alive; there is no
+//    separate arena or grammar object to keep around.
+//  * Refcounts are not atomic: copying / destroying handles that share nodes
+//    must not race (build a grammar on one thread). CALLING is const and
+//    refcount-free: one grammar may be used concurrently from many threads,
+//    provided the leaf parsers themselves are stateless (all of nanom's are).
+//  * Values a parser returns may view the input (nm::bytes, string_view) as
+//    usual; the grammar's lifetime is unrelated to the data's.
+//  * nm::recursive: the `self` handle given to the builder does not own the
+//    grammar (that would be a refcount cycle); it is valid while the dyn
+//    returned by recursive() (or any copy of it) is alive.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+// The thin entry points are tiny forwarding shims; make sure GCC inlines the
+// concrete parser into them (it otherwise sometimes keeps a call per layer).
+#if defined(__GNUC__) || defined(__clang__)
+# define NANOM_DYN_INLINE [[gnu::always_inline]] inline
+#else
+# define NANOM_DYN_INLINE inline
+#endif
+
+namespace nanom {
+
+template <class T> class dyn;
+
+namespace detail {
+
+// ---------------------------------------------------------------------------
+// shared immutable nodes: a header + payload, non-atomic intrusive refcount
+// ---------------------------------------------------------------------------
+struct dyn_node {
+  std::size_t refs = 1;
+  void (*destroy)(dyn_node*) noexcept = nullptr;
+};
+template <class X>
+struct dyn_box final : dyn_node {
+  X value;
+  template <class... A>
+  explicit dyn_box(A&&... a) : value(std::forward<A>(a)...) {
+    destroy = [](dyn_node* n) noexcept { delete static_cast<dyn_box*>(n); };
+  }
+};
+
+/// Owning handle to a dyn_node (Rc-like; not thread-safe to copy concurrently).
+class node_ref {
+  dyn_node* n_ = nullptr;
+ public:
+  node_ref() = default;
+  explicit node_ref(dyn_node* n) noexcept : n_(n) {}
+  node_ref(const node_ref& o) noexcept : n_(o.n_) { if (n_) ++n_->refs; }
+  node_ref(node_ref&& o) noexcept : n_(std::exchange(o.n_, nullptr)) {}
+  node_ref& operator=(node_ref o) noexcept { std::swap(n_, o.n_); return *this; }
+  ~node_ref() { if (n_ && --n_->refs == 0) n_->destroy(n_); }
+  dyn_node* get() const noexcept { return n_; }
+  std::size_t use_count() const noexcept { return n_ ? n_->refs : 0; }
+};
+
+/// Typed shared pointer to an immutable payload X (the runtime combinators'
+/// child lists / dispatch tables). Copying is one non-atomic increment.
+template <class X>
+class shared {
+  node_ref ref_;
+ public:
+  shared() = default;
+  template <class... A>
+  static shared make(A&&... a) {
+    shared s;
+    s.ref_ = node_ref(new dyn_box<X>(std::forward<A>(a)...));
+    return s;
+  }
+  const X& operator*() const noexcept { return static_cast<const dyn_box<X>*>(ref_.get())->value; }
+  const X* operator->() const noexcept { return &**this; }
+  std::size_t use_count() const noexcept { return ref_.use_count(); }
+};
+
+// ---------------------------------------------------------------------------
+// uninitialized storage for the thin calling convention
+// ---------------------------------------------------------------------------
+template <class T>
+union slot {
+  T v;
+  slot() noexcept {}
+  ~slot() requires std::is_trivially_destructible_v<T> = default;
+  ~slot() {}
+  void destroy() noexcept { if constexpr (!std::is_trivially_destructible_v<T>) v.~T(); }
+};
+
+/// Has a native thin entry point producing exactly T.
+template <class P, class T>
+concept thin_parser = requires(const P& p, input& in, T* out, error* err) {
+  { p.parse_into(in, out, err) } -> std::same_as<bool>;
+};
+
+/// Run any parser in the thin convention: on success construct *out and
+/// advance `in`; on failure construct *err (`in` is then unspecified).
+template <class T, class P>
+NANOM_DYN_INLINE bool call_into(const P& p, input& in, T* out, error* err) {
+  if constexpr (thin_parser<P, T>) {
+    return p.parse_into(in, out, err);
+  } else {
+    auto r = p(in);
+    if (!r) { std::construct_at(err, r.error()); return false; }
+    std::construct_at(out, std::move(r->value));
+    in = r->rest;
+    return true;
+  }
+}
+
+/// Build a result<T> from a thin entry point (the Parser-concept face of the
+/// static combinator objects below and of dyn<T>).
+template <class T, class F>
+inline result<T> as_result(input in, F&& thin) {
+  slot<T> v;
+  slot<error> e;
+  if (thin(in, &v.v, &e.v)) {
+    result<T> r{done<T>{std::move(v.v), in}};
+    v.destroy();
+    return r;
+  }
+  return unexp(e.v);
+}
+
+/// Conversion into T that never narrows an arithmetic value silently.
+template <class V, class T>
+concept lossless_to = std::convertible_to<V, T> &&
+    (!(std::is_arithmetic_v<std::remove_cvref_t<V>> && std::is_arithmetic_v<T>) ||
+     requires(V&& v) { T{std::forward<V>(v)}; });
+
+inline unexpected<error> no_alternatives(input in) { return make_err(in, "one of the alternatives"); }
+
+}  // namespace detail
+
+// ===========================================================================
+// dyn<T> — type-erased parser handle
+// ===========================================================================
+
+/// A type-erased parser `(input) -> result<T>`: nanom's Rc<dyn Fn>. Two words,
+/// cheap non-atomic copies, one indirect call per invocation. Any parser whose
+/// value converts losslessly to T converts implicitly:
+///
+///     nm::dyn<std::uint64_t> p = nm::be_u16;                       // no allocation
+///     nm::dyn<std::uint64_t> q = nm::map(nm::u8, [](auto b) { return b * 2u; });
+///
+/// A default-constructed dyn is empty; calling it fails with a recoverable error.
+template <class T>
+class dyn {
+ public:
+  using value_type = T;
+  /// The thin calling convention (see the header comment): construct *out and
+  /// advance `in` on success; construct *err on failure (`in` unspecified).
+  using thin_fn = bool (*)(const void* self, input& in, T* out, error* err);
+
+  dyn() = default;
+
+  template <Parser P>
+    requires(!std::same_as<std::remove_cvref_t<P>, dyn> &&
+             detail::lossless_to<parsed_t<P>, T>)
+  dyn(P p) {  // NOLINT(google-explicit-constructor): implicit by design
+    if constexpr (std::is_empty_v<P> && std::is_default_constructible_v<P>) {
+      fn_ = [](const void*, input& in, T* out, error* err) {
+        const P stateless{};
+        return detail::call_into<T>(stateless, in, out, err);
+      };
+    } else {
+      node_ = detail::node_ref(new detail::dyn_box<P>(std::move(p)));
+      fn_ = [](const void* node, input& in, T* out, error* err) {
+        const auto& box = *static_cast<const detail::dyn_box<P>*>(static_cast<const detail::dyn_node*>(node));
+        return detail::call_into<T>(box.value, in, out, err);
+      };
+    }
+  }
+
+  /// Parser-concept entry point.
+  result<T> operator()(input in) const {
+    return detail::as_result<T>(in, [this](input& i, T* o, error* e) { return fn_(node_.get(), i, o, e); });
+  }
+  /// Thin entry point for combinator authors: on success constructs *out (raw
+  /// storage) and advances `in`; on failure constructs *err.
+  bool parse_into(input& in, T* out, error* err) const { return fn_(node_.get(), in, out, err); }
+
+  /// False for a default-constructed handle.
+  explicit operator bool() const noexcept { return fn_ != &empty_fn; }
+  /// Number of handles sharing this node (0 for stateless parsers / empty).
+  std::size_t use_count() const noexcept { return node_.use_count(); }
+
+ private:
+  static bool empty_fn(const void*, input& in, T*, error* err) {
+    std::construct_at(err, make_err(in, "a parser (empty nm::dyn called)").error());
+    return false;
+  }
+  thin_fn fn_ = &empty_fn;
+  detail::node_ref node_;
+};
+
+/// Alias spelled like the rest of the vocabulary.
+template <class T> using dyn_parser = dyn<T>;
+
+// ===========================================================================
+// runtime-length combinators
+// ===========================================================================
+
+namespace detail {
+
+template <class R>
+using range_parser_t = std::remove_cvref_t<std::ranges::range_value_t<R>>;
+
+template <class R>
+concept parser_range = std::ranges::input_range<R> && Parser<range_parser_t<R>>;
+
+template <class R>
+auto to_shared_vector(R&& r) {
+  using P = range_parser_t<R>;
+  std::vector<P> v;
+  if constexpr (std::ranges::sized_range<R>) v.reserve(std::ranges::size(r));
+  for (auto&& p : r) v.emplace_back(std::forward<decltype(p)>(p));
+  return shared<const std::vector<P>>::make(std::move(v));
+}
+
+/// Static parser objects below derive from this to expose the Parser face.
+template <class Self, class T>
+struct thin_base {
+  using value_type = T;
+  result<T> operator()(input in) const {
+    return as_result<T>(in, [this](input& i, T* o, error* e) {
+      return static_cast<const Self*>(this)->parse_into(i, o, e);
+    });
+  }
+};
+
+template <class P>
+struct alt_range final : thin_base<alt_range<P>, parsed_t<P>> {
+  using V = parsed_t<P>;
+  shared<const std::vector<P>> kids;
+  bool parse_into(input& in, V* out, error* err) const {
+    bool have = false;
+    slot<error> tmp;
+    for (const P& k : *kids) {
+      input cur = in;
+      error* e = have ? &tmp.v : err;
+      if (call_into<V>(k, cur, out, e)) { in = cur; return true; }
+      if (e->kind != errk::err) {  // Failure / Incomplete: stop, propagate
+        if (have) *err = *e;
+        return false;
+      }
+      if (have && tmp.v.offset > err->offset) *err = tmp.v;  // keep the furthest error
+      have = true;
+    }
+    if (!have) { std::construct_at(err, no_alternatives(in).error()); return false; }
+    if (err->expected[0] == '\0') err->expected = "one of the alternatives";
+    return false;
+  }
+};
+
+template <class P, class Init, class F>
+struct seq_fold_range final
+    : thin_base<seq_fold_range<P, Init, F>, std::decay_t<std::invoke_result_t<const Init&>>> {
+  using V = parsed_t<P>;
+  using Acc = std::decay_t<std::invoke_result_t<const Init&>>;
+  shared<const std::vector<P>> kids;
+  Init init;
+  F f;
+  bool parse_into(input& in, Acc* out, error* err) const {
+    Acc acc = init();
+    for (const P& k : *kids) {
+      slot<V> v;
+      if (!call_into<V>(k, in, &v.v, err)) return false;
+      detail::apply_fold(f, acc, std::move(v.v));
+      v.destroy();
+    }
+    std::construct_at(out, std::move(acc));
+    return true;
+  }
+};
+
+template <class Init, bool = std::invocable<const Init&, std::size_t>>
+struct init_result { using type = std::decay_t<std::invoke_result_t<const Init&, std::size_t>>; };
+template <class Init>
+struct init_result<Init, false> { using type = std::decay_t<std::invoke_result_t<const Init&>>; };
+
+template <class N, class P, class Init, class F>
+struct length_fold_parser final
+    : thin_base<length_fold_parser<N, P, Init, F>, typename init_result<Init>::type> {
+  using V = parsed_t<P>;
+  using Acc = typename init_result<Init>::type;
+  N np;
+  P p;
+  Init init;
+  F f;
+  bool parse_into(input& in, Acc* out, error* err) const {
+    using C = parsed_t<N>;
+    slot<C> c;
+    if (!call_into<C>(np, in, &c.v, err)) return false;
+    const auto n = static_cast<std::size_t>(c.v);
+    c.destroy();
+    Acc acc = [&] {
+      if constexpr (std::invocable<const Init&, std::size_t>) return init(n);
+      else return init();
+    }();
+    for (std::size_t i = 0; i < n; ++i) {
+      slot<V> v;
+      const std::byte* before = in.first;
+      if (!call_into<V>(p, in, &v.v, err)) return false;
+      if (in.first == before) {  // nom's infinite-loop guard; also stops a hostile 2^64 count
+        v.destroy();
+        std::construct_at(err, make_err(in, "length_fold: element parser must consume input").error());
+        return false;
+      }
+      detail::apply_fold(f, acc, std::move(v.v));
+      v.destroy();
+    }
+    std::construct_at(out, std::move(acc));
+    return true;
+  }
+};
+
+template <class K>
+inline constexpr bool byte_key = sizeof(K) == 1 &&
+    (std::is_integral_v<K> || std::is_enum_v<K>);
+
+template <class K>
+constexpr std::size_t byte_index(K k) noexcept {
+  if constexpr (std::is_enum_v<K>) return static_cast<unsigned char>(static_cast<std::underlying_type_t<K>>(k));
+  else return static_cast<unsigned char>(k);
+}
+
+/// Lookup table built once from the arms: a 256-slot array for 1-byte keys, a
+/// dense offset vector for integral keys spanning <= 4096 values, else a
+/// sorted vector (binary search). First arm wins on duplicate keys.
+template <class KV, class KK, class T>
+struct dispatch_table {
+  using arm = std::pair<KK, dyn<T>>;
+  static constexpr bool byte_keyed = byte_key<KV>;
+  std::conditional_t<byte_keyed, std::array<dyn<T>, 256>, std::array<dyn<T>, 0>> byte_tab{};
+  std::vector<dyn<T>> dense;  // integral keys: dense[k - lo]
+  long long lo = 0;
+  std::vector<arm> sorted;    // everything else
+  dyn<T> otherwise;
+  bool use_dense = false;
+
+  dispatch_table(std::vector<arm> arms, dyn<T> other) : otherwise(std::move(other)) {
+    if constexpr (byte_keyed) {
+      for (auto& [k, p] : arms) {
+        auto& s = byte_tab[byte_index(KV(k))];
+        if (!s) s = std::move(p);
+      }
+      if (otherwise)
+        for (auto& s : byte_tab) if (!s) s = otherwise;
+    } else {
+      if constexpr (std::is_integral_v<KV> && std::is_integral_v<KK>) {
+        if (!arms.empty()) {
+          auto [mn, mx] = std::ranges::minmax(arms, {}, [](const arm& a) { return static_cast<long long>(a.first); });
+          const auto lo_k = static_cast<long long>(mn.first), hi_k = static_cast<long long>(mx.first);
+          if (static_cast<unsigned long long>(hi_k - lo_k) < 4096) {
+            use_dense = true;
+            lo = lo_k;
+            dense.resize(static_cast<std::size_t>(hi_k - lo_k) + 1);
+            for (auto& [k, p] : arms) {
+              auto& s = dense[static_cast<std::size_t>(static_cast<long long>(k) - lo)];
+              if (!s) s = std::move(p);
+            }
+            if (otherwise)
+              for (auto& s : dense) if (!s) s = otherwise;
+            return;
+          }
+        }
+      }
+      std::ranges::stable_sort(arms, [](const arm& a, const arm& b) { return a.first < b.first; });
+      auto dup = std::ranges::unique(arms, [](const arm& a, const arm& b) { return !(a.first < b.first) && !(b.first < a.first); });
+      arms.erase(dup.begin(), dup.end());
+      sorted = std::move(arms);
+    }
+  }
+
+  const dyn<T>* find(const KV& k) const {
+    if constexpr (byte_keyed) {
+      return &byte_tab[byte_index(k)];
+    } else {
+      if constexpr (std::is_integral_v<KV> && std::is_integral_v<KK>) {
+        if (use_dense) {
+          const auto i = static_cast<unsigned long long>(static_cast<long long>(k) - lo);
+          return i < dense.size() ? &dense[static_cast<std::size_t>(i)] : &otherwise;
+        }
+      }
+      auto it = std::ranges::lower_bound(sorted, k, [](const auto& a, const auto& b) { return a < b; },
+                                         &arm::first);
+      if (it != sorted.end() && !(k < it->first)) return &it->second;
+      return &otherwise;
+    }
+  }
+};
+
+template <class K, class KK, class T>
+struct dispatch_parser final : thin_base<dispatch_parser<K, KK, T>, T> {
+  using KV = parsed_t<K>;
+  K key;
+  shared<const dispatch_table<KV, KK, T>> table;
+  bool parse_into(input& in, T* out, error* err) const {
+    const input at = in;
+    slot<KV> k;
+    if (!call_into<KV>(key, in, &k.v, err)) return false;
+    const dyn<T>* arm = table->find(k.v);
+    k.destroy();
+    if (!*arm) {
+      std::construct_at(err, make_err(at, "a known dispatch key").error());
+      return false;
+    }
+    return arm->parse_into(in, out, err);
+  }
+};
+
+template <class T>
+struct recursive_cell { dyn<T> body; };
+
+template <class T>
+struct recursive_ref {  // non-owning: points into a recursive_cell kept alive by the root
+  const dyn<T>* target;
+  bool parse_into(input& in, T* out, error* err) const { return target->parse_into(in, out, err); }
+  result<T> operator()(input in) const { return (*target)(in); }
+};
+template <class T>
+struct recursive_root {
+  shared<recursive_cell<T>> cell;
+  bool parse_into(input& in, T* out, error* err) const { return cell->body.parse_into(in, out, err); }
+  result<T> operator()(input in) const { return cell->body(in); }
+};
+
+template <class P, class F>
+struct thin_map final
+    : thin_base<thin_map<P, F>, std::decay_t<std::invoke_result_t<const F&, parsed_t<P>&&>>> {
+  using V = parsed_t<P>;
+  using U = std::decay_t<std::invoke_result_t<const F&, V&&>>;
+  P p;
+  F f;
+  bool parse_into(input& in, U* out, error* err) const {
+    slot<V> v;
+    if (!call_into<V>(p, in, &v.v, err)) return false;
+    std::construct_at(out, f(std::move(v.v)));
+    v.destroy();
+    return true;
+  }
+};
+
+}  // namespace detail
+
+/// map(p, f) over a dyn<T> (or any runtime combinator below): same meaning as
+/// nom.hpp's map, but keeps the thin calling convention so that converting the
+/// result back to a dyn costs no intermediate nm::result. Selected
+/// automatically (more constrained overload).
+template <Parser P, class F>
+  requires detail::thin_parser<P, parsed_t<P>>
+constexpr auto map(P p, F f) {
+  return detail::thin_map<P, F>{{}, std::move(p), std::move(f)};
+}
+
+/// alt(range) — nom 8's `alt([p1, p2, …])` over a list built at run time: the
+/// first parser that succeeds wins; a recoverable error tries the next one;
+/// Failure (cut) and Incomplete stop and propagate. When all fail, the error
+/// that got furthest is reported (same as the variadic alt); an empty range
+/// fails at the input with "one of the alternatives". The elements are copied
+/// once into a shared immutable list, so the returned parser is cheap to copy.
+template <class R>
+  requires detail::parser_range<R>
+auto alt(R&& parsers) {
+  using P = detail::range_parser_t<R>;
+  return detail::alt_range<P>{{}, detail::to_shared_vector(std::forward<R>(parsers))};
+}
+
+/// seq_fold(range, init, f) — run every parser of a runtime list in order,
+/// folding the values: acc = init(); accepts either mutating f(acc&, value) -> void
+/// or functional f(acc, value) -> acc (like fold_many0). Any error propagates unchanged.
+template <class R, class Init, class F>
+  requires detail::parser_range<R> && std::invocable<const Init&> &&
+           (std::invocable<const F&, std::decay_t<std::invoke_result_t<const Init&>>&,
+                           parsed_t<detail::range_parser_t<R>>&&> ||
+            std::invocable<const F&, std::decay_t<std::invoke_result_t<const Init&>>&&,
+                           parsed_t<detail::range_parser_t<R>>&&>)
+auto seq_fold(R&& parsers, Init init, F f) {
+  using P = detail::range_parser_t<R>;
+  return detail::seq_fold_range<P, Init, F>{
+      {}, detail::to_shared_vector(std::forward<R>(parsers)), std::move(init), std::move(f)};
+}
+
+/// seq(range) — run every parser of a runtime list in order and collect the
+/// values into a std::vector (the runtime-length counterpart of seq(p...)'s
+/// tuple). An empty range yields an empty vector without consuming input.
+template <class R>
+  requires detail::parser_range<R>
+auto seq(R&& parsers) {
+  using V = parsed_t<detail::range_parser_t<R>>;
+  const std::size_t n = std::ranges::sized_range<R> ? std::size_t(std::ranges::size(parsers)) : 0;
+  return seq_fold(std::forward<R>(parsers),
+                  [n] { std::vector<V> v; v.reserve(n); return v; },
+                  [](std::vector<V>& acc, V&& v) { acc.push_back(std::move(v)); });
+}
+
+/// length_fold(np, p, init, f) — np yields a count N, then exactly N runs of p
+/// folded into an accumulator (the allocation-free sibling of length_count).
+/// init is called as init(N) when it accepts the count, else init(). An element
+/// that consumes nothing is an error (nom's infinite-loop guard).
+template <Parser N, Parser P, class Init, class F>
+  requires std::integral<parsed_t<N>>
+constexpr auto length_fold(N np, P p, Init init, F f) {
+  return detail::length_fold_parser<N, P, Init, F>{{}, std::move(np), std::move(p), std::move(init), std::move(f)};
+}
+
+/// dispatch(key, arms[, otherwise]) — parse a key, then run the arm registered
+/// for it (tag byte -> payload parser): the runtime `switch`. `arms` is any
+/// range of pair-likes {key, parser}; arm parsers convert to dyn<T>. 1-byte
+/// keys use a 256-slot table, compact integral keys a dense table, anything
+/// else (strings, wide sparse ints) a sorted table with binary search; the
+/// first arm wins on duplicates. An unknown key runs `otherwise` if given, else
+/// fails (recoverable) at the key's offset with "a known dispatch key". The
+/// key parser's own errors and the arm's errors propagate unchanged.
+template <Parser K, std::ranges::input_range R, class D = dyn<parsed_t<std::remove_cvref_t<
+              std::tuple_element_t<1, std::ranges::range_value_t<R>>>>>>
+  requires Parser<std::remove_cvref_t<std::tuple_element_t<1, std::ranges::range_value_t<R>>>>
+auto dispatch(K key, R&& arms, D otherwise = {}) {
+  using P = std::remove_cvref_t<std::tuple_element_t<1, std::ranges::range_value_t<R>>>;
+  using T = parsed_t<P>;
+  using KK = std::remove_cvref_t<std::tuple_element_t<0, std::ranges::range_value_t<R>>>;
+  using KV = parsed_t<K>;
+  using table = detail::dispatch_table<KV, KK, T>;
+  std::vector<typename table::arm> v;
+  for (auto&& a : arms) v.emplace_back(std::get<0>(a), dyn<T>(std::get<1>(a)));
+  return detail::dispatch_parser<K, KK, T>{
+      {}, std::move(key), detail::shared<const table>::make(std::move(v), dyn<T>(std::move(otherwise)))};
+}
+/// dispatch<T>(key, {{k1, p1}, {k2, p2}, …}) — braced-list form (T explicit).
+template <class T, Parser K>
+auto dispatch(K key, std::initializer_list<std::pair<parsed_t<K>, dyn<T>>> arms, dyn<T> otherwise = {}) {
+  return dispatch(std::move(key), std::vector<std::pair<parsed_t<K>, dyn<T>>>(arms), std::move(otherwise));
+}
+
+/// recursive<T>(build) — tie a recursive grammar built at run time. `build`
+/// receives a handle to the grammar being defined and returns its body:
+///
+///     nm::dyn<int> depth = nm::recursive<int>([](nm::dyn<int> self) {   // "((7))" -> 2
+///       std::vector<nm::dyn<int>> b{
+///           nm::map(nm::delimited(nm::chr('('), self, nm::chr(')')), [](int d) { return d + 1; }),
+///           nm::value(0, nm::digit1)};
+///       return nm::alt(b);
+///     });
+///
+/// `self` does not own the grammar (no refcount cycle, nothing leaks); it is
+/// valid as long as the returned dyn (or any copy of it) is alive.
+template <class T, class B>
+  requires std::invocable<B&, dyn<T>>
+dyn<T> recursive(B&& build) {
+  auto cell = detail::shared<detail::recursive_cell<T>>::make();
+  auto& body = const_cast<dyn<T>&>(cell->body);  // the one write, before anyone can call it
+  body = dyn<T>(std::forward<B>(build)(dyn<T>(detail::recursive_ref<T>{&cell->body})));
+  return dyn<T>(detail::recursive_root<T>{std::move(cell)});
 }
 
 }  // namespace nanom

@@ -1,6 +1,8 @@
 var searchData=
 [
-  ['seg_5fresult_0',['seg_result',['../namespacenanom.html#a552de83d4e047718d5d2c94279bc73d1',1,'nanom']]],
-  ['simplestruct_1',['SimpleStruct',['../namespacenanom__formats_1_1lance.html#a66c1a93b166368fb9369a2267cac9c74',1,'nanom_formats::lance']]],
-  ['status_2',['status',['../namespacenanom_1_1codec.html#ada27d192291ad74d6c036b2014974290',1,'nanom::codec']]]
+  ['le_0',['le',['../namespacenanom.html#a1bc4fb4ecfebd272419a2cb269c60d9f',1,'nanom']]],
+  ['le_5fu24_5ft_1',['le_u24_t',['../namespacenanom.html#aef45d653d3668db9716b2e3fa56a07ea',1,'nanom']]],
+  ['le_5fu48_5ft_2',['le_u48_t',['../namespacenanom.html#a1682f3a248a3cac0b6d61a35e58dfb59',1,'nanom']]],
+  ['le_5fuint_3',['le_uint',['../namespacenanom.html#a7e3e77d82f5e5170a20d40edabd5d450',1,'nanom']]],
+  ['lresult_4',['lresult',['../namespacenanom_1_1layout.html#a31e7e64fee9d9c13656a5388a7926bfc',1,'nanom::layout']]]
 ];

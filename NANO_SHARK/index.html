@@ -6,35 +6,35 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A header-only C++23/26 parser-combinator library for binary formats, modeled on Rust's nom — with struct reflection (macro-free under C++26 P2996), Arrow/Avro/JSON/CSV schemas, and columnar storage. Zero-copy; at parity with stable Rust nom on streaming pcapng.">
+        <meta name="description" content="Parse and craft binary formats in C++23 with Rust nom's vocabulary: describe a header once as a struct, then read it, write it, check it and turn it into Arrow columns. Header-only, zero-copy, at parity with stable Rust nom on streaming pcapng.">
       
       
       
         <link rel="canonical" href="https://yoavbendor.github.io/nanom/NANO_SHARK/">
       
       
-        <link rel="prev" href="../P2996_COMPAT/">
+        <link rel="prev" href="../LAYOUT/">
       
       
-        <link rel="next" href="../TAGGED/">
+        <link rel="next" href="../GPU/">
       
       
         
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
-        <title>nanom_shark tutorial - nanom</title>
+        <title>nanom_shark (packets) - nanom</title>
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -133,7 +133,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              nanom_shark tutorial
+              nanom_shark (packets)
             
           </span>
         </div>
@@ -307,15 +307,31 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../RUST_SAFETY_REVIEW/" class="md-nav__link">
+    
+    
+    
+    
+      
         
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Safety for Rust reviewers
+    Learn
   
 
     
@@ -323,94 +339,22 @@
   
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../MEMORY_SAFETY/" class="md-nav__link">
+            <span class="md-nav__icon md-icon"></span>
+          </label>
         
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
   
-  
-  <span class="md-ellipsis">
-    
-  
-    Memory safety
-  
-
-    
-  </span>
-  
+    Learn
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../COMPILE_TIME_SAFETY/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Compile-time safety (strict profile)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../THREAT_MODEL/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Threat model
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
   
@@ -435,9 +379,66 @@
     </li>
   
 
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RECIPES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
-      
-      
+  
+    Recipes (parse and craft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples (parse and craft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
   
   
   
@@ -450,7 +451,7 @@
   <span class="md-ellipsis">
     
   
-    Cheat sheet (nom → nanom)
+    Cheat sheet (nom → nanom → craft)
   
 
     
@@ -462,22 +463,23 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
   
     <li class="md-nav__item">
-      <a href="../NOM_PARITY_AUDIT/" class="md-nav__link">
+      <a href="../CRAFTING/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    nom parity audit
+    Crafting (writing formats)
   
 
     
@@ -489,22 +491,23 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
   
     <li class="md-nav__item">
-      <a href="../design/" class="md-nav__link">
+      <a href="../SYMMETRY/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Design
+    Read ↔ write symmetry
   
 
     
@@ -516,9 +519,66 @@
     </li>
   
 
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GOTCHAS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
-      
-      
+  
+    Gotchas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HEADERS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Header map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
   
   
   
@@ -543,9 +603,382 @@
     </li>
   
 
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
     
       
       
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Extend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EXTENDING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extending nanom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EXTENSIONS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensions & protocol toolkit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RUNTIME_COMPOSE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime-composed parsers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ADVANCED_CPP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced C++ used in nanom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formats & modules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Formats & modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TAGGED/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tagged messages (Thrift, Parquet)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PROTOBUF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Protobuf (Lance metadata)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COLUMNAR/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Columnar kernels and codecs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LAYOUT_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON layouts: guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LAYOUT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON layouts: reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
   
   
     
@@ -567,7 +1000,7 @@
   <span class="md-ellipsis">
     
   
-    nanom_shark tutorial
+    nanom_shark (packets)
   
 
     
@@ -585,7 +1018,7 @@
   <span class="md-ellipsis">
     
   
-    nanom_shark tutorial
+    nanom_shark (packets)
   
 
     
@@ -745,6 +1178,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#projection-decode-only-the-tables-you-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Projection: decode only the tables you read
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#streaming-buffer-tokens-without-allocating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming: buffer tokens without allocating
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#segmented-input-parsing-across-disjoint-byte-ranges" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -822,6 +1277,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#writing-packets-and-captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing packets and captures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -839,22 +1316,23 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
   
     <li class="md-nav__item">
-      <a href="../TAGGED/" class="md-nav__link">
+      <a href="../GPU/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Tagged messages (Thrift, Parquet)
+    GPU / bulk decode
   
 
     
@@ -866,84 +1344,11 @@
     </li>
   
 
-    
+              
+            
+          </ul>
+        </nav>
       
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../PROTOBUF/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Protobuf (Lance metadata)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../COLUMNAR/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Columnar kernels and codecs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../WRITERS/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Plan: writing (Parquet, then Lance)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -968,10 +1373,255 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_16" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_16" id="__nav_16_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trust
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Trust
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TRUST/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety and speed at a glance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TESTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it is tested
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RUST_SAFETY_REVIEW/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety for Rust reviewers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MEMORY_SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPILE_TIME_SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compile-time safety (strict profile)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREAT_MODEL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../NOM_PARITY_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nom parity audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
             
   
   
@@ -989,8 +1639,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_16_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_16">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1015,6 +1665,34 @@
     
   
     vs Rust nom (streaming pcapng)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PERF_NETWORK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network decode and crafting
   
 
     
@@ -1063,14 +1741,193 @@
   
   
     <li class="md-nav__item">
-      <a href="../GPU/" class="md-nav__link">
+      <a href="https://yoavbendor.github.io/nanom/dev/bench/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    GPU / bulk
+    Live benchmark chart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internals
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Internals
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOT_PATH_LAYOUT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hot-path layout (input / error / result)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WRITERS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan: writing (Parquet, then Lance)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BACKLOG/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backlog
   
 
     
@@ -1106,33 +1963,6 @@
     
   
     API reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="https://yoavbendor.github.io/nanom/dev/bench/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Live benchmark chart
   
 
     
@@ -1306,6 +2136,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#projection-decode-only-the-tables-you-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Projection: decode only the tables you read
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#streaming-buffer-tokens-without-allocating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming: buffer tokens without allocating
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#segmented-input-parsing-across-disjoint-byte-ranges" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1379,6 +2231,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-packets-and-captures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing packets and captures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1503,8 +2377,8 @@ user-written portion of that file:</p>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">};</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">NANOM_DESCRIBE</span><span class="p">(</span><span class="n">foo</span><span class="o">::</span><span class="n">FooHeader</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">flags</span><span class="p">,</span><span class="w"> </span><span class="n">tag</span><span class="p">);</span>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1">// 2. The row: reuse nanom_shark&#39;s Node&lt;&gt; envelope so the wire struct&#39;s own fields flatten into</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1">//    &quot;body.&lt;field&gt;&quot; columns -- no field is retyped.</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1">// 2. The row: reuse nanom_shark's Node&lt;&gt; envelope so the wire struct's own fields flatten into</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="c1">//    "body.&lt;field&gt;" columns -- no field is retyped.</span>
 <a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">using</span><span class="w"> </span><span class="n">FooNode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">Node</span><span class="o">&lt;</span><span class="n">FooHeader</span><span class="o">&gt;</span><span class="p">;</span>
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1">// 3. The protocol.</span>
@@ -1512,7 +2386,7 @@ user-written portion of that file:</p>
 <a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="k">using</span><span class="w"> </span><span class="n">trigger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">udp_port</span><span class="o">&lt;</span><span class="mi">1234</span><span class="o">&gt;</span><span class="p">;</span><span class="w">  </span><span class="c1">// compile-time constant -&gt; a plain `==` chain</span>
 <a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">  </span><span class="k">using</span><span class="w"> </span><span class="n">state</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">no_state</span><span class="p">;</span><span class="w">        </span><span class="c1">// stateless</span>
 <a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
-<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">tables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">table_spec</span><span class="o">&lt;</span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">&quot;foo&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">FooNode</span><span class="o">&gt;&gt;</span><span class="p">{};</span>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">tables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">table_spec</span><span class="o">&lt;</span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">"foo"</span><span class="p">,</span><span class="w"> </span><span class="n">FooNode</span><span class="o">&gt;&gt;</span><span class="p">{};</span>
 <a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
 <a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">decode_ctx</span><span class="o">&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">nanom</span><span class="o">::</span><span class="n">seg_input</span><span class="w"> </span><span class="n">in</span><span class="p">,</span><span class="w"> </span><span class="n">state</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">t</span><span class="p">,</span>
 <a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="w">                    </span><span class="n">nanom_shark</span><span class="o">::</span><span class="n">PacketJson</span><span class="o">*</span><span class="w"> </span><span class="n">json</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -1520,9 +2394,9 @@ user-written portion of that file:</p>
 <a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="w">    </span><span class="c1">// payload and for a reassembled datagram alike.</span>
 <a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nanom</span><span class="o">::</span><span class="n">strct_seg</span><span class="o">&lt;</span><span class="n">FooHeader</span><span class="o">&gt;</span><span class="p">()(</span><span class="n">in</span><span class="p">);</span>
 <a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
-<a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a><span class="w">    </span><span class="n">t</span><span class="p">.</span><span class="k">template</span><span class="w"> </span><span class="n">get</span><span class="o">&lt;</span><span class="s">&quot;foo&quot;</span><span class="o">&gt;</span><span class="p">().</span><span class="n">push</span><span class="p">(</span>
+<a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a><span class="w">    </span><span class="n">t</span><span class="p">.</span><span class="k">template</span><span class="w"> </span><span class="n">get</span><span class="o">&lt;</span><span class="s">"foo"</span><span class="o">&gt;</span><span class="p">().</span><span class="n">push</span><span class="p">(</span>
 <a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a><span class="w">        </span><span class="n">FooNode</span><span class="p">{</span><span class="n">c</span><span class="p">.</span><span class="n">packet_id</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">datagram_id</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">is_reassembled</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">});</span>
-<a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">json</span><span class="p">)</span><span class="w"> </span><span class="n">json</span><span class="o">-&gt;</span><span class="n">add_layer</span><span class="p">(</span><span class="s">&quot;foo&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">);</span>
+<a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">json</span><span class="p">)</span><span class="w"> </span><span class="n">json</span><span class="o">-&gt;</span><span class="n">add_layer</span><span class="p">(</span><span class="s">"foo"</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">);</span>
 <a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a><span class="w">  </span><span class="p">}</span>
 <a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a><span class="p">};</span>
 <a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>
@@ -1587,12 +2461,12 @@ nanom itself is built in C++23 macro mode or C++26 reflection mode.</p>
 plus the existing <code>nanom::soa&lt;Row&gt;</code>. The table <strong>set</strong> is not hand-written; it is derived from the
 registered protocol type list. Each protocol declares its own named tables, and
 <code>tables_of&lt;decoder&lt;...&gt;&gt;</code> concatenates them:</p>
-<div class="language-cpp highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">struct</span><span class="w"> </span><span class="nc">CoreL2L3</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// the base Eth/VLAN/IP/UDP/TCP walk&#39;s own tables</span>
+<div class="language-cpp highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">struct</span><span class="w"> </span><span class="nc">CoreL2L3</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// the base Eth/VLAN/IP/UDP/TCP walk's own tables</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">tables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table_spec</span><span class="o">&lt;</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">&quot;packets&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">PacketRow</span><span class="o">&gt;</span><span class="p">,</span><span class="w">  </span><span class="c1">// one row per captured frame, decode-outcome-agnostic</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">&quot;eth&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">EthNode</span><span class="o">&gt;</span><span class="p">,</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">&quot;vlan&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">VlanNode</span><span class="o">&gt;</span><span class="p">,</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">&quot;ipv4&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">Ipv4Node</span><span class="o">&gt;</span><span class="p">,</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">"packets"</span><span class="p">,</span><span class="w"> </span><span class="n">PacketRow</span><span class="o">&gt;</span><span class="p">,</span><span class="w">  </span><span class="c1">// one row per captured frame, decode-outcome-agnostic</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">"eth"</span><span class="p">,</span><span class="w"> </span><span class="n">EthNode</span><span class="o">&gt;</span><span class="p">,</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">"vlan"</span><span class="p">,</span><span class="w"> </span><span class="n">VlanNode</span><span class="o">&gt;</span><span class="p">,</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">      </span><span class="n">table_decl</span><span class="o">&lt;</span><span class="s">"ipv4"</span><span class="p">,</span><span class="w"> </span><span class="n">Ipv4Node</span><span class="o">&gt;</span><span class="p">,</span>
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">      </span><span class="cm">/* ipv6, udp, tcp, ipv4_frag, ipv6_frag, datagram */</span><span class="o">&gt;</span><span class="p">{};</span>
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">};</span>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
@@ -1600,7 +2474,7 @@ registered protocol type list. Each protocol declares its own named tables, and
 <a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="k">using</span><span class="w"> </span><span class="n">AllTables</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="n">tables_of</span><span class="o">&lt;</span><span class="n">default_decoder</span><span class="o">&gt;</span><span class="p">;</span>
 <a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
 <a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">AllTables</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
-<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="n">t</span><span class="p">.</span><span class="n">get</span><span class="o">&lt;</span><span class="s">&quot;eth&quot;</span><span class="o">&gt;</span><span class="p">().</span><span class="n">push</span><span class="p">(</span><span class="n">row</span><span class="p">);</span><span class="w">                                    </span><span class="c1">// compile-time name lookup</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="n">t</span><span class="p">.</span><span class="n">get</span><span class="o">&lt;</span><span class="s">"eth"</span><span class="o">&gt;</span><span class="p">().</span><span class="n">push</span><span class="p">(</span><span class="n">row</span><span class="p">);</span><span class="w">                                    </span><span class="c1">// compile-time name lookup</span>
 <a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="n">t</span><span class="p">.</span><span class="n">for_each_table</span><span class="p">([](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">soa</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">});</span><span class="w">  </span><span class="c1">// generic iteration</span>
 </code></pre></div>
 <p>Two protocols declaring tables with the same name is a <code>static_assert</code>, not a silent collision.</p>
@@ -1620,8 +2494,10 @@ mechanism that makes it so.</p>
 <h3 id="the-decode-pass">The decode pass<a class="headerlink" href="#the-decode-pass" title="Permanent link">&para;</a></h3>
 <p><code>run_decode_pass()</code> (<code>nanom_shark/decode_pass.hpp</code>) is the one entry point every sink drains from:</p>
 <ol>
-<li><code>nmpcap::scan_blocks()</code> walks the pcap/pcapng container structure (SHB/IDB/EPB or legacy pcap
-   records) — reused verbatim from <code>examples/nanotins_parity/</code>.</li>
+<li><code>nmpcap::for_each_block()</code> walks the pcap/pcapng container structure (SHB/IDB/EPB or legacy
+   pcap records) — reused from <code>examples/nanotins_parity/</code> — and each block is decoded the moment
+   the walk reaches it, in one pass over the file (<code>scan_blocks()</code> is the same walk collecting a
+   <code>BlockRef</code> vector, for callers that want one).</li>
 <li>For each packet, <code>PacketRow{packet_id, file_offset, caplen, origlen}</code> is pushed unconditionally
    (regardless of decode outcome) — this is the table a byte-level sink anchors back to raw file bytes
    with (see <a href="#the-heavier-sinks-nanoshark">below</a>).</li>
@@ -1646,7 +2522,23 @@ mechanism that makes it so.</p>
 </ol>
 <p>A malformed layer stops <strong>that packet's</strong> walk only (nanom's existing <code>walk_packet</code> contract) —
 <code>run_decode_pass()</code> itself returns <code>false</code> only when the pcap/pcapng container scan fails outright (a
-corrupt file, not a corrupt packet).</p>
+corrupt file, not a corrupt packet); the packets before the malformed block are in the tables by
+then.</p>
+<h3 id="projection-decode-only-the-tables-you-read">Projection: decode only the tables you read<a class="headerlink" href="#projection-decode-only-the-tables-you-read" title="Permanent link">&para;</a></h3>
+<p>Every table starts enabled. <code>tables.enable_only({"packets", "someip"})</code>,
+<code>tables.set_enabled("eth", false)</code> or <code>tables.set_all_enabled(false)</code> switch tables off before the
+pass; a disabled table stores no rows and allocates nothing, and a protocol whose tables are <strong>all</strong>
+disabled is not even parsed (unless a JSON sink is attached — it still gets every layer). The base
+L2–L4 walk always runs, because it feeds every dispatch point. On the automotive benchmark capture,
+keeping only <code>packets</code> + <code>someip</code> takes the full decode from ~250 to ~175 ns/packet
+(<a href="../PERF_NETWORK/">PERF_NETWORK.md</a>).</p>
+<h3 id="streaming-buffer-tokens-without-allocating">Streaming: buffer tokens without allocating<a class="headerlink" href="#streaming-buffer-tokens-without-allocating" title="Permanent link">&para;</a></h3>
+<p><code>StreamingDecodeSession::feed_epb</code> reports freed caller buffers in <code>FeedResult::released</code>, a
+<code>defrag::token_list</code>: the usual handful of tokens live inline in the result, so a tracked feed does
+not allocate per packet (it used to return a fresh <code>std::vector</code> every call). It reads like the
+vector did — <code>size()</code>, <code>[]</code>, <code>begin()</code>/<code>end()</code>, range-for, <code>std::find</code> — and <code>.to_vector()</code> makes a
+real one. <code>ReassemblyTable::retire(id, token_list&amp;)</code> and <code>evict_stale(now, callback)</code> are the
+non-allocating forms of <code>retire(id)</code> / <code>evict_stale(now)</code>, which remain.</p>
 <h3 id="segmented-input-parsing-across-disjoint-byte-ranges">Segmented input: parsing across disjoint byte ranges<a class="headerlink" href="#segmented-input-parsing-across-disjoint-byte-ranges" title="Permanent link">&para;</a></h3>
 <p><code>nanom/segmented.hpp</code> is the library layer that makes zero-copy reassembly possible — a general nanom
 feature, not nanom_shark-specific, but reassembly is its motivating consumer. It parses a logical
@@ -1697,17 +2589,17 @@ writer wants. <code>chunk_count()</code> and <code>chunk_at(i)</code> are the sa
 which is all <code>std::views</code> needs:</p>
 <div class="language-cpp highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ranges&gt;</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">tbl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tables</span><span class="p">.</span><span class="n">get</span><span class="o">&lt;</span><span class="s">&quot;udp&quot;</span><span class="o">&gt;</span><span class="p">().</span><span class="n">soa</span><span class="p">();</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">tbl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tables</span><span class="p">.</span><span class="n">get</span><span class="o">&lt;</span><span class="s">"udp"</span><span class="o">&gt;</span><span class="p">().</span><span class="n">soa</span><span class="p">();</span>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1">// leaf-column indices come from the table&#39;s own flattened, dotted column list — a one-time lookup,</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="c1">// leaf-column indices come from the table's own flattened, dotted column list — a one-time lookup,</span>
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="c1">// not a per-row cost</span>
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="k">auto</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">want</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">cs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tbl</span><span class="p">.</span><span class="n">columns</span><span class="p">();</span>
 <a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">ranges</span><span class="o">::</span><span class="n">find_if</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">want</span><span class="p">;</span><span class="w"> </span><span class="p">})</span>
 <a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">                     </span><span class="o">-</span><span class="w"> </span><span class="n">cs</span><span class="p">.</span><span class="n">begin</span><span class="p">());</span>
 <a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">};</span>
-<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">sport_col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">col</span><span class="p">(</span><span class="s">&quot;body.src_port&quot;</span><span class="p">);</span>
-<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">dport_col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">col</span><span class="p">(</span><span class="s">&quot;body.dst_port&quot;</span><span class="p">);</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">sport_col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">col</span><span class="p">(</span><span class="s">"body.src_port"</span><span class="p">);</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">dport_col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">col</span><span class="p">(</span><span class="s">"body.dst_port"</span><span class="p">);</span>
 <a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>
 <a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="c1">// the chunks, as a range you can compose with</span>
 <a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="k">auto</span><span class="w"> </span><span class="n">chunks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">views</span><span class="o">::</span><span class="n">iota</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">tbl</span><span class="p">.</span><span class="n">chunk_count</span><span class="p">())</span>
@@ -1724,6 +2616,10 @@ which is all <code>std::views</code> needs:</p>
 <a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a><span class="w">  </span><span class="p">}</span>
 <a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a><span class="p">}</span>
 </code></pre></div>
+<p>A chunk's <code>cols[i]</code> is a read-only byte buffer (<code>data()</code>, <code>size()</code>, <code>begin()</code>/<code>end()</code>, <code>[]</code>) whose
+storage the chunk owns: every column of a chunk lives in one 64-byte-aligned allocation, so
+<code>push()</code> is one fixed-size store per column at <code>base + row * width</code>, with no per-field growth
+check. A sealed chunk's column pointers stay valid for the life of the <code>soa</code>.</p>
 <p><code>soa.hpp</code> itself takes no dependency on <code>&lt;ranges&gt;</code>: the two accessors are an index and a subscript, and
 the pipeline is assembled entirely on the caller's side, so a build that never composes anything pays
 nothing for the ability. <code>tests/test_nanom.cpp</code>'s <code>test_soa</code> asserts the indexed view and
@@ -1764,6 +2660,54 @@ every other table joins back to it by <code>packet_id</code> alone and never tou
 special case is a compile-time <code>if constexpr</code> on the row type with the name check nested inside, and
 nanoshark's <code>check_lance.py</code> asserts both directions of it — <code>payload_ref</code> present on <code>packets</code> with the
 recorded offsets, and absent from every other table.</p>
+<h2 id="writing-packets-and-captures">Writing packets and captures<a class="headerlink" href="#writing-packets-and-captures" title="Permanent link">&para;</a></h2>
+<p>Every reader here has a writer, each checked by that reader in
+<a href="https://github.com/yoavbendor/nanom/blob/main/tests/nanom_shark_test_writers.cpp"><code>tests/nanom_shark_test_writers.cpp</code></a>,
+which builds one pcapng with a frame from each and decodes it with <code>run_decode_pass</code>:</p>
+<table>
+<thead>
+<tr>
+<th>header</th>
+<th>writes</th>
+<th>checked by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pcap_write.hpp</code></td>
+<td><code>write_pcap_header</code> / <code>write_pcap_packet</code>, <code>write_pcapng_header</code> / <code>write_pcapng_interface</code> / <code>write_pcapng_packet</code>, either byte order, into any byte sink</td>
+<td>the same bytes as scapy's <code>wrpcap</code>; <code>scan_blocks</code> + <code>parse_epb</code></td>
+</tr>
+<tr>
+<td><code>fragment.hpp</code></td>
+<td><code>fragment::ipv4(hdr, payload, mtu)</code>, <code>fragment::ipv6(hdr, id, payload, mtu)</code></td>
+<td>the same bytes as scapy's <code>fragment()</code>; reassembled by the decode pass, out of order</td>
+</tr>
+<tr>
+<td><code>someip_write.hpp</code></td>
+<td><code>someip::sd_message</code>: offer / find service, subscribe eventgroup, IPv4 / IPv6 endpoint options</td>
+<td>the SD walker; the scapy-checked message of <a href="https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp">someip_sd.cpp</a></td>
+</tr>
+<tr>
+<td><code>gptp_write.hpp</code></td>
+<td><code>nmgptp::sync</code>, <code>follow_up</code> (802.1AS TLV), <code>pdelay_req</code>, <code>pdelay_resp</code>, <code>pdelay_resp_follow_up</code></td>
+<td>the gPTP decoder's rows</td>
+</tr>
+<tr>
+<td><code>lldp_write.hpp</code></td>
+<td><code>lldp::lldpdu{}.chassis_id(...).port_id(...).ttl(...)...finish()</code></td>
+<td>the LLDP decoder's rows (and scapy's LLDP layer)</td>
+</tr>
+</tbody>
+</table>
+<p>The writers are separate headers: <code>nanom_shark.hpp</code> stays read-only.</p>
+<h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
+<p><a href="../PERF_NETWORK/">PERF_NETWORK.md</a> has the numbers: on a synthetic 1.05 M-packet automotive capture
+(<code>bench/automotive_gen.py</code>, <code>bench/nanom_shark_bench.cpp</code>), the full decode into every table runs at
+~250 ns/packet, ~1.6 k instructions/packet and 0.19 heap allocations/packet (one reassembled
+datagram's bookkeeping, nothing per ordinary packet), against ~600 ns, ~7.4 k instructions and a
+vector growth path before; what remains is mostly memory — reading the file and first-touching
+~167 bytes/packet of fresh table columns.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../design/">Design</a> — the <code>describe&lt;T&gt;</code> seam, zero-copy views, error model (the ideas nanom_shark
@@ -1806,7 +2750,7 @@ recorded offsets, and absent from every other table.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../P2996_COMPAT/" class="md-footer__link md-footer__link--prev" aria-label="Previous: C++26 reflection">
+          <a href="../LAYOUT/" class="md-footer__link md-footer__link--prev" aria-label="Previous: JSON layouts: reference">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1816,20 +2760,20 @@ recorded offsets, and absent from every other table.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                C++26 reflection
+                JSON layouts: reference
               </div>
             </div>
           </a>
         
         
           
-          <a href="../TAGGED/" class="md-footer__link md-footer__link--next" aria-label="Next: Tagged messages (Thrift, Parquet)">
+          <a href="../GPU/" class="md-footer__link md-footer__link--next" aria-label="Next: GPU / bulk decode">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Tagged messages (Thrift, Parquet)
+                GPU / bulk decode
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1886,10 +2830,10 @@ recorded offsets, and absent from every other table.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "content.code.annotate", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "content.code.annotate", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

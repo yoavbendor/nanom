@@ -6,5 +6,6 @@ var searchData=
   ['indexsection_3',['IndexSection',['../structnanom__formats_1_1lance_1_1IndexSection.html',1,'nanom_formats::lance']]],
   ['inlinebitpacking_4',['InlineBitpacking',['../structnanom__formats_1_1lance_1_1InlineBitpacking.html',1,'nanom_formats::lance']]],
   ['input_5',['input',['../structnanom_1_1input.html',1,'nanom']]],
-  ['inttype_6',['IntType',['../structnanom__formats_1_1parquet_1_1IntType.html',1,'nanom_formats::parquet']]]
+  ['inttype_6',['IntType',['../structnanom__formats_1_1parquet_1_1IntType.html',1,'nanom_formats::parquet']]],
+  ['iterator_7',['iterator',['../structnanom_1_1layout_1_1record__set_1_1iterator.html',1,'nanom::layout::record_set']]]
 ];

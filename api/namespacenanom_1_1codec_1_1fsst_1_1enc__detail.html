@@ -104,11 +104,18 @@ $(document).ready(function(){initNavTree('namespacenanom_1_1codec_1_1fsst_1_1enc
 Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1symbol.html">symbol</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1trainer.html">trainer</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The state of one training run: the current table and the counts of one round over the sample.  <a href="structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1trainer.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
 <tr class="memitem:a0093e8c34b234d923797de9c7fb30e38" id="r_a0093e8c34b234d923797de9c7fb30e38"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a0093e8c34b234d923797de9c7fb30e38">value_list</a> = std::vector&lt; std::span&lt; const std::byte &gt; &gt;</td></tr>
 <tr class="separator:a0093e8c34b234d923797de9c7fb30e38"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a149ae0a6419ea885fc3ade87b65ee523" id="r_a149ae0a6419ea885fc3ade87b65ee523"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a149ae0a6419ea885fc3ade87b65ee523">candidate</a> = std::pair&lt; std::pair&lt; std::uint64_t, unsigned &gt;, std::uint64_t &gt;</td></tr>
+<tr class="separator:a149ae0a6419ea885fc3ade87b65ee523"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a37618f0504a6972a3f4319018a5eb1df" id="r_a37618f0504a6972a3f4319018a5eb1df"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a37618f0504a6972a3f4319018a5eb1df">ranked_symbol</a> = std::pair&lt; std::uint64_t, std::pair&lt; std::uint64_t, unsigned &gt; &gt;</td></tr>
+<tr class="separator:a37618f0504a6972a3f4319018a5eb1df"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
@@ -121,6 +128,9 @@ Functions</h2></td></tr>
 <tr class="separator:a55e8ce64dc07e476106c3cf53cabbd37"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac0a9a6a9dc36982d93682e0840bb489a" id="r_ac0a9a6a9dc36982d93682e0840bb489a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#ac0a9a6a9dc36982d93682e0840bb489a">reset</a> (<a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a> &amp;e)</td></tr>
 <tr class="separator:ac0a9a6a9dc36982d93682e0840bb489a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0f5ae4801133bf05350e10fdbfe87ef0" id="r_a0f5ae4801133bf05350e10fdbfe87ef0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a0f5ae4801133bf05350e10fdbfe87ef0">clear</a> (<a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a> &amp;e)</td></tr>
+<tr class="memdesc:a0f5ae4801133bf05350e10fdbfe87ef0"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#ac0a9a6a9dc36982d93682e0840bb489a">reset()</a> for a table <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a71335c8af9c454250bc335f6bb6bdb35" title="Add a symbol as the next code.">add()</a> built from a reset one: only the lookups its symbols set are undone (the 128 KiB two-byte table is not refilled).  <br /></td></tr>
+<tr class="separator:a0f5ae4801133bf05350e10fdbfe87ef0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a71335c8af9c454250bc335f6bb6bdb35" id="r_a71335c8af9c454250bc335f6bb6bdb35"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a71335c8af9c454250bc335f6bb6bdb35">add</a> (<a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a> &amp;e, std::uint64_t <a class="el" href="namespacenanom.html#ae65908bb599aceaaace0a3bdc3addad2">value</a>, unsigned length)</td></tr>
 <tr class="memdesc:a71335c8af9c454250bc335f6bb6bdb35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add a symbol as the next code.  <br /></td></tr>
 <tr class="separator:a71335c8af9c454250bc335f6bb6bdb35"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -133,6 +143,9 @@ Functions</h2></td></tr>
 <tr class="separator:aa0c5e8213c8a0f67e1377161d2eeae37"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a19f64133a8b8f905b548174cb55e4c24" id="r_a19f64133a8b8f905b548174cb55e4c24"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1codec_1_1fsst_1_1enc__detail_1_1symbol.html">symbol</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a19f64133a8b8f905b548174cb55e4c24">symbol_of</a> (const <a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a> &amp;e, std::uint16_t code)</td></tr>
 <tr class="separator:a19f64133a8b8f905b548174cb55e4c24"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0b15f1be63854d5f23727aec5ad7c310" id="r_a0b15f1be63854d5f23727aec5ad7c310"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a0b15f1be63854d5f23727aec5ad7c310">build_table</a> (std::uint32_t <a class="el" href="namespacenanom.html#a1344db56c51b3e2cc4ac743b1793129e">count</a>, const std::array&lt; std::uint64_t, 255 &gt; &amp;symbols, const std::array&lt; std::uint8_t, 255 &gt; &amp;lengths)</td></tr>
+<tr class="memdesc:a0b15f1be63854d5f23727aec5ad7c310"><td class="mdescLeft">&#160;</td><td class="mdescRight">A table from its symbols, in the order <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a71335c8af9c454250bc335f6bb6bdb35" title="Add a symbol as the next code.">add()</a> took them, with the combined one/two-byte lookup.  <br /></td></tr>
+<tr class="separator:a0b15f1be63854d5f23727aec5ad7c310"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -149,6 +162,34 @@ Variables</h2></td></tr>
 <tr class="separator:a3fadbd92f532b51fc94bca0b1364dd1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <h2 class="groupheader">Typedef Documentation</h2>
+<a id="a149ae0a6419ea885fc3ade87b65ee523" name="a149ae0a6419ea885fc3ade87b65ee523"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a149ae0a6419ea885fc3ade87b65ee523">&#9670;&#160;</a></span>candidate</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a149ae0a6419ea885fc3ade87b65ee523">nanom::codec::fsst::enc_detail::candidate</a> = typedef std::pair&lt;std::pair&lt;std::uint64_t, unsigned&gt;, std::uint64_t&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a37618f0504a6972a3f4319018a5eb1df" name="a37618f0504a6972a3f4319018a5eb1df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a37618f0504a6972a3f4319018a5eb1df">&#9670;&#160;</a></span>ranked_symbol</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a37618f0504a6972a3f4319018a5eb1df">nanom::codec::fsst::enc_detail::ranked_symbol</a> = typedef std::pair&lt;std::uint64_t, std::pair&lt;std::uint64_t, unsigned&gt; &gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a0093e8c34b234d923797de9c7fb30e38" name="a0093e8c34b234d923797de9c7fb30e38"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0093e8c34b234d923797de9c7fb30e38">&#9670;&#160;</a></span>value_list</h2>
 
@@ -206,6 +247,79 @@ Variables</h2></td></tr>
 
 <p>Add a symbol as the next code. </p>
 <p>False when its three-byte hash slot is taken: that symbol is skipped, as in Lance. </p>
+
+</div>
+</div>
+<a id="a0b15f1be63854d5f23727aec5ad7c310" name="a0b15f1be63854d5f23727aec5ad7c310"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b15f1be63854d5f23727aec5ad7c310">&#9670;&#160;</a></span>build_table()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a> nanom::codec::fsst::enc_detail::build_table </td>
+          <td>(</td>
+          <td class="paramtype">std::uint32_t&#160;</td>
+          <td class="paramname"><em>count</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::array&lt; std::uint64_t, 255 &gt; &amp;&#160;</td>
+          <td class="paramname"><em>symbols</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::array&lt; std::uint8_t, 255 &gt; &amp;&#160;</td>
+          <td class="paramname"><em>lengths</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A table from its symbols, in the order <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a71335c8af9c454250bc335f6bb6bdb35" title="Add a symbol as the next code.">add()</a> took them, with the combined one/two-byte lookup. </p>
+
+</div>
+</div>
+<a id="a0f5ae4801133bf05350e10fdbfe87ef0" name="a0f5ae4801133bf05350e10fdbfe87ef0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f5ae4801133bf05350e10fdbfe87ef0">&#9670;&#160;</a></span>clear()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void nanom::codec::fsst::enc_detail::clear </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structnanom_1_1codec_1_1fsst_1_1encoder.html">encoder</a> &amp;&#160;</td>
+          <td class="paramname"><em>e</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p><a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#ac0a9a6a9dc36982d93682e0840bb489a">reset()</a> for a table <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#a71335c8af9c454250bc335f6bb6bdb35" title="Add a symbol as the next code.">add()</a> built from a reset one: only the lookups its symbols set are undone (the 128 KiB two-byte table is not refilled). </p>
+<p>The result is the same as <a class="el" href="namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#ac0a9a6a9dc36982d93682e0840bb489a">reset()</a>. </p>
 
 </div>
 </div>

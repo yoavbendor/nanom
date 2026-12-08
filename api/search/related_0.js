@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['seg_5finput_0',['seg_input',['../classnanom_1_1seg__window.html#aee5d97c664d4800e524f770977b48726',1,'nanom::seg_window::seg_input'],['../classnanom_1_1seg__subrange.html#aee5d97c664d4800e524f770977b48726',1,'nanom::seg_subrange::seg_input']]]
+  ['chunk_0',['chunk',['../classnanom_1_1soa_1_1column__bytes.html#a2a6718445728bbacfb38b549a0681ebd',1,'nanom::soa::column_bytes']]]
 ];

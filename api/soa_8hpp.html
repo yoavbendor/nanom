@@ -98,17 +98,22 @@ $(document).ready(function(){initNavTree('soa_8hpp.html',''); initResizable(); }
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><code>#include &quot;<a class="el" href="schema_8hpp_source.html">schema.hpp</a>&quot;</code><br />
+<code>#include &lt;limits&gt;</code><br />
+<code>#include &lt;new&gt;</code><br />
 </div>
 <p><a href="soa_8hpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1soa.html">nanom::soa&lt; T &gt;</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Column-oriented accumulator: <a class="el" href="classnanom_1_1soa.html#ad8d3d77978a903f31394b238cbd07be1">push()</a> decomposes each struct into flat, host-order leaf columns; full chunks are sealed at chunk_rows so buffers can be handed to ArrowArray / Lance fragment writers without a transpose.  <a href="classnanom_1_1soa.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Column-oriented accumulator: <a class="el" href="classnanom_1_1soa.html#ad8d3d77978a903f31394b238cbd07be1">push()</a> decomposes each struct into flat, host-order leaf columns; full chunks are sealed at chunk_rows so buffers can be handed to <a class="el" href="structArrowArray.html">ArrowArray</a> / Lance fragment writers without a transpose.  <a href="classnanom_1_1soa.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1soa_1_1column__info.html">nanom::soa&lt; T &gt;::column_info</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1soa_1_1chunk.html">nanom::soa&lt; T &gt;::chunk</a></td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1soa_1_1column__bytes.html">nanom::soa&lt; T &gt;::column_bytes</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One column's bytes inside a chunk: a read-only, contiguous <code>rows * elem_bytes</code> byte buffer (the vector&lt;std::byte&gt; it replaces exposed the same <a class="el" href="classnanom_1_1soa_1_1column__bytes.html#a4b40e0bb2aa6d1b6a2876987015727f8">data()</a>/size()/begin()/end()/[] reads).  <a href="classnanom_1_1soa_1_1column__bytes.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1soa_1_1chunk.html">nanom::soa&lt; T &gt;::chunk</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="namespaces" name="namespaces"></a>

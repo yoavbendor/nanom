@@ -108,6 +108,9 @@ $(document).ready(function(){initNavTree('structnanom_1_1span__sink.html',''); i
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a9029cc40d4ee2cfcf5dd02268a8f3692" id="r_a9029cc40d4ee2cfcf5dd02268a8f3692"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#a9029cc40d4ee2cfcf5dd02268a8f3692">put</a> (const std::byte *p, std::size_t n)</td></tr>
 <tr class="separator:a9029cc40d4ee2cfcf5dd02268a8f3692"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a39978961c1becffdcf30b19299797846" id="r_a39978961c1becffdcf30b19299797846"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::span&lt; std::byte &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#a39978961c1becffdcf30b19299797846">reserve</a> (std::size_t n)</td></tr>
+<tr class="memdesc:a39978961c1becffdcf30b19299797846"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserve <code>n</code> bytes in-place and return a mutable span over them for back-patching (returns std::nullopt without advancing <code>used</code> if fewer than <code>n</code> bytes remain).  <br /></td></tr>
+<tr class="separator:a39978961c1becffdcf30b19299797846"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a21dee503b8d3f04b287cc397744decd2" id="r_a21dee503b8d3f04b287cc397744decd2"><td class="memItemLeft" align="right" valign="top">std::span&lt; std::byte &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#a21dee503b8d3f04b287cc397744decd2">written</a> () const</td></tr>
 <tr class="separator:a21dee503b8d3f04b287cc397744decd2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
@@ -154,6 +157,34 @@ Public Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="a39978961c1becffdcf30b19299797846" name="a39978961c1becffdcf30b19299797846"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39978961c1becffdcf30b19299797846">&#9670;&#160;</a></span>reserve()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; std::span&lt; std::byte &gt; &gt; nanom::span_sink::reserve </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>n</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reserve <code>n</code> bytes in-place and return a mutable span over them for back-patching (returns std::nullopt without advancing <code>used</code> if fewer than <code>n</code> bytes remain). </p>
 
 </div>
 </div>

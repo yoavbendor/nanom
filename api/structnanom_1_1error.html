@@ -92,7 +92,7 @@ $(document).ready(function(){initNavTree('structnanom_1_1error.html',''); initRe
 
 <div class="header">
   <div class="summary">
-<a href="#nested-classes">Classes</a> &#124;
+<a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-attribs">Public Attributes</a> &#124;
 <a href="structnanom_1_1error-members.html">List of all members</a>  </div>
@@ -100,41 +100,128 @@ $(document).ready(function(){initNavTree('structnanom_1_1error.html',''); initRe
 </div><!--header-->
 <div class="contents">
 
+<p>A parse error: trivially copyable, allocation-free until <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a>, 24 bytes.  
+ <a href="structnanom_1_1error.html#details">More...</a></p>
+
 <p><code>#include &lt;<a class="el" href="nom_8hpp_source.html">nom.hpp</a>&gt;</code></p>
 <table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
-Classes</h2></td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error_1_1frame.html">frame</a></td></tr>
-<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:a18c33593e5020ed95a579fcfe828cc0c" id="r_a18c33593e5020ed95a579fcfe828cc0c"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a18c33593e5020ed95a579fcfe828cc0c">frame</a> = <a class="el" href="structnanom_1_1context__frame.html">context_frame</a></td></tr>
+<tr class="separator:a18c33593e5020ed95a579fcfe828cc0c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ad00fa89826179d6b5196354e4a0248b4" id="r_ad00fa89826179d6b5196354e4a0248b4"><td class="memItemLeft" align="right" valign="top">constexpr void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#ad00fa89826179d6b5196354e4a0248b4">push_context</a> (const char *label, std::size_t off)</td></tr>
+<tr class="memdesc:ad00fa89826179d6b5196354e4a0248b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add an (outer) <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> frame. Frames beyond max_context are dropped.  <br /></td></tr>
 <tr class="separator:ad00fa89826179d6b5196354e4a0248b4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7d3fc1284a27a95dcdeda5a79cbcc0f3" id="r_a7d3fc1284a27a95dcdeda5a79cbcc0f3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1context__chain.html">context_chain</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a7d3fc1284a27a95dcdeda5a79cbcc0f3">frames</a> () const</td></tr>
+<tr class="memdesc:a7d3fc1284a27a95dcdeda5a79cbcc0f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> chain, innermost first, copied out of the per-thread ring.  <br /></td></tr>
+<tr class="separator:a7d3fc1284a27a95dcdeda5a79cbcc0f3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1e88aec7f10ca9b735025f5320d020a6" id="r_a1e88aec7f10ca9b735025f5320d020a6"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6">render</a> (<a class="el" href="structnanom_1_1input.html">input</a> whole) const</td></tr>
 <tr class="memdesc:a1e88aec7f10ca9b735025f5320d020a6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pretty, localized message: offset, context chain, hex window with caret.  <br /></td></tr>
 <tr class="separator:a1e88aec7f10ca9b735025f5320d020a6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a53b55500a64b7edc1362f79a19b03848" id="r_a53b55500a64b7edc1362f79a19b03848"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a53b55500a64b7edc1362f79a19b03848">append_context</a> (std::string &amp;out) const</td></tr>
+<tr class="memdesc:a53b55500a64b7edc1362f79a19b03848"><td class="mdescLeft">&#160;</td><td class="mdescRight">The "\n  in &lt;label&gt; (starting at offset N)" lines of <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a>.  <br /></td></tr>
+<tr class="separator:a53b55500a64b7edc1362f79a19b03848"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:afa24bdd3f33aa619b4a81fb7be4ddd41" id="r_afa24bdd3f33aa619b4a81fb7be4ddd41"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcd">errk</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#afa24bdd3f33aa619b4a81fb7be4ddd41">kind</a> = <a class="el" href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcda56bd7107802ebe56c6918992f0608ec6">errk::err</a></td></tr>
-<tr class="separator:afa24bdd3f33aa619b4a81fb7be4ddd41"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:acb2f34756505b5ce93689f109787ea1b" id="r_acb2f34756505b5ce93689f109787ea1b"><td class="memItemLeft" align="right" valign="top">std::uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#acb2f34756505b5ce93689f109787ea1b">nctx</a> = 0</td></tr>
-<tr class="separator:acb2f34756505b5ce93689f109787ea1b"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8875b9d3aced3cda81da35d7c2c955fe" id="r_a8875b9d3aced3cda81da35d7c2c955fe"><td class="memItemLeft" align="right" valign="top">std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a8875b9d3aced3cda81da35d7c2c955fe">offset</a> = 0</td></tr>
-<tr class="memdesc:a8875b9d3aced3cda81da35d7c2c955fe"><td class="mdescLeft">&#160;</td><td class="mdescRight">absolute byte offset of the failure  <br /></td></tr>
-<tr class="separator:a8875b9d3aced3cda81da35d7c2c955fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae0d02bc1fd37bb1ce2977954ffc2ee58" id="r_ae0d02bc1fd37bb1ce2977954ffc2ee58"><td class="memItemLeft" align="right" valign="top">const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#ae0d02bc1fd37bb1ce2977954ffc2ee58">expected</a> = &quot;&quot;</td></tr>
 <tr class="memdesc:ae0d02bc1fd37bb1ce2977954ffc2ee58"><td class="mdescLeft">&#160;</td><td class="mdescRight">static string: what was expected here  <br /></td></tr>
 <tr class="separator:ae0d02bc1fd37bb1ce2977954ffc2ee58"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8875b9d3aced3cda81da35d7c2c955fe" id="r_a8875b9d3aced3cda81da35d7c2c955fe"><td class="memItemLeft" align="right" valign="top">std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a8875b9d3aced3cda81da35d7c2c955fe">offset</a> = 0</td></tr>
+<tr class="memdesc:a8875b9d3aced3cda81da35d7c2c955fe"><td class="mdescLeft">&#160;</td><td class="mdescRight">absolute byte offset of the failure  <br /></td></tr>
+<tr class="separator:a8875b9d3aced3cda81da35d7c2c955fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:acbd46803df80a8a2100dccd0aa1a2c61" id="r_acbd46803df80a8a2100dccd0aa1a2c61"><td class="memItemLeft" align="right" valign="top">std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#acbd46803df80a8a2100dccd0aa1a2c61">needed</a> = 0</td></tr>
 <tr class="memdesc:acbd46803df80a8a2100dccd0aa1a2c61"><td class="mdescLeft">&#160;</td><td class="mdescRight">for incomplete: bytes missing (0 = unknown)  <br /></td></tr>
 <tr class="separator:acbd46803df80a8a2100dccd0aa1a2c61"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:abbdbb81b44ca0659fa25a521237722fd" id="r_abbdbb81b44ca0659fa25a521237722fd"><td class="memItemLeft" align="right" valign="top">std::array&lt; <a class="el" href="structnanom_1_1error_1_1frame.html">frame</a>, <a class="el" href="namespacenanom.html#ad2da395ef8906df6c3277c1732ff7eb7">max_context</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#abbdbb81b44ca0659fa25a521237722fd">ctx</a> {}</td></tr>
-<tr class="memdesc:abbdbb81b44ca0659fa25a521237722fd"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> chain, innermost first  <br /></td></tr>
-<tr class="separator:abbdbb81b44ca0659fa25a521237722fd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afa24bdd3f33aa619b4a81fb7be4ddd41" id="r_afa24bdd3f33aa619b4a81fb7be4ddd41"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcd">errk</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#afa24bdd3f33aa619b4a81fb7be4ddd41">kind</a> = <a class="el" href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcda56bd7107802ebe56c6918992f0608ec6">errk::err</a></td></tr>
+<tr class="separator:afa24bdd3f33aa619b4a81fb7be4ddd41"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acb2f34756505b5ce93689f109787ea1b" id="r_acb2f34756505b5ce93689f109787ea1b"><td class="memItemLeft" align="right" valign="top">std::uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#acb2f34756505b5ce93689f109787ea1b">nctx</a> = 0</td></tr>
+<tr class="memdesc:acb2f34756505b5ce93689f109787ea1b"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> frames recorded (&lt;= max_context)  <br /></td></tr>
+<tr class="separator:acb2f34756505b5ce93689f109787ea1b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9004f79a3114cc376db7dd58b0d5a073" id="r_a9004f79a3114cc376db7dd58b0d5a073"><td class="memItemLeft" align="right" valign="top">std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#a9004f79a3114cc376db7dd58b0d5a073">ctx_tag</a> = 0</td></tr>
+<tr class="memdesc:a9004f79a3114cc376db7dd58b0d5a073"><td class="mdescLeft">&#160;</td><td class="mdescRight">which thread's context_log holds them  <br /></td></tr>
+<tr class="separator:a9004f79a3114cc376db7dd58b0d5a073"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abd11891f1e4a80049611a6941e93fcf1" id="r_abd11891f1e4a80049611a6941e93fcf1"><td class="memItemLeft" align="right" valign="top">std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1error.html#abd11891f1e4a80049611a6941e93fcf1">ctx_end</a> = 0</td></tr>
+<tr class="memdesc:abd11891f1e4a80049611a6941e93fcf1"><td class="mdescLeft">&#160;</td><td class="mdescRight">log position one past the outermost frame  <br /></td></tr>
+<tr class="separator:abd11891f1e4a80049611a6941e93fcf1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
+<a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>A parse error: trivially copyable, allocation-free until <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a>, 24 bytes. </p>
+<p>Small on purpose: result&lt;T&gt; is sized max(done&lt;T&gt;, error), and every non-inlined parser boundary copies it. The <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> chain therefore does not live inline; <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> records each frame in a fixed per-thread ring (detail::context_log) and the error keeps only {nctx, ctx_tag, ctx_end}, the position of its frames there. <a class="el" href="structnanom_1_1error.html#a7d3fc1284a27a95dcdeda5a79cbcc0f3" title="The context() chain, innermost first, copied out of the per-thread ring.">frames()</a> / <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a> read them back. Consequences: <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a> the error (or copy its chain out with <a class="el" href="structnanom_1_1error.html#a7d3fc1284a27a95dcdeda5a79cbcc0f3" title="The context() chain, innermost first, copied out of the per-thread ring.">frames()</a>) on the thread that produced it, before ~256 further <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> frames have been recorded on that thread; otherwise the chain reports <code>expired</code> and <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a> says so. The kind/offset/expected/needed fields are always exact. </p>
+</div><h2 class="groupheader">Member Typedef Documentation</h2>
+<a id="a18c33593e5020ed95a579fcfe828cc0c" name="a18c33593e5020ed95a579fcfe828cc0c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a18c33593e5020ed95a579fcfe828cc0c">&#9670;&#160;</a></span>frame</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="structnanom_1_1error.html#a18c33593e5020ed95a579fcfe828cc0c">nanom::error::frame</a> =  <a class="el" href="structnanom_1_1context__frame.html">context_frame</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <h2 class="groupheader">Member Function Documentation</h2>
+<a id="a53b55500a64b7edc1362f79a19b03848" name="a53b55500a64b7edc1362f79a19b03848"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a53b55500a64b7edc1362f79a19b03848">&#9670;&#160;</a></span>append_context()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void nanom::error::append_context </td>
+          <td>(</td>
+          <td class="paramtype">std::string &amp;&#160;</td>
+          <td class="paramname"><em>out</em></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The "\n  in &lt;label&gt; (starting at offset N)" lines of <a class="el" href="structnanom_1_1error.html#a1e88aec7f10ca9b735025f5320d020a6" title="Pretty, localized message: offset, context chain, hex window with caret.">render()</a>. </p>
+
+</div>
+</div>
+<a id="a7d3fc1284a27a95dcdeda5a79cbcc0f3" name="a7d3fc1284a27a95dcdeda5a79cbcc0f3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7d3fc1284a27a95dcdeda5a79cbcc0f3">&#9670;&#160;</a></span>frames()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structnanom_1_1context__chain.html">context_chain</a> nanom::error::frames </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> chain, innermost first, copied out of the per-thread ring. </p>
+
+</div>
+</div>
 <a id="ad00fa89826179d6b5196354e4a0248b4" name="ad00fa89826179d6b5196354e4a0248b4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad00fa89826179d6b5196354e4a0248b4">&#9670;&#160;</a></span>push_context()</h2>
 
@@ -169,6 +256,8 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
+<p>Add an (outer) <a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> frame. Frames beyond max_context are dropped. </p>
+
 </div>
 </div>
 <a id="a1e88aec7f10ca9b735025f5320d020a6" name="a1e88aec7f10ca9b735025f5320d020a6"></a>
@@ -201,19 +290,35 @@ Public Attributes</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Data Documentation</h2>
-<a id="abbdbb81b44ca0659fa25a521237722fd" name="abbdbb81b44ca0659fa25a521237722fd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abbdbb81b44ca0659fa25a521237722fd">&#9670;&#160;</a></span>ctx</h2>
+<a id="abd11891f1e4a80049611a6941e93fcf1" name="abd11891f1e4a80049611a6941e93fcf1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abd11891f1e4a80049611a6941e93fcf1">&#9670;&#160;</a></span>ctx_end</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::array&lt;<a class="el" href="structnanom_1_1error_1_1frame.html">frame</a>, <a class="el" href="namespacenanom.html#ad2da395ef8906df6c3277c1732ff7eb7">max_context</a>&gt; nanom::error::ctx {}</td>
+          <td class="memname">std::uint32_t nanom::error::ctx_end = 0</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> chain, innermost first </p>
+<p>log position one past the outermost frame </p>
+
+</div>
+</div>
+<a id="a9004f79a3114cc376db7dd58b0d5a073" name="a9004f79a3114cc376db7dd58b0d5a073"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9004f79a3114cc376db7dd58b0d5a073">&#9670;&#160;</a></span>ctx_tag</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint16_t nanom::error::ctx_tag = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>which thread's context_log holds them </p>
 
 </div>
 </div>
@@ -258,6 +363,8 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+<p><a class="el" href="namespacenanom.html#ad0dc92981394e4dce9bd471c39c6ece9" title="context(&quot;ipv4 header&quot;, p) — label a region for error messages; labels stack (innermost first) and app...">context()</a> frames recorded (&lt;= max_context) </p>
 
 </div>
 </div>

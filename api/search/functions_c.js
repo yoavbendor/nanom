@@ -1,7 +1,29 @@
 var searchData=
 [
-  ['needs_5fgrow_0',['needs_grow',['../structnanom_1_1columnar_1_1enc__detail_1_1probe__slots.html#aa205aa9bf9b7638e7b20c78834b99bd7',1,'nanom::columnar::enc_detail::probe_slots']]],
-  ['next_5frun_1',['next_run',['../classnanom_1_1columnar_1_1rle__bp__decoder.html#a788390027dce5ed94664cba0ede950aa',1,'nanom::columnar::rle_bp_decoder']]],
-  ['none_5fof_2',['none_of',['../namespacenanom.html#ae3597c5d9608ceda90bb673999f71ad7',1,'nanom']]],
-  ['not_5f_3',['not_',['../namespacenanom.html#a904f9cb2740d370c82e845354c050161',1,'nanom']]]
+  ['magic_0',['magic',['../namespacenanom.html#ad579a53ffeaf0949883dd62fe54e571b',1,'nanom']]],
+  ['make_1',['make',['../classnanom_1_1layout_1_1table.html#a00db196dbfcd778b2493b465e4baac41',1,'nanom::layout::table']]],
+  ['make_5faccess_2',['make_access',['../namespacenanom_1_1layout_1_1detail.html#ad8888568ee40cee02393598ddd718ae9',1,'nanom::layout::detail']]],
+  ['make_5ferr_3',['make_err',['../namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6',1,'nanom']]],
+  ['make_5fincomplete_4',['make_incomplete',['../namespacenanom.html#a9641ef1c751b997f3fd186f0b5ad34e8',1,'nanom']]],
+  ['make_5fkernel_5',['make_kernel',['../namespacenanom_1_1layout_1_1detail.html#aac0ac83e90bad0d8038564fb1f867f4d',1,'nanom::layout::detail']]],
+  ['make_5fnumber_6',['make_number',['../namespacenanom_1_1layout_1_1json__detail.html#ab5949a94bbf5100d29b4ac58b409da8d',1,'nanom::layout::json_detail']]],
+  ['make_5fsample_7',['make_sample',['../namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#aa0c5e8213c8a0f67e1377161d2eeae37',1,'nanom::codec::fsst::enc_detail']]],
+  ['make_5fscalar_8',['make_scalar',['../namespacenanom_1_1layout_1_1desc__detail.html#a154a353c8091c19ff6189215bd6df2a1',1,'nanom::layout::desc_detail']]],
+  ['make_5funpack_5ftable_9',['make_unpack_table',['../namespacenanom_1_1columnar_1_1detail.html#aaeeb8cf24f7ad616e94a706c8bbc8b80',1,'nanom::columnar::detail']]],
+  ['many0_10',['many0',['../namespacenanom.html#a86acb779d08f318ad9fcb2f74b70bdc5',1,'nanom::many0(P p)'],['../namespacenanom.html#a2914bb9ed4efa471200f28131c6024e5',1,'nanom::many0()']]],
+  ['many1_11',['many1',['../namespacenanom.html#a77fa5ceb3e0eeac187f9fc96ca435f9d',1,'nanom::many1(P p)'],['../namespacenanom.html#a2d07361e77d0c86b870d152d32c65d3d',1,'nanom::many1()']]],
+  ['many_5fm_5fn_12',['many_m_n',['../namespacenanom.html#ad5362a686e9bc609d2135ac3cfd926dc',1,'nanom']]],
+  ['many_5ftill_13',['many_till',['../namespacenanom.html#ab1b0f6c08190e0fa93d30dfcb07f41c7',1,'nanom']]],
+  ['map_14',['map',['../namespacenanom.html#a31b6100d918349d916d0dea01d802aa8',1,'nanom::map(P p, F f)'],['../namespacenanom.html#a1c389de56b26bef575fa41eae6d87640',1,'nanom::map(P p, F f)'],['../namespacenanom.html#a80c8e7a31e36dbaef26d36811fd1e8c7',1,'nanom::map(F f)']]],
+  ['map_5fopt_15',['map_opt',['../namespacenanom.html#a87dc3c96b958a1b50f3886a3ed2af821',1,'nanom::map_opt(P p, F f)'],['../namespacenanom.html#a7d23499b2755b7a5cfcfcbcd204d03a4',1,'nanom::map_opt(F f)']]],
+  ['map_5fparser_16',['map_parser',['../namespacenanom.html#ab4d8fceb38f3b2a1362467f5ed2177ef',1,'nanom']]],
+  ['map_5fres_17',['map_res',['../namespacenanom.html#a9881a2f29b00361ca3bbef7f57812663',1,'nanom::map_res(P p, F f)'],['../namespacenanom.html#ab94c1855ae5b190d8c004767eefad251',1,'nanom::map_res(F f)']]],
+  ['mark_5frepeats_18',['mark_repeats',['../namespacenanom_1_1layout_1_1detail.html#a78bd663d2bf864d73f80f8107bb91495',1,'nanom::layout::detail']]],
+  ['mask_19',['mask',['../namespacenanom_1_1codec_1_1fsst_1_1enc__detail.html#ab2d26312cf8af4e9b6eba71a55995ee3',1,'nanom::codec::fsst::enc_detail']]],
+  ['max_5fcompressed_5fsize_20',['max_compressed_size',['../namespacenanom_1_1codec_1_1fsst.html#a1e946408e79492bfe20ac40b152443e4',1,'nanom::codec::fsst']]],
+  ['max_5fdecoded_5fsize_21',['max_decoded_size',['../namespacenanom_1_1codec_1_1fsst.html#a1f8c97a461308c911a68bd130e97a25b',1,'nanom::codec::fsst']]],
+  ['md_5fnum_22',['md_num',['../namespacenanom_1_1layout_1_1arrow__detail.html#a7a04d760e39b64618f8f23ce7c5dfd37',1,'nanom::layout::arrow_detail']]],
+  ['mix64_23',['mix64',['../namespacenanom_1_1columnar_1_1enc__detail.html#aee24b7595ad367ef297d8aa17c1765d6',1,'nanom::columnar::enc_detail']]],
+  ['msb_5flinear_24',['msb_linear',['../namespacenanom_1_1layout.html#ad49dc117359eb82508595607c86969da',1,'nanom::layout']]],
+  ['multiplexed_25',['multiplexed',['../structnanom_1_1layout_1_1signal__desc.html#ab68fedd14b592961c953e7491e9c7fe2',1,'nanom::layout::signal_desc']]]
 ];

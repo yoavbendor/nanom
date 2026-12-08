@@ -1,0 +1,3077 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Parse and craft binary formats in C++23 with Rust nom's vocabulary: describe a header once as a struct, then read it, write it, check it and turn it into Arrow columns. Header-only, zero-copy, at parity with stable Rust nom on streaming pcapng.">
+      
+      
+      
+        <link rel="canonical" href="https://yoavbendor.github.io/nanom/LAYOUT/">
+      
+      
+        <link rel="prev" href="../LAYOUT_GUIDE/">
+      
+      
+        <link rel="next" href="../NANO_SHARK/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>JSON layouts: reference - nanom</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "nanom",
+    "description": "A header-only C++23/26 parser-combinator library for binary formats, modeled on Rust's nom, with struct reflection (macro-free under C++26 P2996), Arrow/Avro/JSON/CSV schemas, and columnar Struct-of-Arrays storage. Zero-copy; at parity with stable Rust nom on streaming pcapng.",
+    "url": "https://yoavbendor.github.io/nanom/",
+    "codeRepository": "https://github.com/yoavbendor/nanom",
+    "programmingLanguage": ["C++", "C++23", "C++26"],
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "keywords": ["parser combinator", "nom", "binary parsing", "C++23", "C++26", "P2996", "reflection", "zero-copy", "Apache Arrow", "header-only"],
+    "author": {
+      "@type": "Person",
+      "name": "yoavbendor"
+    }
+  }
+  </script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#raw-records-from-a-json-layout-description" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="nanom" class="md-header__button md-logo" aria-label="nanom" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            nanom
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              JSON layouts: reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/yoavbendor/nanom" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yoavbendor/nanom
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="nanom" class="md-nav__button md-logo" aria-label="nanom" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    nanom
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/yoavbendor/nanom" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yoavbendor/nanom
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Learn
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Learn
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RECIPES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipes (parse and craft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples (parse and craft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CHEATSHEET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheet (nom → nanom → craft)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CRAFTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Crafting (writing formats)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SYMMETRY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Read ↔ write symmetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GOTCHAS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gotchas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HEADERS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Header map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../P2996_COMPAT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    C++26 reflection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extend
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Extend
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EXTENDING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extending nanom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../EXTENSIONS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extensions & protocol toolkit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RUNTIME_COMPOSE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runtime-composed parsers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ADVANCED_CPP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced C++ used in nanom
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formats & modules
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Formats & modules
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TAGGED/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tagged messages (Thrift, Parquet)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PROTOBUF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Protobuf (Lance metadata)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COLUMNAR/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Columnar kernels and codecs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LAYOUT_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON layouts: guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON layouts: reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON layouts: reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#pieces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-rules-assumptions-to-confirm-are-marked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules (assumptions to confirm are marked ⚠)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arrow-export-and-enum-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arrow export and enum columns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#autosar-i-pdu-signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AUTOSAR I-PDU signals
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AUTOSAR I-PDU signals">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#e2e-layoute2ehpp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E2E (layout/e2e.hpp)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-decode-is-organized-and-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the decode is organized (and why)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open items
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../NANO_SHARK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nanom_shark (packets)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GPU/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU / bulk decode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trust
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Trust
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TRUST/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety and speed at a glance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TESTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it is tested
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RUST_SAFETY_REVIEW/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Safety for Rust reviewers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MEMORY_SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPILE_TIME_SAFETY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compile-time safety (strict profile)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREAT_MODEL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../NOM_PARITY_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    nom parity audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmarks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BENCH_RUST_NOM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vs Rust nom (streaming pcapng)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PERF_NETWORK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Network decode and crafting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../NANOTINS_COMPARISON/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vs nanotins (overlay decode)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://yoavbendor.github.io/nanom/dev/bench/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live benchmark chart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internals
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Internals
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOT_PATH_LAYOUT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hot-path layout (input / error / result)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WRITERS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plan: writing (Parquet, then Lance)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BACKLOG/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://yoavbendor.github.io/nanom/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#pieces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pieces
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-rules-assumptions-to-confirm-are-marked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules (assumptions to confirm are marked ⚠)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arrow-export-and-enum-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arrow export and enum columns
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#autosar-i-pdu-signals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AUTOSAR I-PDU signals
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="AUTOSAR I-PDU signals">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#e2e-layoute2ehpp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E2E (layout/e2e.hpp)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-decode-is-organized-and-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the decode is organized (and why)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benchmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CLI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open items
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="raw-records-from-a-json-layout-description">Raw records from a JSON layout description<a class="headerlink" href="#raw-records-from-a-json-layout-description" title="Permanent link">&para;</a></h1>
+<p><code>#include &lt;nanom/layout.hpp&gt;</code> decodes binary files that hold "one structure after the other", given a
+JSON Lines description of the structure's scalars. <strong>New here? Start with the usage guide
+<a href="../LAYOUT_GUIDE/">LAYOUT_GUIDE.md</a></strong> (the two flavors, enums as dictionaries, alignment); this page is
+the reference.</p>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nt">"raw_file"</span><span class="p">:</span><span class="s2">"/dev/vdiZ/pacemaker/gfi.raw"</span><span class="p">,</span><span class="nt">"scalar_name"</span><span class="p">:</span><span class="s2">"GFI.grab_index"</span><span class="p">,</span><span class="nt">"bit_offset"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"bit_width"</span><span class="p">:</span><span class="mi">32</span><span class="p">,</span><span class="nt">"type"</span><span class="p">:</span><span class="s2">"UInt"</span><span class="p">}</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="p">{</span><span class="nt">"raw_file"</span><span class="p">:</span><span class="s2">"/dev/vdiZ/pacemaker/gfi.raw"</span><span class="p">,</span><span class="nt">"scalar_name"</span><span class="p">:</span><span class="s2">"GFI.brain_type"</span><span class="p">,</span><span class="nt">"bit_offset"</span><span class="p">:</span><span class="mi">96</span><span class="p">,</span><span class="nt">"bit_width"</span><span class="p">:</span><span class="mi">32</span><span class="p">,</span><span class="nt">"type"</span><span class="p">:</span><span class="s2">"Enum ref = 1"</span><span class="p">}</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">{</span><span class="nt">"raw_file"</span><span class="p">:</span><span class="s2">"/proc/app/devices.raw"</span><span class="p">,</span><span class="nt">"scalar_name"</span><span class="p">:</span><span class="s2">"MEIO::IOAppDevices._uartWrite.array_item_1._cntMEVSA_UARTLog._total.int&gt;._M_i"</span><span class="p">,</span><span class="nt">"bit_offset"</span><span class="p">:</span><span class="mi">471872</span><span class="p">,</span><span class="nt">"bit_width"</span><span class="p">:</span><span class="mi">32</span><span class="p">,</span><span class="nt">"type"</span><span class="p">:</span><span class="s2">"UInt"</span><span class="p">}</span>
+</code></pre></div>
+<p>and an optional enum file <code>{ raw_file: { "Enum ref = N": { "value": "NAME", ... } } }</code>.</p>
+<div class="language-cpp highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">namespace</span><span class="w"> </span><span class="nn">lay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">nanom</span><span class="o">::</span><span class="nn">layout</span><span class="p">;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">auto</span><span class="w"> </span><span class="n">desc</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">lay</span><span class="o">::</span><span class="n">load_description</span><span class="p">(</span><span class="s">"desc.jsonl"</span><span class="p">).</span><span class="n">value</span><span class="p">();</span><span class="w">        </span><span class="c1">// JSON Lines, untrusted-safe</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">auto</span><span class="w"> </span><span class="n">enums</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lay</span><span class="o">::</span><span class="n">load_enums</span><span class="p">(</span><span class="s">"enums.json"</span><span class="p">).</span><span class="n">value</span><span class="p">();</span><span class="w">               </span><span class="c1">// optional</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">auto</span><span class="w"> </span><span class="n">plan</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">lay</span><span class="o">::</span><span class="n">plan</span><span class="o">::</span><span class="n">compile</span><span class="p">(</span><span class="n">desc</span><span class="p">,</span><span class="w"> </span><span class="s">"/dev/vdiZ/pacemaker/gfi.raw"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">enums</span><span class="p">).</span><span class="n">value</span><span class="p">();</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">auto</span><span class="w"> </span><span class="n">t</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">lay</span><span class="o">::</span><span class="n">decode</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p">).</span><span class="n">value</span><span class="p">();</span><span class="w">                    </span><span class="c1">// one typed column per scalar</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">std</span><span class="o">::</span><span class="n">span</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">grab</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">column</span><span class="o">&lt;</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"GFI[1].grab_index"</span><span class="p">);</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">auto</span><span class="w"> </span><span class="n">brain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">find</span><span class="p">(</span><span class="s">"GFI.brain_type"</span><span class="p">).</span><span class="n">value</span><span class="p">();</span><span class="w">                 </span><span class="c1">// precomputed handle</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="w"> </span><span class="n">rec</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">records</span><span class="p">(</span><span class="n">bytes</span><span class="p">))</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="n">rec</span><span class="p">.</span><span class="n">get</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">brain</span><span class="p">));</span><span class="w">    </span><span class="c1">// random access, no strings</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">lay</span><span class="o">::</span><span class="n">export_jsonl</span><span class="p">(</span><span class="n">plan</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">,</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">select</span><span class="p">({</span><span class="s">"GFI[1]"</span><span class="p">}).</span><span class="n">value</span><span class="p">());</span><span class="w">  </span><span class="c1">// nested JSON Lines</span>
+</code></pre></div>
+<p><code>bytes</code> is any <code>std::span&lt;const std::byte&gt;</code> (the CLI mmaps the file); nothing is copied. Loaders
+return <code>nanom::expected&lt;T, layout_error&gt;</code> — <code>std::expected</code> where the toolchain has it (<code>.value()</code> as
+above); on toolchains using nanom's minimal fallback, test it and use <code>*</code> / <code>-&gt;</code>.</p>
+<h2 id="pieces">Pieces<a class="headerlink" href="#pieces" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>header</th>
+<th>what</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>layout/json.hpp</code></td>
+<td>a small JSON DOM reader written with nanom's own combinators (<code>chr</code>, <code>alt</code>, <code>delimited</code>, <code>separated_list0</code>, <code>fold_many0</code>, <code>recognize</code>, <code>cut</code>); depth-limited, every value keeps its byte offset for line:column errors</td>
+</tr>
+<tr>
+<td><code>layout/desc.hpp</code></td>
+<td><code>load_description</code> / <code>parse_description</code> (JSONL or one JSON array; whitespace, key order, extra keys, blank and <code>#</code>/<code>//</code> lines tolerated), <code>classify_type</code>, <code>load_enums</code> / <code>parse_enums</code>, <code>layout_error</code> (<code>source:line:column: message</code>)</td>
+</tr>
+<tr>
+<td><code>layout/plan.hpp</code></td>
+<td><code>plan::compile</code>: stride, per-field load (<code>access</code>), storage type, sign extension, enum table, the name tree, <code>find</code> → <code>field_handle</code>, <code>select</code>, <code>records</code> → <code>record_set</code> / <code>record</code></td>
+</tr>
+<tr>
+<td><code>layout/decode.hpp</code></td>
+<td><code>decoder</code> (compiled op list per selection), <code>decode</code> → library-owned <code>table</code>, <code>decode_into</code> → caller buffers, <code>decode_options</code> (record range, partial-record policy, schedule)</td>
+</tr>
+<tr>
+<td><code>layout/export.hpp</code></td>
+<td><code>jsonl_writer</code>, <code>csv_writer</code>, <code>export_jsonl</code>, <code>export_csv</code></td>
+</tr>
+<tr>
+<td><code>layout/e2e.hpp</code></td>
+<td>AUTOSAR E2E: <code>e2e::config</code>, <code>protect</code> / <code>verify</code>, <code>protector</code> (sender counter), <code>checker</code> (receiver state machine), profiles 1 2 4 5 6 7 11 22</td>
+</tr>
+<tr>
+<td><code>layout/arrow.hpp</code></td>
+<td><code>export_arrow(table&amp;&amp;, ArrowSchema*, ArrowArray*, arrow_options)</code> — Arrow C Data Interface, struct of columns, zero-copy for numeric columns, enum columns as <code>dictionary&lt;intN, utf8&gt;</code>; <code>encode_enum</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-rules-assumptions-to-confirm-are-marked">The rules (assumptions to confirm are marked ⚠)<a class="headerlink" href="#the-rules-assumptions-to-confirm-are-marked" title="Permanent link">&para;</a></h2>
+<p><strong>Types.</strong> Matching ignores case, blanks and underscores. Families: unsigned (<code>UInt UChar UShort
+ULong ULongLong Byte unsigned uint8_t UInteger*N</code>), signed (<code>Int Char SChar Short Long LongLong
+Integer*N</code>), float (<code>Float Double Real*4 Real*8</code>, width must be 32/64), bool (<code>Logical*N Bool
+Boolean</code> — nonzero is true), pointer (<code>*Anything</code> or <code>Anything*</code>, printed as <code>"0x…"</code>), enum (<code>Enum
+ref = N</code>). The name also implies a declared storage size (UChar=1 … ULongLong=8, Logical*4=4) used
+for alignment and a width sanity check. Unknown types are an error with line and column in strict
+mode (default) and raw unsigned bits plus a warning in lenient mode. ⚠ <code>Char</code> is signed (x86);
+<code>Long</code> is 8 bytes (LP64) for alignment purposes only — the width in the description always wins.</p>
+<p><strong>Bits.</strong> Little-endian (default): bit <code>bit_offset</code> is bit <code>bit_offset % 8</code> (LSB = 0) of byte
+<code>bit_offset / 8</code>, and a field spans consecutive bits upward — GCC/x86 bit-field order. Big-endian
+(<code>compile_options::order</code>, CLI <code>--big-endian</code>): bits are numbered MSB-first within big-endian bytes
+(GCC on big-endian targets), so byte-aligned 8/16/32/64-bit fields are plain big-endian loads.
+Widths 1..64; a field may straddle 9 bytes (packed structs).</p>
+<p><strong>Signedness.</strong> Signed families are sign-extended from <code>bit_width</code>. Enums are signed (<code>-1 = UNDEF</code>)
+when byte-aligned 8/16/32/64; an enum <strong>bit-field</strong> is signed only if its enum table has a negative
+value (GCC gives an enum without negatives an unsigned underlying type). ⚠</p>
+<p><strong>Stride (record size).</strong> Default: <code>ceil(max(bit_offset + bit_width) / 8)</code> rounded up to the
+largest field alignment — the C struct rule. A byte-aligned 8/16/32/64-bit field aligns to its
+width; a bit-field to its declared type's size (<code>UInt:3</code> → 4; enum bit-fields → 4); capped at 8.
+GFI: 37 bytes used, alignment 4 → 40. Override for every raw_file (<code>compile_options::stride</code>, CLI
+<code>--stride</code>) or per raw_file (<code>compile_options::stride_by_file</code>, CLI <code>--stride-for NAME=N</code>). A stride
+below the bytes the fields cover is an error. ⚠ If the description omits trailing members (padding
+the exporter did not list), the default stride is too small — the trailing-partial-record error is
+how you notice; pass the real size.</p>
+<p><strong>Trailing partial record.</strong> <code>records()</code> never hands it out; <code>decode</code>/<code>export_*</code> return an error
+naming the whole-record count and the leftover bytes unless <code>decode_options::allow_partial</code> (CLI
+<code>--allow-partial</code>) — then it is ignored and reported (<code>table::tail_bytes()</code>).</p>
+<p><strong>Names.</strong> Split on <code>.</code> only: <code>MEIO::IOAppDevices._board.Diagnostics::DeviceStatus._state</code> →
+<code>MEIO::IOAppDevices</code> / <code>_board</code> / <code>Diagnostics::DeviceStatus</code> / <code>_state</code>;
+<code>…lastFSTimestamp.long&gt;._M_i</code> keeps <code>long&gt;</code> as a component. Empty components are an error (strict).
+A name that is both a scalar and a parent of other scalars is an error in strict mode; lenient emits
+the scalar as <code>"_value"</code> inside the object.</p>
+<p><strong>Arrays.</strong> If <em>all</em> children of a node are <code>array_item_N</code>, the node is a JSON array ordered by N,
+starting at the smallest N present; missing indices in between are <code>null</code> (<code>array_item_0</code>,
+<code>array_item_2</code> → <code>[x, null, y]</code>; <code>array_item_1..9</code> → 9 elements). ⚠ The column names keep the
+original <code>array_item_N</code> text, so N is never lost.</p>
+<p><strong>Repeated names = implicit arrays.</strong> When the same <code>scalar_name</code> appears at several offsets, its
+k-th occurrence is the k-th in (bit_offset, line) order. The array is placed at the <em>highest</em>
+component whose whole subtree repeats the same number of times: GFI's five names each appear twice,
+so <code>GFI</code> becomes <code>"GFI":[{…},{…}]</code> and columns are named <code>GFI[0].grab_index</code> … <code>GFI[1].BlackDummy</code>.
+If only one leaf repeats, the array is that leaf (<code>"x":[1,2]</code>, column <code>A.x[0]</code>). <code>plan::find</code> and
+selections accept both the column name and the plain scalar name (first occurrence). ⚠</p>
+<p><strong>Selections</strong> (<code>plan::select</code>, CLI <code>--select</code>, repeatable): a pattern with <code>*</code>/<code>?</code> is a glob over
+the whole name; otherwise it matches exactly or as a subtree (<code>A.b</code> selects <code>A.b.c</code> and <code>A.b[1].c</code>);
+a pattern ending in <code>.</code>, <code>:</code> or <code>[</code> is a plain prefix. Both scalar and column names are tested. A
+pattern that selects nothing is an error (typos must not silently produce empty output). Projected
+JSON keeps array positions: unselected elements before the last selected one are <code>null</code>.</p>
+<p><strong>JSON output.</strong> One object per record following the tree; enum values print their name (number
+when unnamed); pointers <code>"0x1f…"</code>; booleans <code>true/false</code>; floats in shortest round-trip form,
+always with a <code>.</code> or exponent (<code>1.0</code>, <code>-0.0</code>); NaN/Inf → <code>null</code>. CSV: header of column names, one
+row per record, the same values unquoted (<code>nan</code>, <code>inf</code> for non-finite floats).</p>
+<h2 id="arrow-export-and-enum-columns">Arrow export and enum columns<a class="headerlink" href="#arrow-export-and-enum-columns" title="Permanent link">&para;</a></h2>
+<p><code>export_arrow(std::move(table), &amp;schema, &amp;array, opts)</code> hands the table to Arrow through the C Data
+Interface: a struct array (<code>+s</code>) with one child per column. Numeric columns are zero-copy, booleans
+are bit-packed. The table lives until the struct and every child the consumer moved out are released.</p>
+<p><strong>Enum columns become dictionary columns</strong> (<code>arrow_options::enums</code>, CLI <code>--enums-as</code>), so the names
+travel with the data into Lance, Parquet and other formats:</p>
+<table>
+<thead>
+<tr>
+<th><code>enum_mode</code></th>
+<th>enum field with a (non-empty) table</th>
+<th>enum field without one</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dictionary</code> (default)</td>
+<td><code>dictionary&lt;intN, utf8&gt;</code> under the column name</td>
+<td>plain integer</td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td>the raw integer column; the table as metadata <code>nanom.enum.names</code></td>
+<td>plain integer</td>
+</tr>
+<tr>
+<td><code>both</code></td>
+<td>the dictionary column under the column name, then the raw integers as a sibling <code>&lt;column&gt;#raw</code></td>
+<td>plain integer</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Dictionary</strong> = the table's names ordered by raw value, then — for raw values present in the data
+  but missing from the table — their decimal text (the same text the JSON export prints), in
+  ascending raw-value order. No value is lost, and the first <code>nanom.enum.named</code> entries depend only on
+  the enum table, so batches of the same layout agree on them.</li>
+<li><strong>Index ≠ raw value</strong> (<code>-1 UNDEF</code> is index 0). Field metadata on the dictionary column:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nanom.enum.values</code></td>
+<td>JSON array: raw value of each dictionary entry, e.g. <code>[-1,0,1,2,3,4,5,77]</code></td>
+</tr>
+<tr>
+<td><code>nanom.enum.named</code></td>
+<td>how many leading entries come from the enum table (the rest are unnamed values)</td>
+</tr>
+<tr>
+<td><code>nanom.enum.ref</code></td>
+<td>the enum id, e.g. <code>1</code></td>
+</tr>
+<tr>
+<td><code>nanom.layout.type</code></td>
+<td>the description's type string, e.g. <code>Enum ref = 1</code></td>
+</tr>
+<tr>
+<td><code>nanom.layout.storage</code></td>
+<td>the raw column's storage (<code>i32</code>, <code>u8</code> for an unsigned bit-field, ...)</td>
+</tr>
+</tbody>
+</table>
+<p><code>raw = values[index]</code> rebuilds the integer column exactly. Values of unsigned 64-bit columns are
+  printed unsigned. Integer enum columns carry <code>nanom.layout.type</code>, <code>nanom.enum.ref</code>,
+  <code>nanom.layout.storage</code> (and <code>nanom.enum.names</code>, a <code>{"raw": "NAME"}</code> object, in <code>integer</code> mode).
+* <strong>Index type</strong>: the smallest signed type that holds the dictionary: <code>int8</code> up to 128 entries,
+  <code>int16</code> up to 32 768, else <code>int32</code> (<code>int64</code> past 2^31). Not marked ordered. Duplicate names (aliases) are kept as
+  separate entries.
+* <strong>Cost</strong>: the table keeps the plain integer column (the decode kernels are unchanged); <code>encode_enum</code>
+  translates it at export time. When the data's value range is small (&lt; max(65 536, rows) values) it
+  is a min/max pass, a lookup-table build and one gather pass (plus one marking pass only when the
+  data holds values outside the table); otherwise a binary search per row. Measured below.
+* Lance (pylance 14) stores <code>dictionary&lt;intN, utf8&gt;</code> natively, reads it back as dictionary, keeps the
+  field metadata and filters by name (<code>`Rec/mode` = 'UNDEF'</code>). Lance refuses <code>.</code> in top-level
+  field names, which is why the Arrow names use <code>arrow_options::separator</code> (default <code>/</code>, CLI
+  <code>--name-separator</code>): <code>GFI[0].brain_type</code> is exported as <code>GFI[0]/brain_type</code>, ready for Lance.
+  <code>arrow_column_name(column, separator)</code> gives the mapping; <code>"."</code> keeps the dotted names.</p>
+<p><code>nanom_layout --format arrow-schema [--enums-as ...]</code> decodes the input and prints the exported
+schema, one JSON line per Arrow column (name, format, dictionary values, metadata). nanom has no
+Arrow IPC writer; programs take the C Data structs (pyarrow: <code>pa.RecordBatch._import_from_c</code>).</p>
+<h2 id="autosar-i-pdu-signals">AUTOSAR I-PDU signals<a class="headerlink" href="#autosar-i-pdu-signals" title="Permanent link">&para;</a></h2>
+<p>Optional keys turn a description line into an AUTOSAR / DBC signal of an I-PDU (<code>raw_file</code> = the
+PDU, <code>scalar_name</code> = the signal). Lines without them behave exactly as before; plans that use none
+take no new code path (decode kernels, record access and text output are unchanged).</p>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">"raw_file"</span><span class="p">:</span><span class="s2">"Brake"</span><span class="p">,</span><span class="nt">"scalar_name"</span><span class="p">:</span><span class="s2">"Mux"</span><span class="p">,</span><span class="nt">"bit_offset"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"bit_width"</span><span class="p">:</span><span class="mi">4</span><span class="p">,</span><span class="nt">"byte_order"</span><span class="p">:</span><span class="s2">"intel"</span><span class="p">,</span><span class="nt">"multiplexor"</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">"pdu_length"</span><span class="p">:</span><span class="mi">8</span><span class="p">}</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="p">{</span><span class="nt">"raw_file"</span><span class="p">:</span><span class="s2">"Brake"</span><span class="p">,</span><span class="nt">"scalar_name"</span><span class="p">:</span><span class="s2">"Pressure"</span><span class="p">,</span><span class="nt">"bit_offset"</span><span class="p">:</span><span class="mi">15</span><span class="p">,</span><span class="nt">"bit_width"</span><span class="p">:</span><span class="mi">12</span><span class="p">,</span><span class="nt">"byte_order"</span><span class="p">:</span><span class="s2">"motorola"</span><span class="p">,</span><span class="nt">"factor"</span><span class="p">:</span><span class="mf">0.1</span><span class="p">,</span><span class="nt">"unit"</span><span class="p">:</span><span class="s2">"bar"</span><span class="p">,</span><span class="nt">"min"</span><span class="p">:</span><span class="mi">0</span><span class="p">,</span><span class="nt">"max"</span><span class="p">:</span><span class="mi">250</span><span class="p">,</span><span class="nt">"mux_value"</span><span class="p">:</span><span class="mi">1</span><span class="p">}</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">{</span><span class="nt">"raw_file"</span><span class="p">:</span><span class="s2">"Brake"</span><span class="p">,</span><span class="nt">"scalar_name"</span><span class="p">:</span><span class="s2">"Temp"</span><span class="p">,</span><span class="nt">"bit_offset"</span><span class="p">:</span><span class="mi">20</span><span class="p">,</span><span class="nt">"bit_width"</span><span class="p">:</span><span class="mi">10</span><span class="p">,</span><span class="nt">"byte_order"</span><span class="p">:</span><span class="s2">"intel"</span><span class="p">,</span><span class="nt">"signed"</span><span class="p">:</span><span class="kc">true</span><span class="p">,</span><span class="nt">"factor"</span><span class="p">:</span><span class="mf">0.5</span><span class="p">,</span><span class="nt">"offset"</span><span class="p">:</span><span class="mi">-40</span><span class="p">,</span><span class="nt">"mux_value"</span><span class="p">:[</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">],</span><span class="nt">"update_bit"</span><span class="p">:</span><span class="mi">63</span><span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>value</th>
+<th>meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>byte_order</code></td>
+<td><code>"intel"</code> / <code>"little"</code> / <code>"little_endian"</code> / <code>"most_significant_byte_last"</code>, or <code>"motorola"</code> / <code>"big"</code> / <code>"big_endian"</code> / <code>"most_significant_byte_first"</code></td>
+<td>per-signal byte order; <code>bit_offset</code> becomes the DBC/AUTOSAR <strong>start bit</strong> (below). Absent: the plan's <code>compile_options::order</code> with the original numbering</td>
+</tr>
+<tr>
+<td><code>motorola_start</code></td>
+<td><code>"msb"</code> (default) / <code>"lsb"</code></td>
+<td>Motorola only: <code>bit_offset</code> names the MSB (DBC, ARXML system template) or the LSB (some COM configurations); stored as the MSB</td>
+</tr>
+<tr>
+<td><code>start_bit</code></td>
+<td>integer</td>
+<td>alias of <code>bit_offset</code> on signal lines</td>
+</tr>
+<tr>
+<td><code>signed</code></td>
+<td>bool</td>
+<td>two's complement (overrides the type's signedness; for enums: the bit-field signedness)</td>
+</tr>
+<tr>
+<td><code>factor</code>, <code>offset</code></td>
+<td>finite numbers (factor ≠ 0)</td>
+<td><code>physical = raw * factor + offset</code></td>
+</tr>
+<tr>
+<td><code>unit</code></td>
+<td>string</td>
+<td>carried into Arrow metadata</td>
+</tr>
+<tr>
+<td><code>min</code>, <code>max</code></td>
+<td>numbers</td>
+<td>physical range; <code>set</code>/<code>encode</code> refuse values outside it</td>
+</tr>
+<tr>
+<td><code>multiplexor</code></td>
+<td>bool</td>
+<td>this signal selects the multiplexed group</td>
+</tr>
+<tr>
+<td><code>mux_value</code></td>
+<td>integer or array of integers</td>
+<td>the signal is valid only when its multiplexor holds one of these</td>
+</tr>
+<tr>
+<td><code>mux_signal</code></td>
+<td>string</td>
+<td>the multiplexor's name (required when the PDU has several multiplexors)</td>
+</tr>
+<tr>
+<td><code>update_bit</code></td>
+<td>integer</td>
+<td>Intel bit position (byte <code>n/8</code>, bit <code>n%8</code>) of the signal's update bit</td>
+</tr>
+<tr>
+<td><code>pdu_length</code></td>
+<td>integer bytes</td>
+<td>record stride = PDU length (all lines of a PDU must agree; <code>--stride</code> still overrides)</td>
+</tr>
+</tbody>
+</table>
+<p><code>type</code> may be omitted on lines that use any of these keys: the smallest C integer that holds
+<code>bit_width</code> (<code>UChar</code> … <code>ULongLong</code>; <code>SChar</code> … <code>LongLong</code> with <code>"signed": true</code>). IEEE float signals
+use <code>"type":"Float"</code> (32 bits) / <code>"Double"</code> (64). Errors (unknown byte order, <code>factor</code> 0, <code>min &gt;
+max</code>, a multiplexed multiplexor, an unknown <code>mux_signal</code>, several multiplexors without
+<code>mux_signal</code>, <code>signed</code> on a float, factor on a bool, disagreeing <code>pdu_length</code>, a Motorola signal
+leaving the PDU) carry <code>source:line:column</code> like every description error.</p>
+<p><strong>Start bits.</strong> Bits are numbered in the DBC "sawtooth" order — bit <code>b</code> is bit <code>b % 8</code> (LSB = 0)
+of byte <code>b / 8</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>byte                  0                         1                         2                         3
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>bit                     7  6  5  4  3  2  1  0 | 15 14 13 12 11 10  9  8 | 23 22 21 20 19 18 17 16 | 31 30 29 28 27 26 25 24
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Intel start 12, 8b      .  .  .  .  .  .  .  . | i3 i2 i1 i0  .  .  .  . |  .  .  .  . i7 i6 i5 i4 |  .  .  .  .  .  .  .  .
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Motorola start 20,10b   .  .  .  .  .  .  .  . |  .  .  .  .  .  .  .  . |  .  .  . m9 m8 m7 m6 m5 | m4 m3 m2 m1 m0  .  .  .
+</code></pre></div>
+<p>(<code>iK</code> / <code>mK</code> = bit K of the value; K = 0 is the LSB.)</p>
+<p>An Intel signal starts at its LSB and occupies bits <code>start … start+len-1</code>. A Motorola signal starts
+at its MSB and runs towards lower bit numbers inside a byte, continuing at bit 7 of the next byte —
+in "MSB-first linear" numbering (<code>msb_linear(b) = b/8*8 + 7 - b%8</code>, byte 0 bit 7 = 0) it occupies
+<code>msb_linear(start) … msb_linear(start)+len-1</code>, which is exactly the big-endian access the plan
+already had. So a Motorola signal compiles to the same <code>access</code> (one 8/16/32/64-bit load, or an
+8-byte window + shift) as a big-endian bit-field; Intel to the little-endian one; the column kernels
+and <code>record::get</code> are unchanged. Examples checked in <code>tests/test_layout_autosar.cpp</code> (hand-computed)
+and against cantools: Motorola start 7 / 16 bits holding 0x1234 → bytes <code>12 34</code>; Motorola start 20
+/ 10 bits holding 0x201 → byte 2 = <code>10</code>, byte 3 = <code>08</code>; Intel start 36 / 8 bits holding 0xAB →
+byte 4 = <code>b0</code>, byte 5 = <code>0a</code>; <code>"bit_offset":27,"motorola_start":"lsb"</code> = start 20.</p>
+<p><strong>Decode.</strong> <code>decode_options::physical</code> (CLI <code>--physical</code>) adds a <code>double</code> column per scaled signal
+(<code>table::physical(c)</code>, raw × factor + offset); <code>decode_options::validity</code> (default on) computes, for
+multiplexed signals and signals with an update bit, one validity byte per row (<code>table::validity(c)</code>,
+<code>table::null_count(c)</code>, <code>table::valid(row, c)</code>): the row is valid when the update bit is set and the
+multiplexor holds one of <code>mux_value</code>. Each distinct condition is extracted once (a multiplexor that
+is itself a selected column is read from that column). The raw columns are always there and always
+hold the bits (an invalid row holds whatever the PDU carried). On a single record:
+<code>record::physical(h)</code>, <code>plan::valid(record, h)</code>.</p>
+<p><strong>Arrow.</strong> Validity becomes the Arrow validity bitmap (<code>ARROW_FLAG_NULLABLE</code>, <code>null_count</code>).
+<code>arrow_options::signals</code> (<code>--signals-as</code>) picks the scaled-signal columns: <code>both</code> (the default when
+physical columns were decoded) = <code>float64</code> physical under the column name + the raw integers as
+<code>&lt;column&gt;#raw</code>; <code>physical</code> = only the float; <code>raw</code> = only the integers. Every signal column carries
+metadata <code>nanom.signal.role</code> (<code>raw</code>/<code>physical</code>), <code>.factor</code>, <code>.offset</code>, <code>.unit</code>, <code>.min</code>, <code>.max</code>,
+<code>.byte_order</code>, <code>.start_bit</code>, <code>.bit_width</code>, <code>.raw_storage</code>, and where applicable <code>.multiplexor</code>,
+<code>.mux_signal</code>, <code>.mux_values</code>, <code>.update_bit</code>.</p>
+<p><strong>JSON / CSV.</strong> <code>text_options{physical, nulls}</code>: invalid signals print <code>null</code> (JSON) / an empty
+cell (CSV) unless <code>nulls</code> is off (<code>--no-nulls</code>); <code>physical</code> prints raw × factor + offset as a float.</p>
+<p><strong>Encode</strong> (crafting PDUs; <code>plan.hpp</code>):</p>
+<table>
+<thead>
+<tr>
+<th>call</th>
+<th>checks</th>
+<th style="text-align: right;">cost (bench, 64-byte PDU)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plan.set_bits_unchecked(h, pdu, bits)</code></td>
+<td>none (bits masked to the width; caller guarantees <code>pdu.size() &gt;= stride()</code>)</td>
+<td style="text-align: right;">4.8 ns/signal</td>
+</tr>
+<tr>
+<td><code>plan.set_raw(h, pdu, int64)</code> / <code>set_raw_unsigned(h, pdu, uint64)</code></td>
+<td>buffer size; raw in <code>[0, 2^w-1]</code> / <code>[-2^(w-1), 2^(w-1)-1]</code></td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>plan.set(h, pdu, physical)</code></td>
+<td>finite; <code>min ≤ physical ≤ max</code>; rounded raw in range</td>
+<td style="text-align: right;">11.9 ns/signal</td>
+</tr>
+<tr>
+<td><code>plan.encode({{h, value, raw?}, ...}, pdu)</code></td>
+<td>all of the above for every value <strong>first</strong>, plus: a multiplexed signal needs its multiplexor (among the values, or already in <code>pdu</code>) to select it; then writes all — on error <code>pdu</code> is unchanged</td>
+<td style="text-align: right;">22.9 ns/signal (19 values)</td>
+</tr>
+</tbody>
+</table>
+<p>Rounding: <code>raw = round((physical - offset) / factor)</code>, nearest with ties away from zero (<code>std::round</code>:
+2.5 → 3, -2.5 → -3); float signals store <code>(physical - offset) / factor</code> as float/double (overflowing
+a float is an error). Every write is a read-modify-write of the same window the decoder reads, so
+all other bits of the PDU are preserved; a signal with an update bit sets it. <code>plan::to_raw</code> /
+<code>plan::raw_bits</code> give the validated bits without writing. Round trips are tested on 4000 random
+signals (1..20-byte PDUs, every load mode, widths 1..64, both byte orders, signed/unsigned, scaled)
+against a bit-by-bit DBC reference, and the encoded bytes equal cantools' for 60 random CAN-FD
+messages.</p>
+<h3 id="e2e-layoute2ehpp">E2E (<code>layout/e2e.hpp</code>)<a class="headerlink" href="#e2e-layoute2ehpp" title="Permanent link">&para;</a></h3>
+<div class="language-cpp highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">namespace</span><span class="w"> </span><span class="nn">e2e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">nanom</span><span class="o">::</span><span class="nn">layout</span><span class="o">::</span><span class="nn">e2e</span><span class="p">;</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">e2e</span><span class="o">::</span><span class="n">config</span><span class="w"> </span><span class="n">c</span><span class="p">{.</span><span class="n">prof</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e2e</span><span class="o">::</span><span class="n">profile</span><span class="o">::</span><span class="n">p05</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">data_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0x1234</span><span class="p">};</span><span class="w">   </span><span class="c1">// offsets in bits, as AUTOSAR</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">e2e</span><span class="o">::</span><span class="n">protector</span><span class="w"> </span><span class="nf">tx</span><span class="p">(</span><span class="n">c</span><span class="p">);</span><span class="w">  </span><span class="n">tx</span><span class="p">.</span><span class="n">protect</span><span class="p">(</span><span class="n">pdu</span><span class="p">);</span><span class="w">                          </span><span class="c1">// counter 0, 1, 2 ...</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">e2e</span><span class="o">::</span><span class="n">checker</span><span class="w">   </span><span class="nf">rx</span><span class="p">(</span><span class="n">c</span><span class="p">);</span><span class="w">  </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">rx</span><span class="p">.</span><span class="n">check</span><span class="p">(</span><span class="n">pdu</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="no">e2e</span><span class="o">::</span><span class="no">status</span><span class="o">::</span><span class="no">ok</span><span class="p">:</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">e2e</span><span class="o">::</span><span class="n">protect</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">pdu</span><span class="p">,</span><span class="w"> </span><span class="n">counter</span><span class="p">);</span><span class="w">  </span><span class="n">e2e</span><span class="o">::</span><span class="n">verify</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">pdu</span><span class="p">);</span><span class="w">             </span><span class="c1">// stateless forms</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>profile</th>
+<th>CRC (nanom/checksum.hpp)</th>
+<th>header at <code>offset</code></th>
+<th>data ID in the CRC</th>
+<th>verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P01</td>
+<td>CRC-8 SAE-J1850, register 0, no final xor</td>
+<td>CRC byte at <code>offset</code>, counter nibble (0..14) at <code>counter_offset</code> (default <code>offset+8</code>), ID nibble at <code>nibble_offset</code> (<code>offset+12</code>)</td>
+<td>modes <code>both</code> (low, high), <code>low</code>, <code>alt</code> (low on even counters, high on odd), <code>nibble</code> (low, 0x00; bits 8..11 sent in the nibble)</td>
+<td>yes (all 4 modes, random offsets)</td>
+</tr>
+<tr>
+<td>P02</td>
+<td>CRC8H2F</td>
+<td>CRC byte 0, counter low nibble of byte 1 (0..15)</td>
+<td><code>data_id_list[counter]</code> appended</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>P04</td>
+<td>CRC32P4</td>
+<td>12 bytes BE: length u16, counter u16, data ID u32, CRC u32</td>
+<td>the ID field</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>P05</td>
+<td>CRC-16/CCITT-FALSE</td>
+<td>CRC u16 <strong>little-endian</strong>, counter u8</td>
+<td>low byte, high byte appended</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>P06</td>
+<td>CRC-16/CCITT-FALSE</td>
+<td>5 bytes BE: CRC u16, length u16, counter u8</td>
+<td>high byte, low byte appended</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>P07</td>
+<td>CRC-64 (XZ)</td>
+<td>20 bytes BE: CRC u64, length u32, counter u32, data ID u32</td>
+<td>the ID field</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>P11</td>
+<td>as P01 (modes <code>both</code>, <code>nibble</code>)</td>
+<td>as P01</td>
+<td>as P01</td>
+<td>yes (both modes)</td>
+</tr>
+<tr>
+<td>P22</td>
+<td>CRC8H2F</td>
+<td>CRC byte, counter low nibble of the next byte (0..15)</td>
+<td><code>data_id_list[counter]</code> appended</td>
+<td><strong>no</strong> (no independent oracle; equals P02 at offset 0)</td>
+</tr>
+</tbody>
+</table>
+<p>The CRC covers every PDU byte except the CRC field (in order), then the appended data-ID bytes.
+"Verified" = byte-identical to the <code>autosar-e2e</code> 1.0.0 package (an independent C implementation)
+on random PDUs, lengths, offsets and data IDs in <code>tests/layout_autosar_oracle.py</code>, plus 21 golden
+vectors from it frozen into <code>tests/test_layout_autosar.cpp</code>. That package only exposes CRC
+checking, so the <strong>receive state machine is verified only by nanom's own tests</strong>:</p>
+<p><code>checker::check(pdu, new_data = true)</code> → <code>no_new_data</code> (no PDU this cycle), <code>wrong_length</code> (shorter
+than the header, P04/P06/P07 length field ≠ PDU size or outside <code>min_length</code>/<code>max_length</code>),
+<code>wrong_data_id</code> (P04/P07 ID field, P01/P11 nibble), <code>bad_counter</code> (P01/P11 counter 15),
+<code>wrong_crc</code>, else the counter evaluation of the R4.2+ profiles: the state starts at the counter
+maximum (a first PDU with counter 0 is <code>ok</code>), <code>delta = (received - last) mod (max + 1)</code>: 0 →
+<code>repeated</code>, 1 → <code>ok</code>, 2..<code>max_delta_counter</code> → <code>ok_some_lost</code> (<code>lost()</code> = delta − 1), larger →
+<code>wrong_sequence</code>; the state takes the received counter for every non-error status and keeps it on
+errors. ⚠ P01/P02 use this evaluation too, not their legacy state machine (<code>INITIAL</code>, <code>SYNC</code>,
+<code>MaxNoNewOrRepeatedData</code>, <code>SyncCounterInit</code>), and the R4.2 E2E state machine (<code>E2E_SM</code>
+window/valid/invalid) is not implemented — combine <code>usable(status)</code> over a window yourself.</p>
+<p>E2E bench (<code>LAYOUT_BENCH_ONLY_LAYOUT=autosar nm_layout_bench</code>, GCC 13 -O2, noisy shared VM):</p>
+<table>
+<thead>
+<tr>
+<th>profile</th>
+<th style="text-align: right;">8-byte PDU protect / check</th>
+<th style="text-align: right;">64-byte PDU protect / check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P01</td>
+<td style="text-align: right;">9.8 / 10.7 ns</td>
+<td style="text-align: right;">34.8 / 34.1 ns</td>
+</tr>
+<tr>
+<td>P02</td>
+<td style="text-align: right;">6.2 / 6.3 ns</td>
+<td style="text-align: right;">33.1 / 31.3 ns</td>
+</tr>
+<tr>
+<td>P04</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">45.1 / 28.7 ns</td>
+</tr>
+<tr>
+<td>P05</td>
+<td style="text-align: right;">11.1 / 11.9 ns</td>
+<td style="text-align: right;">38.2 / 37.3 ns</td>
+</tr>
+<tr>
+<td>P06</td>
+<td style="text-align: right;">11.1 / 12.0 ns</td>
+<td style="text-align: right;">62.0 / 37.4 ns</td>
+</tr>
+<tr>
+<td>P07</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">26.4 / 25.4 ns</td>
+</tr>
+<tr>
+<td>P11</td>
+<td style="text-align: right;">10.3 / 11.2 ns</td>
+<td style="text-align: right;">34.7 / 34.2 ns</td>
+</tr>
+<tr>
+<td>P22</td>
+<td style="text-align: right;">6.6 / 7.1 ns</td>
+<td style="text-align: right;">33.1 / 30.8 ns</td>
+</tr>
+</tbody>
+</table>
+<p>(The CRC dominates: the 8-bit/16-bit CRCs run one table step per byte on the split spans; the
+64-bit CRC and CRC32P4 use slicing-by-8. Protect numbers above check include store-forwarding of
+the freshly written header.)</p>
+<p>Signal decode bench (1 M PDUs × 64 bytes, 21 signals, 13 scaled, a multiplexor with two groups of
+two, two update bits; same machine): decoder kernels 1.0 ns/value (3.0 GB/s); <code>decode()</code> raw 38 ms,
++ validity 68 ms (each update bit is one more strided pass over the 64 MB of PDUs), + physical 118 ms
+(13 M doubles allocated and written: page faults). The gfi/devices numbers above are unchanged
+(identical kernels; re-measured: field-major and <code>decode()</code> within run-to-run noise).</p>
+<h2 id="safety">Safety<a class="headerlink" href="#safety" title="Permanent link">&para;</a></h2>
+<p>The description and the enum file are untrusted: depth-limited JSON (64), control characters and
+bad escapes refused, <code>bit_width</code> 1..64, offsets beyond <code>max_record_bytes</code> (1 GiB default) refused,
+duplicates refused, floats must be 32/64 bits. <code>plan::compile</code> then proves that every field's load
+(<code>access::off + load_bytes() &lt;= stride</code>, including the 8-byte windows used for bit-fields, which are
+slid back inside short records) stays inside the record, and records only exist for whole
+<code>stride</code>-byte slices of the input. The hot loops therefore run without checks and still cannot read
+out of bounds. Union-style overlapping fields are allowed. <code>decode_into</code> checks every caller buffer
+size before the unchecked run. Unit tests run under ASan/UBSan; the oracle also runs against an
+ASan/UBSan build of the CLI.</p>
+<h2 id="how-the-decode-is-organized-and-why">How the decode is organized (and why)<a class="headerlink" href="#how-the-decode-is-organized-and-why" title="Permanent link">&para;</a></h2>
+<p><code>plan::compile</code> gives every field one <code>access</code>: a byte offset, a load mode (<code>n8/n16/n32/n64</code> for
+byte-aligned natural fields; <code>bits64</code> = one 8-byte load + shift, the window slid back so it never
+passes the record end; <code>bits72</code> for 9-byte straddlers; <code>small</code> for records shorter than 8 bytes), a
+shift, the width and the sign flag. A <code>decoder</code> (built per selection) maps each field to a function
+pointer specialized on (mode, byte order, sign, column type): the per-value inner loop is a straight
+load / shift / store with no branch.</p>
+<p>Two schedules run the same kernels:</p>
+<ul>
+<li><strong>field-major</strong> (default): records go in blocks (~1 MiB, at least 32 records); inside a block each
+  field runs its own strided loop over the block's records and writes its column sequentially.</li>
+<li><strong>record-major</strong>: per record, one pass over each kernel bucket, one element written into every
+  column.</li>
+</ul>
+<p>Field-major wins everywhere, and by 2.7x on the devices record: record-major writes one element into
+each of 8000 columns per record, i.e. 8000 different pages per record (TLB and cache-line churn).
+The same is true of the hand-written static decoder, so the benchmark reports its record-major and
+field-major forms and uses the faster as the ceiling. The block floor of 32 records matters for huge
+records (59 KB): with only 8 records per block (an L2-sized block) per-field loop overhead dominated
+(5.6 ns/value vs 1.9 ns/value at ≥ 32 records).</p>
+<h2 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">&para;</a></h2>
+<p><code>bench/layout_bench.cpp</code> defines both layouts once as constexpr tables; the bench writes the JSON
+description nanom loads at run time <em>and</em> instantiates a static decoder in which every offset, shift,
+mask and type is a compile-time constant (what a generator emitting a C++ struct + loads gives).
+<code>naive interpreter</code> is the obvious runtime approach: per record, per field, <code>switch</code> on the type,
+generic bit assembly, <code>switch</code> on the column width. All columns are compared byte-for-byte against
+the static decoder before timing counts. Output buffers are preallocated and pre-touched
+(<code>decode_into</code>), except the <code>decode()</code> row, which includes allocating and first-touching the table.</p>
+<p>Machine: 4-core Xeon @ 2.1 GHz VM (48 KB L1d, 2 MB L2 per core), GCC 13.3 <code>-O2</code>, single thread,
+shared with two other agents' builds; numbers move ±15% between invocations.</p>
+<p>GCC 13.3 <code>-O2</code>, best of 3 invocations x 7 runs:</p>
+<table>
+<thead>
+<tr>
+<th>layout</th>
+<th>contender</th>
+<th style="text-align: right;">ms</th>
+<th style="text-align: right;">input GB/s</th>
+<th style="text-align: right;">records/s</th>
+<th style="text-align: right;">ns/value</th>
+<th style="text-align: right;">vs static</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gfi (4 M x 40 B, 10 fields)</td>
+<td>static decoder, record-major</td>
+<td style="text-align: right;">32.1</td>
+<td style="text-align: right;">4.98</td>
+<td style="text-align: right;">124 M</td>
+<td style="text-align: right;">0.80</td>
+<td style="text-align: right;"><strong>1.00</strong></td>
+</tr>
+<tr>
+<td></td>
+<td>static decoder, field-major</td>
+<td style="text-align: right;">35.1</td>
+<td style="text-align: right;">4.56</td>
+<td style="text-align: right;">114 M</td>
+<td style="text-align: right;">0.88</td>
+<td style="text-align: right;">1.09</td>
+</tr>
+<tr>
+<td></td>
+<td>naive interpreter</td>
+<td style="text-align: right;">87.8</td>
+<td style="text-align: right;">1.82</td>
+<td style="text-align: right;">46 M</td>
+<td style="text-align: right;">2.19</td>
+<td style="text-align: right;">2.73</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>nanom (field-major = automatic)</strong></td>
+<td style="text-align: right;">37.2</td>
+<td style="text-align: right;">4.30</td>
+<td style="text-align: right;">108 M</td>
+<td style="text-align: right;">0.93</td>
+<td style="text-align: right;"><strong>1.16</strong></td>
+</tr>
+<tr>
+<td></td>
+<td>nanom record-major</td>
+<td style="text-align: right;">50.8</td>
+<td style="text-align: right;">3.15</td>
+<td style="text-align: right;">79 M</td>
+<td style="text-align: right;">1.27</td>
+<td style="text-align: right;">1.58</td>
+</tr>
+<tr>
+<td></td>
+<td>nanom <code>decode()</code> incl. allocation + page faults</td>
+<td style="text-align: right;">81.3</td>
+<td style="text-align: right;">1.97</td>
+<td style="text-align: right;">49 M</td>
+<td style="text-align: right;">2.03</td>
+<td style="text-align: right;">2.53</td>
+</tr>
+<tr>
+<td></td>
+<td>nanom projection, 1 of 10 fields</td>
+<td style="text-align: right;">13.1</td>
+<td style="text-align: right;">(12.2)</td>
+<td style="text-align: right;">305 M</td>
+<td style="text-align: right;">3.3 per selected value</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td></td>
+<td>nanom JSON Lines export (200 k records)</td>
+<td style="text-align: right;">37.1</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">5.4 M</td>
+<td style="text-align: right;">18.5</td>
+<td style="text-align: right;">1.28 GB/s of JSON</td>
+</tr>
+<tr>
+<td></td>
+<td>memcpy of the input</td>
+<td style="text-align: right;">25.4</td>
+<td style="text-align: right;">6.30</td>
+<td style="text-align: right;">158 M</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>devices (2000 x 69 KB, 8000 fields)</td>
+<td>static decoder, record-major</td>
+<td style="text-align: right;">70.0</td>
+<td style="text-align: right;">1.97</td>
+<td style="text-align: right;">28.6 k</td>
+<td style="text-align: right;">4.37</td>
+<td style="text-align: right;">1.94</td>
+</tr>
+<tr>
+<td></td>
+<td>static decoder, field-major</td>
+<td style="text-align: right;">36.0</td>
+<td style="text-align: right;">3.83</td>
+<td style="text-align: right;">55.5 k</td>
+<td style="text-align: right;">2.25</td>
+<td style="text-align: right;"><strong>1.00</strong></td>
+</tr>
+<tr>
+<td></td>
+<td>naive interpreter</td>
+<td style="text-align: right;">97.4</td>
+<td style="text-align: right;">1.42</td>
+<td style="text-align: right;">20.5 k</td>
+<td style="text-align: right;">6.09</td>
+<td style="text-align: right;">2.70</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>nanom (field-major = automatic)</strong></td>
+<td style="text-align: right;">35.9</td>
+<td style="text-align: right;">3.84</td>
+<td style="text-align: right;">55.6 k</td>
+<td style="text-align: right;">2.25</td>
+<td style="text-align: right;"><strong>1.00</strong></td>
+</tr>
+<tr>
+<td></td>
+<td>nanom record-major</td>
+<td style="text-align: right;">86.2</td>
+<td style="text-align: right;">1.60</td>
+<td style="text-align: right;">23.2 k</td>
+<td style="text-align: right;">5.39</td>
+<td style="text-align: right;">2.39</td>
+</tr>
+<tr>
+<td></td>
+<td>nanom <code>decode()</code> incl. allocation + page faults</td>
+<td style="text-align: right;">50.6</td>
+<td style="text-align: right;">2.73</td>
+<td style="text-align: right;">39.6 k</td>
+<td style="text-align: right;">3.16</td>
+<td style="text-align: right;">1.40</td>
+</tr>
+<tr>
+<td></td>
+<td>nanom projection, 100 of 8000 fields (1.25%)</td>
+<td style="text-align: right;">0.164</td>
+<td style="text-align: right;">(842)</td>
+<td style="text-align: right;">12.2 M</td>
+<td style="text-align: right;">0.82 per selected value</td>
+<td style="text-align: right;">0.46% of full</td>
+</tr>
+<tr>
+<td></td>
+<td>nanom JSON Lines export (100 records)</td>
+<td style="text-align: right;">24.6</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">4.1 k</td>
+<td style="text-align: right;">30.7</td>
+<td style="text-align: right;">0.61 GB/s of JSON</td>
+</tr>
+<tr>
+<td></td>
+<td>memcpy of the input</td>
+<td style="text-align: right;">18.0</td>
+<td style="text-align: right;">7.68</td>
+<td style="text-align: right;">111 k</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table>
+<p>Arrow export of the GFI enum columns (<code>--only arrow</code>, same machine, 4 M records x 2 enum columns,
+best of 5):</p>
+<table>
+<thead>
+<tr>
+<th>what</th>
+<th style="text-align: right;">ms</th>
+<th style="text-align: right;">ns per enum value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>encode_enum</code>, every value in the table (dense lookup, dictionary 7)</td>
+<td style="text-align: right;">8.1</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td><code>encode_enum</code>, 1% unnamed values (extra marking pass, dictionary 57)</td>
+<td style="text-align: right;">12.1</td>
+<td style="text-align: right;">1.5</td>
+</tr>
+<tr>
+<td><code>encode_enum</code>, random 32-bit values (sparse path, 4 M distinct "names")</td>
+<td style="text-align: right;">2502</td>
+<td style="text-align: right;">313</td>
+</tr>
+<tr>
+<td><code>decode()</code> + <code>export_arrow</code>, <code>enum_mode::integer</code></td>
+<td style="text-align: right;">78.1</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>decode()</code> + <code>export_arrow</code>, <code>enum_mode::dictionary</code></td>
+<td style="text-align: right;">99.7</td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table>
+<p>With realistic enum data the translation costs ~1 ns per enum value; the end-to-end difference
+(~21 ms) is that plus allocating and first-touching the index buffers. The sparse row is the
+pathological worst case (every row a different unnamed value: sort a copy of the column, build 4 M
+decimal names, binary-search every row); real enums never get there.</p>
+<p>Clang 18 <code>-O2</code> (one invocation x 7): gfi nanom 0.90 ns/value vs static 0.82 (1.10x); devices 2.66
+vs 2.32 (1.15x).</p>
+<p>Reading it: the full columnar decode is memory-bound — the devices run reads 138 MB and writes
+~67 MB of columns in 36 ms, i.e. ~5.7 GB/s of traffic against ~15 GB/s for memcpy's read+write; the
+GFI run reads 160 MB and writes 136 MB. nanom's runtime plan matches the compile-time decoder on the
+huge record and is within 1.1-1.2x on the 40-byte one, where the static code keeps all ten column
+pointers in registers and runs one loop. The naive interpreter (what you get by writing the obvious
+<code>switch</code> per field) is 2.7x slower than both.</p>
+<p><code>ns/value</code> = time / (records × fields decoded). GB/s = input bytes of the records processed / time.
+For projection, GB/s is "effective" (the whole records count as processed although only the selected
+fields' cache lines are read) — the point is that 1.25% of the fields cost ~1% of the full decode.</p>
+<p>Instruction counts (callgrind, <code>valgrind --tool=callgrind ./nm_layout_bench 0.01 R --only X</code>,
+R = 11 minus R = 1, divided by 10 — i.e. one run: 40 000 GFI records / 20 devices records):</p>
+<table>
+<thead>
+<tr>
+<th>contender</th>
+<th style="text-align: right;">gfi: Ir / run</th>
+<th style="text-align: right;">Ir / value</th>
+<th style="text-align: right;">devices: Ir / run</th>
+<th style="text-align: right;">Ir / value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>static decoder, record-major</td>
+<td style="text-align: right;">960 k</td>
+<td style="text-align: right;">2.4</td>
+<td style="text-align: right;">484 k</td>
+<td style="text-align: right;">3.0</td>
+</tr>
+<tr>
+<td>static decoder, field-major</td>
+<td style="text-align: right;">2.40 M</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">1.00 M</td>
+<td style="text-align: right;">6.3</td>
+</tr>
+<tr>
+<td>naive interpreter</td>
+<td style="text-align: right;">13.7 M</td>
+<td style="text-align: right;">34.2</td>
+<td style="text-align: right;">5.68 M</td>
+<td style="text-align: right;">35.5</td>
+</tr>
+<tr>
+<td>nanom field-major (default)</td>
+<td style="text-align: right;">2.40 M</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">1.25 M</td>
+<td style="text-align: right;">7.8</td>
+</tr>
+<tr>
+<td>nanom record-major</td>
+<td style="text-align: right;">4.72 M</td>
+<td style="text-align: right;">11.8</td>
+<td style="text-align: right;">1.67 M</td>
+<td style="text-align: right;">10.4</td>
+</tr>
+<tr>
+<td>nanom projection (1/10, 100/8000)</td>
+<td style="text-align: right;">240 k</td>
+<td style="text-align: right;">6.0 per selected</td>
+<td style="text-align: right;">15.9 k</td>
+<td style="text-align: right;">8.0 per selected</td>
+</tr>
+<tr>
+<td>nanom JSON Lines export</td>
+<td style="text-align: right;">108 M</td>
+<td style="text-align: right;">270</td>
+<td style="text-align: right;">47.9 M</td>
+<td style="text-align: right;">300</td>
+</tr>
+</tbody>
+</table>
+<p>The static record-major loop executes the fewest instructions (2-3 per value: load, store, and the
+compiler fuses the address arithmetic) but loses on time for big records — instructions are not the
+bottleneck, memory is. nanom's field-major kernel executes exactly as many instructions as the static
+field-major loop on GFI (6.0/value: the per-value loop body is identical) and 1.25x on devices (the
+per-field call + block setup amortized over 32 records).</p>
+<p>Description handling: the 8000-line (1.3 MB) devices description is parsed (JSON via combinators),
+validated and compiled in ~34 ms.</p>
+<h2 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>nanom_layout --layout desc.jsonl [--enums enums.json] [--raw-file-name NAME] --input file.raw
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>             [--stride N] [--stride-for NAME=N] [--select PATTERN]... [--records A:B]
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>             [--format jsonl|csv|summary|fields|arrow-schema] [--enums-as dictionary|integer|both]
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>             [--big-endian] [--lenient] [--allow-partial] [--via-columns]
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>             [--strategy auto|field|record] [-o OUT]
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>             [--physical] [--no-nulls] [--signals-as raw|physical|both]
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>             [--e2e p01|p02|p04|p05|p06|p07|p11|p22 --data-id N | --data-id-list HEX32]
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>             [--e2e-offset BITS] [--e2e-mode both|alt|low|nibble] [--e2e-max-delta N]
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>             [--format ...|e2e-check]
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>nanom_layout --layout desc.jsonl --encode values.jsonl [--raw-values] [--pdu-template HEX]
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>             [--e2e ...] -o pdus.raw
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>nanom_layout --layout desc.jsonl --list
+</code></pre></div>
+<p><code>--encode</code> reads one JSON object per line (<code>{"Speed": 88.5, "Mux": 1}</code>, physical values unless
+<code>--raw-values</code>), encodes each into a PDU of <code>stride</code> bytes (starting from <code>--pdu-template</code> or
+zeros; <code>plan::encode</code> semantics) and writes them back to back; with <code>--e2e</code> each PDU is protected
+(counter 0, 1, ...). <code>--format e2e-check</code> runs a <code>checker</code> over the input PDUs and prints one status
+name per PDU.</p>
+<p><code>--raw-file-name</code> may be omitted when the description has one raw_file. <code>summary</code> prints stride,
+record count, field counts per family and the first record; <code>fields</code> prints the compiled plan
+(column, offset, width, type, family, storage, byte, shift); <code>arrow-schema</code> the Arrow export (see
+above). <code>--via-columns</code> exports JSON from the
+columnar path instead of the record path (the oracle uses it to check the kernels).</p>
+<h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>tests/test_layout.cpp</code> (ctest <code>nanom_layout_tests</code>, also <code>_strict</code> and <code>_nogen</code> builds): JSON
+  reader (escapes, surrogates, depth, error offsets), every type family, description errors with
+  line:column (missing key, wrong type, width 0/65, absurd offset, empty name, float widths, unknown
+  type strict/lenient, duplicates), enum file errors, name splitting (<code>::</code>, <code>long&gt;._M_i</code>), the tree
+  (1-based and gappy <code>array_item_N</code>, implicit arrays at struct and leaf level, conflicts), GFI end to
+  end (JSON, CSV, columns, handles, stride overrides, partial records, record ranges, caller
+  buffers, selections), 300 random layouts (random bit-fields, both byte orders, records &lt; 8 bytes)
+  checked bit-by-bit against a reference for the record path and both column schedules, sign
+  extension and floats, Arrow export (formats, bitmap, release with a moved-out child), enum
+  dictionaries (contents, unnamed values, metadata, <code>integer</code>/<code>both</code>, empty input, enums without a
+  table, enum bit-fields in both byte orders, moved-out dictionary children) and <code>encode_enum</code> on
+  random columns of every integer storage (dense and sparse paths, int8/int16/int32 indices,
+  unsigned 64-bit values).</li>
+<li><code>tests/test_layout_autosar.cpp</code> (ctest <code>nanom_layout_autosar_tests</code>, <code>_strict</code>, <code>_nogen</code>; also
+  ASan/UBSan): hand-computed DBC examples (Intel/Motorola, MSB/LSB start), 4000 random encode →
+  decode round trips against a bit-by-bit DBC reference (both column schedules and the record
+  path, physical round trip), range/rounding rules, encode atomicity, multiplexing and update bits
+  (validity, null counts, JSON/CSV nulls, Arrow validity bitmaps, physical + raw columns, metadata,
+  <code>signal_mode</code>), description errors, 21 E2E golden vectors, P22 = P02, header-field errors, and
+  the protector/checker state machine for every profile including the counter wrap.</li>
+<li><code>tests/layout_autosar_oracle.py</code> (ctest <code>layout_autosar_oracle</code>; needs <code>cantools</code> and
+  <code>autosar-e2e</code>, else skipped with 77): 60 random CAN-FD messages written as a DBC (loaded by
+  cantools) and as a nanom description, 40 PDUs each — CLI decode (raw and <code>--physical</code>, nulls for
+  other multiplexer groups) vs <code>cantools.decode</code>, CLI <code>--encode</code> (raw and physical) vs
+  <code>cantools.encode</code> byte for byte; E2E: 60 random configurations per profile protected by the CLI,
+  accepted by the oracle's check and unchanged by the oracle's re-protect; receive sequences
+  (ok / repeated / ok_some_lost / wrong_sequence / wrong_crc) through <code>--format e2e-check</code>. ~16 000
+  checks, 0 differences.</li>
+<li><code>tests/layout_arrow_lance.py</code> (ctest <code>layout_arrow_lance</code>, needs pyarrow + pylance): loads
+  <code>tests/layout_arrow_capi.cpp</code> (a shared library) with ctypes, imports the exported struct into
+  pyarrow, checks every enum value against an independent decode (natural enums with -1, unsigned
+  and signed enum bit-fields, an 8-bit enum, an enum without a table; both byte orders; all three
+  modes), then writes it with pylance and reads it back: dictionary types, names, metadata and
+  filters by name intact. Not built under <code>NANOM_SANITIZER</code>.</li>
+<li>The <code>*_differential</code> tests and <code>layout_arrow_lance</code> need pyarrow (etc.) in the interpreter that
+  runs them and exit 77 (ctest: skipped) otherwise. <code>-DNANOM_PYARROW_PYTHON=/path/to/venv/bin/python</code>
+  points them at one that has it; the default is the <code>Python3</code> CMake finds.</li>
+<li><code>tests/layout_oracle.py</code> (ctest <code>layout_oracle</code>, stdlib only): generates a description with C/GCC
+  layout rules — ~10 600 scalars in a 58 KB devices record (nested <code>::</code> names, atomics, <code>_vptr</code>,
+  arrays of structs 1-based and with gaps, scalar arrays, ~1700 bit-fields, every type family), the
+  GFI record, a currentFrame record with 9-byte straddling fields, a 3-byte bit-field record with an
+  overlapping field — writes random raw files in both byte orders, decodes them independently
+  (<code>int.from_bytes</code> + <code>struct</code>), and diffs the CLI's JSON value by value and in key order: record
+  path, both column schedules, projections, <code>--records</code>, partial records, strict/lenient unknown
+  types; <code>--format arrow-schema</code> in the three enum modes (dictionary values and metadata against
+  the Python decode). 2.4 million values, identical (also against an ASan/UBSan build of the CLI).</li>
+</ul>
+<h2 id="open-items">Open items<a class="headerlink" href="#open-items" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p>AUTOSAR: no ARXML/DBC importer (write the JSON lines; the oracle test shows the DBC mapping);
+  nested multiplexing, signal groups, initial values, <code>E2E_SM</code> and the legacy P01/P02 receive state
+  machines, P44/P4m/P8 profiles are not implemented; P22 is unverified.</p>
+</li>
+<li>
+<p>Nested Arrow structs following the name tree (instead of flat columns with a separator) —
+  postponed; flat columns are the supported form.</p>
+</li>
+<li>Multi-threaded decode: blocks are independent, so splitting the record range over threads is
+  straightforward (not done; single-thread numbers are already near the copy bandwidth).</li>
+<li>JSON export is ~18-30 ns/value (number formatting dominates); fine for inspection, not the
+  throughput path.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../LAYOUT_GUIDE/" class="md-footer__link md-footer__link--prev" aria-label="Previous: JSON layouts: guide">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                JSON layouts: guide
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../NANO_SHARK/" class="md-footer__link md-footer__link--next" aria-label="Next: nanom_shark (packets)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                nanom_shark (packets)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/yoavbendor/nanom" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "content.code.annotate", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

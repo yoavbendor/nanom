@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['parsed_5ft_0',['parsed_t',['../namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e',1,'nanom']]],
-  ['pb_5funknown_1',['pb_unknown',['../namespacenanom.html#af1469e7a349bac1fc5cf4d4dee77daf6',1,'nanom']]],
-  ['pf_2',['pf',['../namespacenanom__formats_1_1lance.html#ac0050e5acb187799d3a56195deb5d207',1,'nanom_formats::lance']]],
-  ['pfe_3',['pfe',['../namespacenanom__formats_1_1lance.html#a041466116f1815a041b3cf2c4eb91778',1,'nanom_formats::lance']]]
+  ['field_5fdesc_0',['field_desc',['../namespacenanom.html#a353e1119afd152968a0d4635ad4b2681',1,'nanom']]],
+  ['field_5ftype_5ft_1',['field_type_t',['../namespacenanom.html#aab6728641e6a4abd14fec82a2d90d792',1,'nanom']]],
+  ['fm_5ffn_2',['fm_fn',['../namespacenanom_1_1layout_1_1detail.html#a32d26bb27bf27f03de3dcbb6b552ec38',1,'nanom::layout::detail']]],
+  ['frame_3',['frame',['../structnanom_1_1error.html#a18c33593e5020ed95a579fcfe828cc0c',1,'nanom::error']]]
 ];

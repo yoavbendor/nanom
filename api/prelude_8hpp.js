@@ -1,5 +1,6 @@
 var prelude_8hpp =
 [
+    [ "NANOM_ALWAYS_INLINE", "prelude_8hpp.html#a15fac1265d5f2d109de05994c0677d33", null ],
     [ "NANOM_GENERATION", "prelude_8hpp.html#a07f3a43865b6825339b4eadfa2529624", null ],
     [ "NANOM_GENERATION_THROW", "prelude_8hpp.html#ad375506590aae9b4e0508bd6ef127346", null ],
     [ "NANOM_GUARD_VIEWS", "prelude_8hpp.html#a31f02bb447ac4e8f16bc19f66f93017f", null ],

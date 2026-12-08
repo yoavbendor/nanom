@@ -112,12 +112,25 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:afcd553a1321384b194260986fa3d27ba"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af60ae7a04dd79377369441ef35696d04" id="r_af60ae7a04dd79377369441ef35696d04"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#af60ae7a04dd79377369441ef35696d04">input</a> (const std::byte *f, const std::byte *l, const std::byte *b, bool lv=false)</td></tr>
 <tr class="separator:af60ae7a04dd79377369441ef35696d04"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af56d98a148d55e83d7ad7a7809fccda9" id="r_af56d98a148d55e83d7ad7a7809fccda9"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#af56d98a148d55e83d7ad7a7809fccda9">input</a> (const <a class="el" href="structnanom_1_1input.html">input</a> &amp;o) noexcept</td></tr>
+<tr class="separator:af56d98a148d55e83d7ad7a7809fccda9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac3a40a7cab613646d7ed3631d006da67" id="r_ac3a40a7cab613646d7ed3631d006da67"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1input.html">input</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#ac3a40a7cab613646d7ed3631d006da67">operator=</a> (const <a class="el" href="structnanom_1_1input.html">input</a> &amp;o) noexcept</td></tr>
+<tr class="separator:ac3a40a7cab613646d7ed3631d006da67"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9bb99f924ba6f88630fe8c9089b205d6" id="r_a9bb99f924ba6f88630fe8c9089b205d6"><td class="memItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a9bb99f924ba6f88630fe8c9089b205d6">size</a> () const</td></tr>
 <tr class="separator:a9bb99f924ba6f88630fe8c9089b205d6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a134bf84bcfbdd67a92195a05143807ee" id="r_a134bf84bcfbdd67a92195a05143807ee"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a134bf84bcfbdd67a92195a05143807ee">empty</a> () const</td></tr>
 <tr class="separator:a134bf84bcfbdd67a92195a05143807ee"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae37aa13fe3a37d1ecaf7aaeff1f223e8" id="r_ae37aa13fe3a37d1ecaf7aaeff1f223e8"><td class="memItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#ae37aa13fe3a37d1ecaf7aaeff1f223e8">offset</a> () const</td></tr>
+<tr class="memdesc:ae37aa13fe3a37d1ecaf7aaeff1f223e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Absolute offset of <code>first</code> from the start of the buffer.  <br /></td></tr>
 <tr class="separator:ae37aa13fe3a37d1ecaf7aaeff1f223e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a309548d42a2dd9fe47cab841761f4e21" id="r_a309548d42a2dd9fe47cab841761f4e21"><td class="memItemLeft" align="right" valign="top">constexpr const std::byte *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a309548d42a2dd9fe47cab841761f4e21">base</a> () const</td></tr>
+<tr class="memdesc:a309548d42a2dd9fe47cab841761f4e21"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start of the whole buffer (what error offsets are relative to).  <br /></td></tr>
+<tr class="separator:a309548d42a2dd9fe47cab841761f4e21"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a383db629bdbdb8fd47f0794337df1cd1" id="r_a383db629bdbdb8fd47f0794337df1cd1"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a383db629bdbdb8fd47f0794337df1cd1">live</a> () const</td></tr>
+<tr class="memdesc:a383db629bdbdb8fd47f0794337df1cd1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Streaming mode: running out of bytes yields an <code>incomplete</code> error (fetch more and retry) instead of a plain backtrackable error.  <br /></td></tr>
+<tr class="separator:a383db629bdbdb8fd47f0794337df1cd1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2d4da8925f19e6f2ebe1f1931366571f" id="r_a2d4da8925f19e6f2ebe1f1931366571f"><td class="memItemLeft" align="right" valign="top">constexpr void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a2d4da8925f19e6f2ebe1f1931366571f">set_live</a> (bool on)</td></tr>
+<tr class="separator:a2d4da8925f19e6f2ebe1f1931366571f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae024becdb6757df57e4a1a77e1cda619" id="r_ae024becdb6757df57e4a1a77e1cda619"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="namespacenanom.html#a33fb7671e88c21f98371111307cce1e4">bytes</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#ae024becdb6757df57e4a1a77e1cda619">span</a> () const</td></tr>
 <tr class="separator:ae024becdb6757df57e4a1a77e1cda619"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae6f5f94fff5b99bb4b7df5c1d6a2600c" id="r_ae6f5f94fff5b99bb4b7df5c1d6a2600c"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="namespacenanom.html#a33fb7671e88c21f98371111307cce1e4">bytes</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#ae6f5f94fff5b99bb4b7df5c1d6a2600c">attested_span</a> (std::size_t n) const</td></tr>
@@ -130,7 +143,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a2f05fa0cf16328e6a3cb91d360bd9cae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cursor advanced by n bytes (precondition: n &lt;= <a class="el" href="structnanom_1_1input.html#a9bb99f924ba6f88630fe8c9089b205d6">size()</a>).  <br /></td></tr>
 <tr class="separator:a2f05fa0cf16328e6a3cb91d360bd9cae"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5213060ee275007c9f61784d542cdd5d" id="r_a5213060ee275007c9f61784d542cdd5d"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a5213060ee275007c9f61784d542cdd5d">with_range</a> (const std::byte *f, const std::byte *l) const</td></tr>
-<tr class="memdesc:a5213060ee275007c9f61784d542cdd5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Subspan cursor sharing arena metadata (for length_value / recognize).  <br /></td></tr>
+<tr class="memdesc:a5213060ee275007c9f61784d542cdd5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Subspan cursor sharing base/streaming/arena metadata (for length_value / recognize).  <br /></td></tr>
 <tr class="separator:a5213060ee275007c9f61784d542cdd5d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab83019b7985b958655e63bcc5ce2a032" id="r_ab83019b7985b958655e63bcc5ce2a032"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="namespacenanom.html#a33fb7671e88c21f98371111307cce1e4">bytes</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#ab83019b7985b958655e63bcc5ce2a032">take_span</a> (std::size_t n) const</td></tr>
 <tr class="memdesc:ab83019b7985b958655e63bcc5ce2a032"><td class="mdescLeft">&#160;</td><td class="mdescRight">First n bytes as a zero-copy span (precondition: n &lt;= <a class="el" href="structnanom_1_1input.html#a9bb99f924ba6f88630fe8c9089b205d6">size()</a>).  <br /></td></tr>
@@ -148,18 +161,16 @@ Public Attributes</h2></td></tr>
 <tr class="separator:a6f105effdf5c9ead96ba44d48c283d4b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:adf016f31072057f6c428c5a0b3b4d0be" id="r_adf016f31072057f6c428c5a0b3b4d0be"><td class="memItemLeft" align="right" valign="top">const std::byte *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#adf016f31072057f6c428c5a0b3b4d0be">last</a> = nullptr</td></tr>
 <tr class="separator:adf016f31072057f6c428c5a0b3b4d0be"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af72347534aa556d4e1b8cda2acb7e3a0" id="r_af72347534aa556d4e1b8cda2acb7e3a0"><td class="memItemLeft" align="right" valign="top">const std::byte *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#af72347534aa556d4e1b8cda2acb7e3a0">base</a> = nullptr</td></tr>
-<tr class="separator:af72347534aa556d4e1b8cda2acb7e3a0"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a327f18ed3af96a1a84b41c846705b2e5" id="r_a327f18ed3af96a1a84b41c846705b2e5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1input.html#a327f18ed3af96a1a84b41c846705b2e5">live</a> = false</td></tr>
-<tr class="memdesc:a327f18ed3af96a1a84b41c846705b2e5"><td class="mdescLeft">&#160;</td><td class="mdescRight">streaming mode: running out of bytes yields an <code>incomplete</code> error (fetch more and retry) instead of a plain backtrackable error.  <br /></td></tr>
-<tr class="separator:a327f18ed3af96a1a84b41c846705b2e5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A cursor into the buffer under parse. </p>
-<p>Copying is free; parsers never copy or allocate the underlying data. <code>base</code> is kept so errors can report absolute offsets. </p>
+<p>Copying is cheap; parsers never copy or allocate the underlying data.</p>
+<p>Layout (see docs/HOT_PATH_LAYOUT.md): every non-inlined parser boundary copies an input in and one out (inside <a class="el" href="structnanom_1_1done.html#abfd7aaeeeaf2dd446d3e56e6092a2f16">done&lt;T&gt;::rest</a>), so it is kept to the two pointers the hot path reads plus ONE packed word: first, last the unconsumed bytes pos bits 0..62: <a class="el" href="structnanom_1_1input.html#ae37aa13fe3a37d1ecaf7aaeff1f223e8" title="Absolute offset of first from the start of the buffer.">offset()</a> of <code>first</code> from the buffer start (<a class="el" href="structnanom_1_1input.html#a309548d42a2dd9fe47cab841761f4e21" title="Start of the whole buffer (what error offsets are relative to).">base()</a> = first - <a class="el" href="structnanom_1_1input.html#ae37aa13fe3a37d1ecaf7aaeff1f223e8" title="Absolute offset of first from the start of the buffer.">offset()</a>, for absolute error offsets); bit 63: <a class="el" href="structnanom_1_1input.html#a383db629bdbdb8fd47f0794337df1cd1" title="Streaming mode: running out of bytes yields an incomplete error (fetch more and retry) instead of a p...">live()</a> — the streaming flag arena, gen (NANOM_GENERATION only) wire-buffer attestation 24 bytes without generation tracking (was 32), 40 with it (was 48).</p>
+<p>Move the cursor with <a class="el" href="structnanom_1_1input.html#a2f05fa0cf16328e6a3cb91d360bd9cae" title="Cursor advanced by n bytes (precondition: n &lt;= size()).">advance()</a>/with_range() (they keep <a class="el" href="structnanom_1_1input.html#ae37aa13fe3a37d1ecaf7aaeff1f223e8" title="Absolute offset of first from the start of the buffer.">offset()</a> in step), not by assigning <code>first</code> directly.</p>
+<p>The copy constructor/assignment are user-provided and copy field by field. That is deliberate: an implicit (trivial) copy is lowered by Clang to 16-byte vector loads, and when the callee has just written <code>rest</code> with 8-byte scalar stores every such load misses store-to-load forwarding (~12 cycles each, at every parser boundary). Field-wise copies forward. It costs the trivially-copyable property; input stays trivially destructible, and inlined parsers are unaffected (SROA sees through the copies). </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a61f1254a27f522dbd9b7e1f8e3d8805f" name="a61f1254a27f522dbd9b7e1f8e3d8805f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a61f1254a27f522dbd9b7e1f8e3d8805f">&#9670;&#160;</a></span>input() <span class="overload">[1/3]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a61f1254a27f522dbd9b7e1f8e3d8805f">&#9670;&#160;</a></span>input() <span class="overload">[1/4]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -184,7 +195,7 @@ Public Attributes</h2></td></tr>
 </div>
 </div>
 <a id="afcd553a1321384b194260986fa3d27ba" name="afcd553a1321384b194260986fa3d27ba"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afcd553a1321384b194260986fa3d27ba">&#9670;&#160;</a></span>input() <span class="overload">[2/3]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#afcd553a1321384b194260986fa3d27ba">&#9670;&#160;</a></span>input() <span class="overload">[2/4]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -210,7 +221,7 @@ Public Attributes</h2></td></tr>
 </div>
 </div>
 <a id="af60ae7a04dd79377369441ef35696d04" name="af60ae7a04dd79377369441ef35696d04"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af60ae7a04dd79377369441ef35696d04">&#9670;&#160;</a></span>input() <span class="overload">[3/3]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#af60ae7a04dd79377369441ef35696d04">&#9670;&#160;</a></span>input() <span class="overload">[3/4]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -251,6 +262,32 @@ Public Attributes</h2></td></tr>
   </td>
   <td class="mlabels-right">
 <span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="af56d98a148d55e83d7ad7a7809fccda9" name="af56d98a148d55e83d7ad7a7809fccda9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af56d98a148d55e83d7ad7a7809fccda9">&#9670;&#160;</a></span>input() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr nanom::input::input </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structnanom_1_1input.html">input</a> &amp;&#160;</td>
+          <td class="paramname"><em>o</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span><span class="mlabel">noexcept</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
@@ -348,6 +385,33 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a309548d42a2dd9fe47cab841761f4e21" name="a309548d42a2dd9fe47cab841761f4e21"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a309548d42a2dd9fe47cab841761f4e21">&#9670;&#160;</a></span>base()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr const std::byte * nanom::input::base </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Start of the whole buffer (what error offsets are relative to). </p>
+
+</div>
+</div>
 <a id="af49b941361ccc4fcfa54f3060d37e399" name="af49b941361ccc4fcfa54f3060d37e399"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af49b941361ccc4fcfa54f3060d37e399">&#9670;&#160;</a></span>checked_advance()</h2>
 
@@ -401,6 +465,34 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a383db629bdbdb8fd47f0794337df1cd1" name="a383db629bdbdb8fd47f0794337df1cd1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a383db629bdbdb8fd47f0794337df1cd1">&#9670;&#160;</a></span>live()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr bool nanom::input::live </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Streaming mode: running out of bytes yields an <code>incomplete</code> error (fetch more and retry) instead of a plain backtrackable error. </p>
+<p>Enable with nm::streaming(in). Default is complete/whole-buffer mode. </p>
+
+</div>
+</div>
 <a id="ae37aa13fe3a37d1ecaf7aaeff1f223e8" name="ae37aa13fe3a37d1ecaf7aaeff1f223e8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae37aa13fe3a37d1ecaf7aaeff1f223e8">&#9670;&#160;</a></span>offset()</h2>
 
@@ -420,6 +512,34 @@ Public Attributes</h2></td></tr>
   </td>
   <td class="mlabels-right">
 <span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Absolute offset of <code>first</code> from the start of the buffer. </p>
+
+</div>
+</div>
+<a id="ac3a40a7cab613646d7ed3631d006da67" name="ac3a40a7cab613646d7ed3631d006da67"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac3a40a7cab613646d7ed3631d006da67">&#9670;&#160;</a></span>operator=()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="structnanom_1_1input.html">input</a> &amp; nanom::input::operator= </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structnanom_1_1input.html">input</a> &amp;&#160;</td>
+          <td class="paramname"><em>o</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span><span class="mlabel">noexcept</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
@@ -477,6 +597,32 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Bounds-checked index; empty when i &gt;= <a class="el" href="structnanom_1_1input.html#a9bb99f924ba6f88630fe8c9089b205d6">size()</a>. </p>
+
+</div>
+</div>
+<a id="a2d4da8925f19e6f2ebe1f1931366571f" name="a2d4da8925f19e6f2ebe1f1931366571f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2d4da8925f19e6f2ebe1f1931366571f">&#9670;&#160;</a></span>set_live()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr void nanom::input::set_live </td>
+          <td>(</td>
+          <td class="paramtype">bool&#160;</td>
+          <td class="paramname"><em>on</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
 
 </div>
 </div>
@@ -592,25 +738,12 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Subspan cursor sharing arena metadata (for length_value / recognize). </p>
+<p>Subspan cursor sharing base/streaming/arena metadata (for length_value / recognize). </p>
+<p>f must lie within the same buffer. </p>
 
 </div>
 </div>
 <h2 class="groupheader">Member Data Documentation</h2>
-<a id="af72347534aa556d4e1b8cda2acb7e3a0" name="af72347534aa556d4e1b8cda2acb7e3a0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af72347534aa556d4e1b8cda2acb7e3a0">&#9670;&#160;</a></span>base</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">const std::byte* nanom::input::base = nullptr</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-</div>
-</div>
 <a id="a6f105effdf5c9ead96ba44d48c283d4b" name="a6f105effdf5c9ead96ba44d48c283d4b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6f105effdf5c9ead96ba44d48c283d4b">&#9670;&#160;</a></span>first</h2>
 
@@ -636,23 +769,6 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-
-</div>
-</div>
-<a id="a327f18ed3af96a1a84b41c846705b2e5" name="a327f18ed3af96a1a84b41c846705b2e5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a327f18ed3af96a1a84b41c846705b2e5">&#9670;&#160;</a></span>live</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool nanom::input::live = false</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>streaming mode: running out of bytes yields an <code>incomplete</code> error (fetch more and retry) instead of a plain backtrackable error. </p>
-<p>Enable with nm::streaming(in). Default is complete/whole-buffer mode. </p>
 
 </div>
 </div>

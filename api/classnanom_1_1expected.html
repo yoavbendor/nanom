@@ -94,6 +94,7 @@ $(document).ready(function(){initNavTree('classnanom_1_1expected.html',''); init
   <div class="summary">
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
+<a href="#friends">Friends</a> &#124;
 <a href="classnanom_1_1expected-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">nanom::expected&lt; T, E &gt; Class Template Reference</div></div>
 </div><!--header-->
@@ -108,6 +109,8 @@ $(document).ready(function(){initNavTree('classnanom_1_1expected.html',''); init
 Public Types</h2></td></tr>
 <tr class="memitem:aa8f21f6f74488351537c0625fd7936cf" id="r_aa8f21f6f74488351537c0625fd7936cf"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#aa8f21f6f74488351537c0625fd7936cf">value_type</a> = T</td></tr>
 <tr class="separator:aa8f21f6f74488351537c0625fd7936cf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aeb0d9d4829f12aa3a54c56d0fe8198a4" id="r_aeb0d9d4829f12aa3a54c56d0fe8198a4"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#aeb0d9d4829f12aa3a54c56d0fe8198a4">error_type</a> = E</td></tr>
+<tr class="separator:aeb0d9d4829f12aa3a54c56d0fe8198a4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -117,6 +120,26 @@ requires std::constructible_from&lt;T, U&amp;&amp;&gt; &amp;&amp; (!std::same_as
 <tr class="separator:a7cbb2abe41eb4602f5595f802dc1d0de"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3696449b555a41abde1e4dbc9d3f8f12" id="r_a3696449b555a41abde1e4dbc9d3f8f12"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a3696449b555a41abde1e4dbc9d3f8f12">expected</a> (<a class="el" href="classnanom_1_1unexpected.html">unexpected</a>&lt; E &gt; u)</td></tr>
 <tr class="separator:a3696449b555a41abde1e4dbc9d3f8f12"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a08749d5a6cfb640cfd0f4b764c61811b" id="r_a08749d5a6cfb640cfd0f4b764c61811b"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a08749d5a6cfb640cfd0f4b764c61811b">expected</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;)=default</td></tr>
+<tr class="separator:a08749d5a6cfb640cfd0f4b764c61811b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ace5c079bf88109eb7ef2dceadb0d7eb1" id="r_ace5c079bf88109eb7ef2dceadb0d7eb1"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#ace5c079bf88109eb7ef2dceadb0d7eb1">expected</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;o)</td></tr>
+<tr class="separator:ace5c079bf88109eb7ef2dceadb0d7eb1"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1da9826995de83b7e7105fc0d2a74bac" id="r_a1da9826995de83b7e7105fc0d2a74bac"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a1da9826995de83b7e7105fc0d2a74bac">expected</a> (<a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a1da9826995de83b7e7105fc0d2a74bac"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa49a3e08dd523a0d9f0a0070c79cee6e" id="r_aa49a3e08dd523a0d9f0a0070c79cee6e"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#aa49a3e08dd523a0d9f0a0070c79cee6e">expected</a> (<a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&amp;o) noexcept(std::is_nothrow_move_constructible_v&lt; T &gt; &amp;&amp;std::is_nothrow_move_constructible_v&lt; E &gt;)</td></tr>
+<tr class="separator:aa49a3e08dd523a0d9f0a0070c79cee6e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a059963870c8b686222afa58e9bd97495" id="r_a059963870c8b686222afa58e9bd97495"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a059963870c8b686222afa58e9bd97495">operator=</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;)=default</td></tr>
+<tr class="separator:a059963870c8b686222afa58e9bd97495"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abe59dab6f548df686f548a0733c2e51c" id="r_abe59dab6f548df686f548a0733c2e51c"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#abe59dab6f548df686f548a0733c2e51c">operator=</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;o)</td></tr>
+<tr class="separator:abe59dab6f548df686f548a0733c2e51c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1dbab1e731eec0f852a0f65e4b31a74d" id="r_a1dbab1e731eec0f852a0f65e4b31a74d"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a1dbab1e731eec0f852a0f65e4b31a74d">operator=</a> (<a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&amp;)=default</td></tr>
+<tr class="separator:a1dbab1e731eec0f852a0f65e4b31a74d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad07377bc0fe00473fb05f61c4635c7bf" id="r_ad07377bc0fe00473fb05f61c4635c7bf"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#ad07377bc0fe00473fb05f61c4635c7bf">operator=</a> (<a class="el" href="classnanom_1_1expected.html">expected</a> &amp;&amp;o)</td></tr>
+<tr class="separator:ad07377bc0fe00473fb05f61c4635c7bf"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3192adfe0c32b8c4f19cf76a120dcfed" id="r_a3192adfe0c32b8c4f19cf76a120dcfed"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a3192adfe0c32b8c4f19cf76a120dcfed">~expected</a> ()=default</td></tr>
+<tr class="separator:a3192adfe0c32b8c4f19cf76a120dcfed"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9067237e93fda897ca16a1bf997610c7" id="r_a9067237e93fda897ca16a1bf997610c7"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a9067237e93fda897ca16a1bf997610c7">~expected</a> ()</td></tr>
+<tr class="separator:a9067237e93fda897ca16a1bf997610c7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a488587cf6cd4a32a6540904835650bec" id="r_a488587cf6cd4a32a6540904835650bec"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a488587cf6cd4a32a6540904835650bec">has_value</a> () const</td></tr>
 <tr class="separator:a488587cf6cd4a32a6540904835650bec"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8b8be9399b30b59e32ca58c205be893f" id="r_a8b8be9399b30b59e32ca58c205be893f"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a8b8be9399b30b59e32ca58c205be893f">operator bool</a> () const</td></tr>
@@ -133,11 +156,42 @@ requires std::constructible_from&lt;T, U&amp;&amp;&gt; &amp;&amp; (!std::same_as
 <tr class="separator:a06df153fba6dd781c99abc1801978c98"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4976ec03356acbecccf5553e774ad12e" id="r_a4976ec03356acbecccf5553e774ad12e"><td class="memItemLeft" align="right" valign="top">constexpr const E &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a4976ec03356acbecccf5553e774ad12e">error</a> () const</td></tr>
 <tr class="separator:a4976ec03356acbecccf5553e774ad12e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="friends" name="friends"></a>
+Friends</h2></td></tr>
+<tr class="memitem:adccc44361cd8570bb5ffe0cd8f235d7e" id="r_adccc44361cd8570bb5ffe0cd8f235d7e"><td class="memTemplParams" colspan="2">template&lt;class T2 , class E2 &gt; <br />
+requires (!std::is_void_v&lt;T2&gt;)</td></tr>
+<tr class="memitem:adccc44361cd8570bb5ffe0cd8f235d7e"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#adccc44361cd8570bb5ffe0cd8f235d7e">operator==</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;x, const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T2, E2 &gt; &amp;y)</td></tr>
+<tr class="separator:adccc44361cd8570bb5ffe0cd8f235d7e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a92fa1be9662bc19914bc40aa1dc7a8cc" id="r_a92fa1be9662bc19914bc40aa1dc7a8cc"><td class="memTemplParams" colspan="2">template&lt;class T2 &gt; <br />
+requires (!requires { typename T2::value_type; typename T2::error_type; } &amp;&amp; !requires(const T2&amp; u) { u.error(); } &amp;&amp; requires(const T&amp; a, const T2&amp; b) { { a == b } -&gt; std::convertible_to&lt;bool&gt;; })</td></tr>
+<tr class="memitem:a92fa1be9662bc19914bc40aa1dc7a8cc"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#a92fa1be9662bc19914bc40aa1dc7a8cc">operator==</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;x, const T2 &amp;v)</td></tr>
+<tr class="separator:a92fa1be9662bc19914bc40aa1dc7a8cc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad3607c2a681da911818087a166eba1a7" id="r_ad3607c2a681da911818087a166eba1a7"><td class="memTemplParams" colspan="2">template&lt;class E2 &gt; </td></tr>
+<tr class="memitem:ad3607c2a681da911818087a166eba1a7"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classnanom_1_1expected.html#ad3607c2a681da911818087a166eba1a7">operator==</a> (const <a class="el" href="classnanom_1_1expected.html">expected</a> &amp;x, const <a class="el" href="classnanom_1_1unexpected.html">unexpected</a>&lt; E2 &gt; &amp;e)</td></tr>
+<tr class="separator:ad3607c2a681da911818087a166eba1a7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><div class="compoundTemplParams">template&lt;class T, class E&gt;<br />
 class nanom::expected&lt; T, E &gt;</div><p>Just enough of std::expected for nanom's needs. </p>
+<p>A real tagged union (value OR error, never both), with the special members trivial whenever T's and E's are, so result&lt;T&gt; has the same size and the same register/copy behaviour as std::expected. (An optional&lt;T&gt; + E pair would make every successful return also construct and copy a whole error — see docs/HOT_PATH_LAYOUT.md.) </p>
 </div><h2 class="groupheader">Member Typedef Documentation</h2>
+<a id="aeb0d9d4829f12aa3a54c56d0fe8198a4" name="aeb0d9d4829f12aa3a54c56d0fe8198a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb0d9d4829f12aa3a54c56d0fe8198a4">&#9670;&#160;</a></span>error_type</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::error_type =  E</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="aa8f21f6f74488351537c0625fd7936cf" name="aa8f21f6f74488351537c0625fd7936cf"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa8f21f6f74488351537c0625fd7936cf">&#9670;&#160;</a></span>value_type</h2>
 
@@ -156,7 +210,7 @@ template&lt;class T , class E &gt; </div>
 </div>
 <h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a7cbb2abe41eb4602f5595f802dc1d0de" name="a7cbb2abe41eb4602f5595f802dc1d0de"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7cbb2abe41eb4602f5595f802dc1d0de">&#9670;&#160;</a></span>expected() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a7cbb2abe41eb4602f5595f802dc1d0de">&#9670;&#160;</a></span>expected() <span class="overload">[1/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -187,7 +241,7 @@ requires std::constructible_from&lt;T, U&amp;&amp;&gt; &amp;&amp; (!std::same_as
 </div>
 </div>
 <a id="a3696449b555a41abde1e4dbc9d3f8f12" name="a3696449b555a41abde1e4dbc9d3f8f12"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3696449b555a41abde1e4dbc9d3f8f12">&#9670;&#160;</a></span>expected() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a3696449b555a41abde1e4dbc9d3f8f12">&#9670;&#160;</a></span>expected() <span class="overload">[2/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -202,6 +256,172 @@ template&lt;class T , class E &gt; </div>
           <td>(</td>
           <td class="paramtype"><a class="el" href="classnanom_1_1unexpected.html">unexpected</a>&lt; E &gt;&#160;</td>
           <td class="paramname"><em>u</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a08749d5a6cfb640cfd0f4b764c61811b" name="a08749d5a6cfb640cfd0f4b764c61811b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a08749d5a6cfb640cfd0f4b764c61811b">&#9670;&#160;</a></span>expected() <span class="overload">[3/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::expected </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ace5c079bf88109eb7ef2dceadb0d7eb1" name="ace5c079bf88109eb7ef2dceadb0d7eb1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ace5c079bf88109eb7ef2dceadb0d7eb1">&#9670;&#160;</a></span>expected() <span class="overload">[4/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::expected </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"><em>o</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a1da9826995de83b7e7105fc0d2a74bac" name="a1da9826995de83b7e7105fc0d2a74bac"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1da9826995de83b7e7105fc0d2a74bac">&#9670;&#160;</a></span>expected() <span class="overload">[5/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::expected </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&amp;&#160;</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="aa49a3e08dd523a0d9f0a0070c79cee6e" name="aa49a3e08dd523a0d9f0a0070c79cee6e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa49a3e08dd523a0d9f0a0070c79cee6e">&#9670;&#160;</a></span>expected() <span class="overload">[6/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::expected </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&amp;&#160;</td>
+          <td class="paramname"><em>o</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a3192adfe0c32b8c4f19cf76a120dcfed" name="a3192adfe0c32b8c4f19cf76a120dcfed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3192adfe0c32b8c4f19cf76a120dcfed">&#9670;&#160;</a></span>~expected() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::~<a class="el" href="classnanom_1_1expected.html">expected</a> </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a9067237e93fda897ca16a1bf997610c7" name="a9067237e93fda897ca16a1bf997610c7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9067237e93fda897ca16a1bf997610c7">&#9670;&#160;</a></span>~expected() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::~<a class="el" href="classnanom_1_1expected.html">expected</a> </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -427,6 +647,274 @@ template&lt;class T , class E &gt; </div>
 <span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
   </tr>
 </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a059963870c8b686222afa58e9bd97495" name="a059963870c8b686222afa58e9bd97495"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a059963870c8b686222afa58e9bd97495">&#9670;&#160;</a></span>operator=() <span class="overload">[1/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp; <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::operator= </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="abe59dab6f548df686f548a0733c2e51c" name="abe59dab6f548df686f548a0733c2e51c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abe59dab6f548df686f548a0733c2e51c">&#9670;&#160;</a></span>operator=() <span class="overload">[2/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp; <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::operator= </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"><em>o</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a1dbab1e731eec0f852a0f65e4b31a74d" name="a1dbab1e731eec0f852a0f65e4b31a74d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1dbab1e731eec0f852a0f65e4b31a74d">&#9670;&#160;</a></span>operator=() <span class="overload">[3/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp; <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::operator= </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&amp;&#160;</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ad07377bc0fe00473fb05f61c4635c7bf" name="ad07377bc0fe00473fb05f61c4635c7bf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad07377bc0fe00473fb05f61c4635c7bf">&#9670;&#160;</a></span>operator=() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a> &amp; <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::operator= </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&amp;&#160;</td>
+          <td class="paramname"><em>o</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<h2 class="groupheader">Friends And Related Symbol Documentation</h2>
+<a id="adccc44361cd8570bb5ffe0cd8f235d7e" name="adccc44361cd8570bb5ffe0cd8f235d7e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adccc44361cd8570bb5ffe0cd8f235d7e">&#9670;&#160;</a></span>operator== <span class="overload">[1/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<div class="memtemplate">
+template&lt;class T2 , class E2 &gt; <br />
+requires (!std::is_void_v&lt;T2&gt;)</div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr bool operator== </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"><em>x</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T2, E2 &gt; &amp;&#160;</td>
+          <td class="paramname"><em>y</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">friend</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a92fa1be9662bc19914bc40aa1dc7a8cc" name="a92fa1be9662bc19914bc40aa1dc7a8cc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a92fa1be9662bc19914bc40aa1dc7a8cc">&#9670;&#160;</a></span>operator== <span class="overload">[2/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<div class="memtemplate">
+template&lt;class T2 &gt; <br />
+requires (!requires { typename T2::value_type; typename T2::error_type; } &amp;&amp; !requires(const T2&amp; u) { u.error(); } &amp;&amp; requires(const T&amp; a, const T2&amp; b) { { a == b } -&gt; std::convertible_to&lt;bool&gt;; })</div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr bool operator== </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"><em>x</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const T2 &amp;&#160;</td>
+          <td class="paramname"><em>v</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">friend</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ad3607c2a681da911818087a166eba1a7" name="ad3607c2a681da911818087a166eba1a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad3607c2a681da911818087a166eba1a7">&#9670;&#160;</a></span>operator== <span class="overload">[3/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+<div class="memtemplate">
+template&lt;class E2 &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr bool operator== </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; T, E &gt; &amp;&#160;</td>
+          <td class="paramname"><em>x</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classnanom_1_1unexpected.html">unexpected</a>&lt; E2 &gt; &amp;&#160;</td>
+          <td class="paramname"><em>e</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">friend</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<h2 class="groupheader">Member Data Documentation</h2>
+<a id="ab54ce9ad9045fb2d7f48e195667cdc1e" name="ab54ce9ad9045fb2d7f48e195667cdc1e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab54ce9ad9045fb2d7f48e195667cdc1e">&#9670;&#160;</a></span>e_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">E <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::e_</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a5b5106832d6fe1efcb46a4c3e7835afa" name="a5b5106832d6fe1efcb46a4c3e7835afa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5b5106832d6fe1efcb46a4c3e7835afa">&#9670;&#160;</a></span>v_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class T , class E &gt; </div>
+      <table class="memname">
+        <tr>
+          <td class="memname">T <a class="el" href="classnanom_1_1expected.html">nanom::expected</a>&lt; T, E &gt;::v_</td>
+        </tr>
+      </table>
 </div><div class="memdoc">
 
 </div>

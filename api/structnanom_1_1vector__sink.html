@@ -108,6 +108,9 @@ $(document).ready(function(){initNavTree('structnanom_1_1vector__sink.html','');
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a39b21e732052b02b72b0badbeb6e97c3" id="r_a39b21e732052b02b72b0badbeb6e97c3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1vector__sink.html#a39b21e732052b02b72b0badbeb6e97c3">put</a> (const std::byte *p, std::size_t n)</td></tr>
 <tr class="separator:a39b21e732052b02b72b0badbeb6e97c3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa7f745f7be18dd47a01c455e1bf91a3e" id="r_aa7f745f7be18dd47a01c455e1bf91a3e"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1vector__sink.html#aa7f745f7be18dd47a01c455e1bf91a3e">reserve_slot</a> (std::size_t n)</td></tr>
+<tr class="memdesc:aa7f745f7be18dd47a01c455e1bf91a3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserve <code>n</code> zero-initialized bytes at the end of <code>*out</code> and return their starting offset (safe across subsequent vector reallocations, for back-patching headers or length prefixes).  <br /></td></tr>
+<tr class="separator:aa7f745f7be18dd47a01c455e1bf91a3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
@@ -150,6 +153,34 @@ Public Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="aa7f745f7be18dd47a01c455e1bf91a3e" name="aa7f745f7be18dd47a01c455e1bf91a3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa7f745f7be18dd47a01c455e1bf91a3e">&#9670;&#160;</a></span>reserve_slot()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t nanom::vector_sink::reserve_slot </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>n</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reserve <code>n</code> zero-initialized bytes at the end of <code>*out</code> and return their starting offset (safe across subsequent vector reallocations, for back-patching headers or length prefixes). </p>
 
 </div>
 </div>

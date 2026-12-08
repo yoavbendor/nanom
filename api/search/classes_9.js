@@ -1,8 +1,7 @@
 var searchData=
 [
-  ['lazy_0',['lazy',['../classnanom_1_1lazy.html',1,'nanom']]],
-  ['le_5farray_1',['le_array',['../classnanom_1_1le__array.html',1,'nanom']]],
-  ['list_2',['list',['../classnanom_1_1list.html',1,'nanom']]],
-  ['list20_3',['List20',['../structnanom__formats_1_1lance_1_1List20.html',1,'nanom_formats::lance']]],
-  ['logicaltype_4',['LogicalType',['../structnanom__formats_1_1parquet_1_1LogicalType.html',1,'nanom_formats::parquet']]]
+  ['keep_5fctx_0',['keep_ctx',['../structnanom_1_1keep__ctx.html',1,'nanom']]],
+  ['kernel_5fpair_1',['kernel_pair',['../structnanom_1_1layout_1_1detail_1_1kernel__pair.html',1,'nanom::layout::detail']]],
+  ['kernel_5fstatus_2',['kernel_status',['../structnanom_1_1columnar_1_1kernel__status.html',1,'nanom::columnar']]],
+  ['keyvalue_3',['KeyValue',['../structnanom__formats_1_1parquet_1_1KeyValue.html',1,'nanom_formats::parquet']]]
 ];

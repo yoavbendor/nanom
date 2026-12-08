@@ -1,8 +1,6 @@
 var searchData=
 [
-  ['parquet_5fthrift_2ehpp_0',['parquet_thrift.hpp',['../parquet__thrift_8hpp.html',1,'']]],
-  ['parquet_5fvalues_2ehpp_1',['parquet_values.hpp',['../parquet__values_8hpp.html',1,'']]],
-  ['prelude_2ehpp_2',['prelude.hpp',['../prelude_8hpp.html',1,'']]],
-  ['protobuf_2ehpp_3',['protobuf.hpp',['../protobuf_8hpp.html',1,'']]],
-  ['protobuf_5fencode_2ehpp_4',['protobuf_encode.hpp',['../protobuf__encode_8hpp.html',1,'']]]
+  ['lance_5fencodings_2ehpp_0',['lance_encodings.hpp',['../lance__encodings_8hpp.html',1,'']]],
+  ['lance_5fprotobuf_2ehpp_1',['lance_protobuf.hpp',['../lance__protobuf_8hpp.html',1,'']]],
+  ['layout_2ehpp_2',['layout.hpp',['../layout_8hpp.html',1,'']]]
 ];

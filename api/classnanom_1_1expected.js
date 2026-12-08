@@ -1,8 +1,15 @@
 var classnanom_1_1expected =
 [
+    [ "error_type", "classnanom_1_1expected.html#aeb0d9d4829f12aa3a54c56d0fe8198a4", null ],
     [ "value_type", "classnanom_1_1expected.html#aa8f21f6f74488351537c0625fd7936cf", null ],
     [ "expected", "classnanom_1_1expected.html#a7cbb2abe41eb4602f5595f802dc1d0de", null ],
     [ "expected", "classnanom_1_1expected.html#a3696449b555a41abde1e4dbc9d3f8f12", null ],
+    [ "expected", "classnanom_1_1expected.html#a08749d5a6cfb640cfd0f4b764c61811b", null ],
+    [ "expected", "classnanom_1_1expected.html#ace5c079bf88109eb7ef2dceadb0d7eb1", null ],
+    [ "expected", "classnanom_1_1expected.html#a1da9826995de83b7e7105fc0d2a74bac", null ],
+    [ "expected", "classnanom_1_1expected.html#aa49a3e08dd523a0d9f0a0070c79cee6e", null ],
+    [ "~expected", "classnanom_1_1expected.html#a3192adfe0c32b8c4f19cf76a120dcfed", null ],
+    [ "~expected", "classnanom_1_1expected.html#a9067237e93fda897ca16a1bf997610c7", null ],
     [ "error", "classnanom_1_1expected.html#a06df153fba6dd781c99abc1801978c98", null ],
     [ "error", "classnanom_1_1expected.html#a4976ec03356acbecccf5553e774ad12e", null ],
     [ "has_value", "classnanom_1_1expected.html#a488587cf6cd4a32a6540904835650bec", null ],
@@ -10,5 +17,14 @@ var classnanom_1_1expected =
     [ "operator*", "classnanom_1_1expected.html#a8464db7522b823e07a5bdd4ba2cf5f39", null ],
     [ "operator*", "classnanom_1_1expected.html#a8d74aa324652526b77d89d4e75cf8675", null ],
     [ "operator->", "classnanom_1_1expected.html#a1234555080401e60701b2c2a96beba3b", null ],
-    [ "operator->", "classnanom_1_1expected.html#a2bc9484be1dd437c64319affac0bc653", null ]
+    [ "operator->", "classnanom_1_1expected.html#a2bc9484be1dd437c64319affac0bc653", null ],
+    [ "operator=", "classnanom_1_1expected.html#a059963870c8b686222afa58e9bd97495", null ],
+    [ "operator=", "classnanom_1_1expected.html#abe59dab6f548df686f548a0733c2e51c", null ],
+    [ "operator=", "classnanom_1_1expected.html#a1dbab1e731eec0f852a0f65e4b31a74d", null ],
+    [ "operator=", "classnanom_1_1expected.html#ad07377bc0fe00473fb05f61c4635c7bf", null ],
+    [ "operator==", "classnanom_1_1expected.html#adccc44361cd8570bb5ffe0cd8f235d7e", null ],
+    [ "operator==", "classnanom_1_1expected.html#a92fa1be9662bc19914bc40aa1dc7a8cc", null ],
+    [ "operator==", "classnanom_1_1expected.html#ad3607c2a681da911818087a166eba1a7", null ],
+    [ "e_", "classnanom_1_1expected.html#ab54ce9ad9045fb2d7f48e195667cdc1e", null ],
+    [ "v_", "classnanom_1_1expected.html#a5b5106832d6fe1efcb46a4c3e7835afa", null ]
 ];

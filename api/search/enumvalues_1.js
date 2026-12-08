@@ -1,10 +1,19 @@
 var searchData=
 [
-  ['bit_5fpacked_0',['BIT_PACKED',['../namespacenanom__formats_1_1parquet.html#a205ebef161a1b60010c1ad4b75001082a8abd4de1c3628c359128be9f57d812d9',1,'nanom_formats::parquet']]],
-  ['bitmap_1',['BITMAP',['../namespacenanom__formats_1_1lance.html#a1a12dc3fd9e74f2a435ac73e38336352a75948fda661fec9a2342cec45646e544',1,'nanom_formats::lance']]],
-  ['boolean_2',['BOOLEAN',['../namespacenanom__formats_1_1parquet.html#aa277df5ed436c32c39b20a08200c5552ac48d5da12d702e73d6966069f2687376',1,'nanom_formats::parquet']]],
-  ['brotli_3',['BROTLI',['../namespacenanom__formats_1_1parquet.html#aa90dafa8cb44c84006928b4cc7808631a150797e42d14e363b670e19365319205',1,'nanom_formats::parquet']]],
-  ['bson_4',['BSON',['../namespacenanom__formats_1_1parquet.html#a752074b3d694b8a57e908e85ee91e52aac3f11a091527e2df921d8d916f13c4d9',1,'nanom_formats::parquet']]],
-  ['byte_5farray_5',['BYTE_ARRAY',['../namespacenanom__formats_1_1parquet.html#aa277df5ed436c32c39b20a08200c5552ad0db1b5ac322ccae21a1299c0cce02ed',1,'nanom_formats::parquet']]],
-  ['byte_5fstream_5fsplit_6',['BYTE_STREAM_SPLIT',['../namespacenanom__formats_1_1parquet.html#a205ebef161a1b60010c1ad4b75001082afc51356e5d06a6439f7c044efdb6dcce',1,'nanom_formats::parquet']]]
+  ['b1_0',['b1',['../namespacenanom_1_1layout_1_1detail.html#abfd47ea5c9405b79fc213d0eacf85075aedbab45572c72a5d9440b40bcc0500c0',1,'nanom::layout::detail']]],
+  ['b2_1',['b2',['../namespacenanom_1_1layout_1_1detail.html#abfd47ea5c9405b79fc213d0eacf85075afbfba2e45c2045dc5cab22a5afe83d9d',1,'nanom::layout::detail']]],
+  ['b4_2',['b4',['../namespacenanom_1_1layout_1_1detail.html#abfd47ea5c9405b79fc213d0eacf85075a3dfe563103ab11bec75bb5081e7a1dbe',1,'nanom::layout::detail']]],
+  ['b8_3',['b8',['../namespacenanom_1_1layout_1_1detail.html#abfd47ea5c9405b79fc213d0eacf85075a75d99404a02e2bc993a6bac34c60d679',1,'nanom::layout::detail']]],
+  ['bad_5fconfig_4',['bad_config',['../namespacenanom_1_1layout_1_1e2e.html#a7c791d064cdb654475aa8a72ea9089c7a38b8184dfc51b1878ff3a9673e9061a2',1,'nanom::layout::e2e']]],
+  ['bad_5fcounter_5',['bad_counter',['../namespacenanom_1_1layout_1_1e2e.html#a7c791d064cdb654475aa8a72ea9089c7af7b6524cfe058cfeff5053b0f584ba91',1,'nanom::layout::e2e']]],
+  ['bit_5fpacked_6',['BIT_PACKED',['../namespacenanom__formats_1_1parquet.html#a205ebef161a1b60010c1ad4b75001082a8abd4de1c3628c359128be9f57d812d9',1,'nanom_formats::parquet']]],
+  ['bitmap_7',['BITMAP',['../namespacenanom__formats_1_1lance.html#a1a12dc3fd9e74f2a435ac73e38336352a75948fda661fec9a2342cec45646e544',1,'nanom_formats::lance']]],
+  ['bits64_8',['bits64',['../namespacenanom_1_1layout_1_1detail.html#aef2b54cc843232f0eb2d000c390a6380af3f3535a8941d5547682de14f92afd48',1,'nanom::layout::detail']]],
+  ['bits72_9',['bits72',['../namespacenanom_1_1layout_1_1detail.html#aef2b54cc843232f0eb2d000c390a6380a16948cf6a6b5ddfcbf6d0b7f03029a89',1,'nanom::layout::detail']]],
+  ['boolean_10',['boolean',['../structnanom_1_1layout_1_1json.html#a4eab5226ab783f574e9cad51ba7d1d86a84e2c64f38f78ba3ea5c905ab5a2da27',1,'nanom::layout::json::boolean'],['../namespacenanom__formats_1_1parquet.html#aa277df5ed436c32c39b20a08200c5552ac48d5da12d702e73d6966069f2687376',1,'nanom_formats::parquet::BOOLEAN'],['../namespacenanom_1_1layout.html#a05f9defbd4e9d6370449aea7d047a0e4a84e2c64f38f78ba3ea5c905ab5a2da27',1,'nanom::layout::boolean'],['../namespacenanom_1_1layout.html#a6a7192babefdd3f03bcdedb1f5d34f2ea84e2c64f38f78ba3ea5c905ab5a2da27',1,'nanom::layout::boolean']]],
+  ['both_11',['both',['../namespacenanom_1_1layout.html#ad332b72896059b59129872c5cf84b153af6cb3e816496528d4187db53bc66567f',1,'nanom::layout::both'],['../namespacenanom_1_1layout.html#ab7c23b97d0bc78ba52825599cb473ef8af6cb3e816496528d4187db53bc66567f',1,'nanom::layout::both'],['../namespacenanom_1_1layout_1_1e2e.html#a8351f895c87eee2257b96157311534b7af6cb3e816496528d4187db53bc66567f',1,'nanom::layout::e2e::both']]],
+  ['brotli_12',['BROTLI',['../namespacenanom__formats_1_1parquet.html#aa90dafa8cb44c84006928b4cc7808631a150797e42d14e363b670e19365319205',1,'nanom_formats::parquet']]],
+  ['bson_13',['BSON',['../namespacenanom__formats_1_1parquet.html#a752074b3d694b8a57e908e85ee91e52aac3f11a091527e2df921d8d916f13c4d9',1,'nanom_formats::parquet']]],
+  ['byte_5farray_14',['BYTE_ARRAY',['../namespacenanom__formats_1_1parquet.html#aa277df5ed436c32c39b20a08200c5552ad0db1b5ac322ccae21a1299c0cce02ed',1,'nanom_formats::parquet']]],
+  ['byte_5fstream_5fsplit_15',['BYTE_STREAM_SPLIT',['../namespacenanom__formats_1_1parquet.html#a205ebef161a1b60010c1ad4b75001082afc51356e5d06a6439f7c044efdb6dcce',1,'nanom_formats::parquet']]]
 ];

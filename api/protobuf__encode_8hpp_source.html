@@ -284,184 +284,158 @@ $(document).ready(function(){initNavTree('protobuf__encode_8hpp_source.html','')
 <div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span> </div>
 <div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span><span class="comment">// --- pass 2: write ---------------------------------------------------------------------------</span></div>
 <div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span> </div>
-<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span><span class="keyword">template</span> &lt;<span class="keywordtype">byte</span>_sink S&gt;</div>
-<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span><span class="keyword">struct </span>writer {</div>
-<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>  writer(S&amp; s, state&amp; t) : sink(s), st(t) {}</div>
-<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>  S&amp; sink;</div>
-<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span>  state&amp; st;</div>
-<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span>  std::size_t total = 0;</div>
-<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>  std::size_t len = 0;</div>
-<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>  std::byte buf[256];</div>
-<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span> </div>
-<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span>  <span class="keywordtype">void</span> flush() {</div>
-<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span>    <span class="keywordflow">if</span> (st.err || !len) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>    <span class="keywordflow">if</span> (!sink.put(buf, len)) <span class="keywordflow">return</span> st.fail(<span class="stringliteral">&quot;the sink refused the bytes (full or failed)&quot;</span>);</div>
-<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span>    total += len;</div>
-<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>    len = 0;</div>
-<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span>  }</div>
-<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span>  <span class="keywordtype">void</span> varint(std::uint64_t v) {</div>
-<div class="line"><a id="l00210" name="l00210"></a><span class="lineno">  210</span>    <span class="keywordflow">if</span> (<span class="keyword">sizeof</span>(buf) - len &lt; leb128_max_bytes&lt;std::uint64_t&gt;) flush();</div>
-<div class="line"><a id="l00211" name="l00211"></a><span class="lineno">  211</span>    <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00212" name="l00212"></a><span class="lineno">  212</span>    len += <a class="code hl_function" href="namespacenanom.html#a11cbb41eabedf2995ff9eb44486e3446">uleb128_encode</a>(v, buf + len);</div>
-<div class="line"><a id="l00213" name="l00213"></a><span class="lineno">  213</span>  }</div>
-<div class="line"><a id="l00214" name="l00214"></a><span class="lineno">  214</span>  <span class="keywordtype">void</span> fixed(std::uint64_t u, std::size_t n) {</div>
-<div class="line"><a id="l00215" name="l00215"></a><span class="lineno">  215</span>    <span class="keywordflow">if</span> (<span class="keyword">sizeof</span>(buf) - len &lt; 8) flush();</div>
-<div class="line"><a id="l00216" name="l00216"></a><span class="lineno">  216</span>    <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span>    <span class="keywordflow">for</span> (std::size_t i = 0; i &lt; n; ++i) buf[len++] = std::byte(std::uint8_t(u &gt;&gt; (8 * i)));</div>
-<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>  }</div>
-<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>  <span class="keywordtype">void</span> raw(<span class="keyword">const</span> std::byte* p, std::size_t n) {</div>
-<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>    <span class="keywordflow">if</span> (st.err || !n) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>    <span class="keywordflow">if</span> (n &lt;= <span class="keyword">sizeof</span>(buf) - len) {</div>
-<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>      std::memcpy(buf + len, p, n);</div>
-<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>      len += n;</div>
-<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>      <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span><span class="keyword">template</span> &lt;<span class="keywordtype">byte</span>_sink S&gt;</div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span><span class="keyword">struct </span>writer {</div>
+<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>  writer(S&amp; s, state&amp; t) : st(t), bw(s, t.<a class="code hl_enumvalue" href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcda56bd7107802ebe56c6918992f0608ec6">err</a>) {}</div>
+<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>  state&amp; st;</div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>  detail::buffered_writer&lt;S&gt; bw;</div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span> </div>
+<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span>  std::size_t total() const noexcept { <span class="keywordflow">return</span> bw.total; }</div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>  <span class="keywordtype">void</span> flush() { bw.flush(); }</div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>  <span class="keywordtype">void</span> varint(std::uint64_t v) { bw.varint(v); }</div>
+<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span>  <span class="keywordtype">void</span> fixed(std::uint64_t u, std::size_t n) { bw.fixed_le(u, n); }</div>
+<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span>  <span class="keywordtype">void</span> <a class="code hl_enumvalue" href="namespacenanom_1_1layout.html#ab7c23b97d0bc78ba52825599cb473ef8abdd166af3a63f7be696dd17a218a6ffb">raw</a>(<span class="keyword">const</span> std::byte* p, std::size_t n) { bw.raw(p, n); }</div>
+<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span>};</div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span> </div>
+<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span><span class="keyword">template</span> &lt;Message M, <span class="keyword">class</span> W&gt; <span class="keywordtype">void</span> write_message(W&amp; w, <span class="keyword">const</span> M&amp; m);</div>
+<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span> </div>
+<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T, <span class="keyword">class</span> W&gt;</div>
+<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span><span class="keywordtype">void</span> write_scalar(W&amp; w, <span class="keyword">const</span> T&amp; v) {</div>
+<div class="line"><a id="l00210" name="l00210"></a><span class="lineno">  210</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (wire_of&lt;T&gt;() == varint) w.varint(varint_value(v));</div>
+<div class="line"><a id="l00211" name="l00211"></a><span class="lineno">  211</span>  <span class="keywordflow">else</span> w.fixed(fixed_bits(v), wire_of&lt;T&gt;() == i32 ? 4 : 8);</div>
+<div class="line"><a id="l00212" name="l00212"></a><span class="lineno">  212</span>}</div>
+<div class="line"><a id="l00213" name="l00213"></a><span class="lineno">  213</span> </div>
+<div class="line"><a id="l00215" name="l00215"></a><span class="lineno">  215</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T, <span class="keyword">class</span> W&gt;</div>
+<div class="line"><a id="l00216" name="l00216"></a><span class="lineno">  216</span><span class="keywordtype">void</span> write_value(W&amp; w, <span class="keyword">const</span> T&amp; v) {</div>
+<div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_same_v&lt;T, empty_struct&gt;) {</div>
+<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>    w.varint(0);</div>
+<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (is_lazy_pb&lt;T&gt;::value) {</div>
+<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>    <span class="keywordflow">if</span> (<span class="keyword">const</span> <span class="keyword">auto</span>* src = v.source()) {</div>
+<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>      write_value(w, *src);</div>
+<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>    } <span class="keywordflow">else</span> {  <span class="comment">// read from the wire: written back verbatim</span></div>
+<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>      w.varint(v.region().size());</div>
+<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>      w.raw(v.region().data(), v.region().size());</div>
 <div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>    }</div>
-<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>    flush();</div>
-<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>    <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>    <span class="keywordflow">if</span> (!sink.put(p, n)) <span class="keywordflow">return</span> st.fail(<span class="stringliteral">&quot;the sink refused the bytes (full or failed)&quot;</span>);</div>
-<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>    total += n;</div>
-<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>  }</div>
-<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>};</div>
-<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span> </div>
-<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span><span class="keyword">template</span> &lt;Message M, <span class="keyword">class</span> W&gt; <span class="keywordtype">void</span> write_message(W&amp; w, <span class="keyword">const</span> M&amp; m);</div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span> </div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T, <span class="keyword">class</span> W&gt;</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span><span class="keywordtype">void</span> write_scalar(W&amp; w, <span class="keyword">const</span> T&amp; v) {</div>
-<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (wire_of&lt;T&gt;() == varint) w.varint(varint_value(v));</div>
-<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>  <span class="keywordflow">else</span> w.fixed(fixed_bits(v), wire_of&lt;T&gt;() == i32 ? 4 : 8);</div>
-<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>}</div>
-<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span> </div>
-<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> T, <span class="keyword">class</span> W&gt;</div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span><span class="keywordtype">void</span> write_value(W&amp; w, <span class="keyword">const</span> T&amp; v) {</div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_same_v&lt;T, empty_struct&gt;) {</div>
-<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>    w.varint(0);</div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (is_lazy_pb&lt;T&gt;::value) {</div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    <span class="keywordflow">if</span> (<span class="keyword">const</span> <span class="keyword">auto</span>* src = v.source()) {</div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>      write_value(w, *src);</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>    } <span class="keywordflow">else</span> {  <span class="comment">// read from the wire: written back verbatim</span></div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>      w.varint(v.region().size());</div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>      w.raw(v.region().data(), v.region().size());</div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>    }</div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (Message&lt;T&gt;) {</div>
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>    w.varint(w.st.sizes[w.st.next++]);</div>
-<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>    write_message(w, v);</div>
-<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_same_v&lt;T, bytes&gt;) {</div>
-<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>    w.varint(v.size());</div>
-<div class="line"><a id="l00258" name="l00258"></a><span class="lineno">  258</span>    w.raw(v.data(), v.size());</div>
-<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (wire_of&lt;T&gt;() == len) {</div>
-<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>    w.varint(v.size());</div>
-<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>    w.raw(<span class="keyword">reinterpret_cast&lt;</span><span class="keyword">const </span>std::byte*<span class="keyword">&gt;</span>(v.data()), v.size());</div>
-<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>  } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>    write_scalar(w, v);</div>
-<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>  }</div>
-<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>}</div>
-<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span> </div>
-<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span><span class="keyword">template</span> &lt;Message M, <span class="keyword">class</span> W&gt;</div>
-<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span><span class="keywordtype">void</span> write_message(W&amp; w, <span class="keyword">const</span> M&amp; m) {</div>
-<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>  <span class="keyword">const</span> <span class="keyword">auto</span> saved_message = w.st.message, saved_field = w.st.field;</div>
-<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>  w.st.message = describe&lt;M&gt;::name();</div>
-<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>  for_each_field&lt;M&gt;([&amp;](<span class="keyword">auto</span> f) {</div>
-<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>    <span class="keywordflow">if</span> (w.st.err) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>    <span class="keyword">using </span>F = member_t&lt;<span class="keyword">decltype</span>(f)::mem_ptr&gt;;</div>
-<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span>    <span class="keyword">using </span>V = <span class="keyword">typename</span> F::value_type;</div>
-<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>    w.st.field = <span class="keyword">decltype</span>(f)::name.sv();</div>
-<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>    <span class="keyword">const</span> V&amp; fv = (m.*(<span class="keyword">decltype</span>(f)::mem_ptr)).v;</div>
-<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>    <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (is_vector_t&lt;V&gt;::value) {</div>
-<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span>      <span class="keyword">using </span>E = <span class="keyword">typename</span> V::value_type;</div>
-<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>      <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (packable&lt;E&gt;) {</div>
-<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>        <span class="keywordflow">if</span> (fv.empty()) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>        w.varint(key_of&lt;F&gt;(len));</div>
-<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>        w.varint(packed_size(fv));</div>
-<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; e : fv) write_scalar&lt;E&gt;(w, e);</div>
-<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>      } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; e : fv) {</div>
-<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>          w.varint(key_of&lt;F&gt;(len));</div>
-<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>          write_value&lt;E&gt;(w, e);</div>
-<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>        }</div>
-<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span>      }</div>
-<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_same_v&lt;V, unknown_fields&gt;) {</div>
-<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>      <span class="keywordflow">return</span>;  <span class="comment">// after the declared fields, below</span></div>
-<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (is_lazy_pb&lt;V&gt;::value) {</div>
-<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span>      <span class="keywordflow">if</span> (!fv) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span>      w.varint(key_of&lt;F&gt;(len));</div>
-<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>      write_value&lt;V&gt;(w, fv);</div>
-<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (opt_like&lt;V&gt;) {</div>
-<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>      <span class="keyword">using </span>T = <span class="keyword">typename</span> V::value_type;</div>
-<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>      <span class="keywordflow">if</span> (!fv) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>      w.varint(key_of&lt;F&gt;(wire_of&lt;T&gt;()));</div>
-<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>      write_value&lt;T&gt;(w, *fv);</div>
-<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>    } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>      <span class="keywordflow">if</span> (F::pres == <a class="code hl_enumvalue" href="namespacenanom.html#a161f695775975f15b7e7785d56c238a8a09ecb6438e46ddb2614bc58b9e2a8b41">presence::defaulted</a> &amp;&amp; is_default(fv)) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>      w.varint(key_of&lt;F&gt;(wire_of&lt;V&gt;()));</div>
-<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>      write_value&lt;V&gt;(w, fv);</div>
-<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>    }</div>
-<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>  });</div>
-<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (message_info&lt;M&gt;::has_unknown) {</div>
-<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>    w.st.field = <span class="stringliteral">&quot;(unknown fields)&quot;</span>;</div>
-<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>    <span class="keyword">const</span> <span class="keyword">auto</span>&amp; u = (m.*(std::get&lt;0&gt;(describe&lt;M&gt;::fields()).mem_ptr)).v.bytes;</div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>    w.raw(u.data(), u.size());</div>
-<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>  }</div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>  <span class="keywordflow">if</span> (w.st.err) <span class="keywordflow">return</span>;  <span class="comment">// keep the innermost message / field as the error location</span></div>
-<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>  w.st.message = saved_message;</div>
-<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>  w.st.field = saved_field;</div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>}</div>
-<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span> </div>
-<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span><span class="keyword">template</span> &lt;Message M&gt;</div>
-<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>encode_error error_of(<span class="keyword">const</span> state&amp; st) {</div>
-<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>  <span class="keywordflow">return</span> encode_error{st.err, st.message.empty() ? describe&lt;M&gt;::name() : st.message, st.field};</div>
+<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (Message&lt;T&gt;) {</div>
+<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>    w.varint(w.st.sizes[w.st.next++]);</div>
+<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>    write_message(w, v);</div>
+<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_same_v&lt;T, bytes&gt;) {</div>
+<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>    w.varint(v.size());</div>
+<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>    w.raw(v.data(), v.size());</div>
+<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>  } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (wire_of&lt;T&gt;() == len) {</div>
+<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>    w.varint(v.size());</div>
+<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>    w.raw(<span class="keyword">reinterpret_cast&lt;</span><span class="keyword">const </span>std::byte*<span class="keyword">&gt;</span>(v.data()), v.size());</div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>  } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>    write_scalar(w, v);</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>  }</div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>}</div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span> </div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span><span class="keyword">template</span> &lt;Message M, <span class="keyword">class</span> W&gt;</div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span><span class="keywordtype">void</span> write_message(W&amp; w, <span class="keyword">const</span> M&amp; m) {</div>
+<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>  <span class="keyword">const</span> <span class="keyword">auto</span> saved_message = w.st.message, saved_field = w.st.field;</div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>  w.st.message = describe&lt;M&gt;::name();</div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>  for_each_field&lt;M&gt;([&amp;](<span class="keyword">auto</span> f) {</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>    <span class="keywordflow">if</span> (w.st.err) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>    <span class="keyword">using </span>F = member_t&lt;<span class="keyword">decltype</span>(f)::mem_ptr&gt;;</div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    <span class="keyword">using </span>V = <span class="keyword">typename</span> F::value_type;</div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>    w.st.field = <span class="keyword">decltype</span>(f)::name.sv();</div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>    <span class="keyword">const</span> V&amp; fv = (m.*(<span class="keyword">decltype</span>(f)::mem_ptr)).v;</div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>    <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (is_vector_t&lt;V&gt;::value) {</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>      <span class="keyword">using </span>E = <span class="keyword">typename</span> V::value_type;</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>      <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (packable&lt;E&gt;) {</div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>        <span class="keywordflow">if</span> (fv.empty()) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>        w.varint(key_of&lt;F&gt;(len));</div>
+<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>        w.varint(packed_size(fv));</div>
+<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; e : fv) write_scalar&lt;E&gt;(w, e);</div>
+<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>      } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00258" name="l00258"></a><span class="lineno">  258</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; e : fv) {</div>
+<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span>          w.varint(key_of&lt;F&gt;(len));</div>
+<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>          write_value&lt;E&gt;(w, e);</div>
+<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>        }</div>
+<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>      }</div>
+<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_same_v&lt;V, unknown_fields&gt;) {</div>
+<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>      <span class="keywordflow">return</span>;  <span class="comment">// after the declared fields, below</span></div>
+<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (is_lazy_pb&lt;V&gt;::value) {</div>
+<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>      <span class="keywordflow">if</span> (!fv) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span>      w.varint(key_of&lt;F&gt;(len));</div>
+<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>      write_value&lt;V&gt;(w, fv);</div>
+<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (opt_like&lt;V&gt;) {</div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span>      <span class="keyword">using </span>T = <span class="keyword">typename</span> V::value_type;</div>
+<div class="line"><a id="l00271" name="l00271"></a><span class="lineno">  271</span>      <span class="keywordflow">if</span> (!fv) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00272" name="l00272"></a><span class="lineno">  272</span>      w.varint(key_of&lt;F&gt;(wire_of&lt;T&gt;()));</div>
+<div class="line"><a id="l00273" name="l00273"></a><span class="lineno">  273</span>      write_value&lt;T&gt;(w, *fv);</div>
+<div class="line"><a id="l00274" name="l00274"></a><span class="lineno">  274</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00275" name="l00275"></a><span class="lineno">  275</span>      <span class="keywordflow">if</span> (F::pres == <a class="code hl_enumvalue" href="namespacenanom.html#a161f695775975f15b7e7785d56c238a8a09ecb6438e46ddb2614bc58b9e2a8b41">presence::defaulted</a> &amp;&amp; is_default(fv)) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00276" name="l00276"></a><span class="lineno">  276</span>      w.varint(key_of&lt;F&gt;(wire_of&lt;V&gt;()));</div>
+<div class="line"><a id="l00277" name="l00277"></a><span class="lineno">  277</span>      write_value&lt;V&gt;(w, fv);</div>
+<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span>    }</div>
+<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>  });</div>
+<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (message_info&lt;M&gt;::has_unknown) {</div>
+<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>    w.st.field = <span class="stringliteral">&quot;(unknown fields)&quot;</span>;</div>
+<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span>    <span class="keyword">const</span> <span class="keyword">auto</span>&amp; u = (m.*(std::get&lt;0&gt;(describe&lt;M&gt;::fields()).mem_ptr)).v.bytes;</div>
+<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>    w.raw(u.data(), u.size());</div>
+<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>  }</div>
+<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>  <span class="keywordflow">if</span> (w.st.err) <span class="keywordflow">return</span>;  <span class="comment">// keep the innermost message / field as the error location</span></div>
+<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>  w.st.message = saved_message;</div>
+<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>  w.st.field = saved_field;</div>
+<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>}</div>
+<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span> </div>
+<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span><span class="keyword">template</span> &lt;Message M&gt;</div>
+<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>encode_error error_of(<span class="keyword">const</span> state&amp; st) {</div>
+<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span>  <span class="keywordflow">return</span> encode_error{st.err, st.message.empty() ? describe&lt;M&gt;::name() : st.message, st.field};</div>
+<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span>}</div>
+<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span> </div>
+<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>}  <span class="comment">// namespace detail::pb</span></div>
+<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span> </div>
+<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span><span class="keyword">template</span> &lt;Message M, <span class="keywordtype">byte</span>_sink S&gt;</div>
+<div class="foldopen" id="foldopen00300" data-start="{" data-end="}">
+<div class="line"><a id="l00300" name="l00300"></a><span class="lineno"><a class="line" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">  300</a></span><a class="code hl_class" href="classnanom_1_1expected.html">expected&lt;std::size_t, encode_error&gt;</a> <a class="code hl_function" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">protobuf_encode</a>(<span class="keyword">const</span> M&amp; m, S&amp; sink) {</div>
+<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>  <span class="keyword">static_assert</span>(detail::pb::check_model&lt;M&gt;());</div>
+<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>  detail::pb::state st;</div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (detail::pb::has_nested&lt;M&gt;()) {</div>
+<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>    detail::pb::measure(st, m, 0);</div>
+<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>    <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1unexpected.html">unexpected&lt;encode_error&gt;</a>(detail::pb::error_of&lt;M&gt;(st));</div>
+<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>    st.message = st.field = {};</div>
+<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>  }</div>
+<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>  detail::pb::writer&lt;S&gt; w(sink, st);</div>
+<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>  detail::pb::write_message(w, m);</div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>  w.flush();</div>
+<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>  <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1unexpected.html">unexpected&lt;encode_error&gt;</a>(detail::pb::error_of&lt;M&gt;(st));</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>  <span class="keywordflow">return</span> w.total();</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>}</div>
+</div>
+<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span> </div>
+<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span><span class="keyword">template</span> &lt;Message M&gt;</div>
+<div class="foldopen" id="foldopen00317" data-start="{" data-end="}">
+<div class="line"><a id="l00317" name="l00317"></a><span class="lineno"><a class="line" href="namespacenanom.html#a51e6eea008a37c1590ed9594cbc42933">  317</a></span><a class="code hl_class" href="classnanom_1_1expected.html">expected&lt;std::size_t, encode_error&gt;</a> <a class="code hl_function" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">protobuf_encode</a>(<span class="keyword">const</span> M&amp; m, std::vector&lt;std::byte&gt;&amp; out) {</div>
+<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>  <a class="code hl_struct" href="structnanom_1_1vector__sink.html">vector_sink</a> s{&amp;out};</div>
+<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">protobuf_encode</a>(m, s);</div>
 <div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>}</div>
+</div>
 <div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span> </div>
-<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>}  <span class="comment">// namespace detail::pb</span></div>
-<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span> </div>
-<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span><span class="keyword">template</span> &lt;Message M, <span class="keywordtype">byte</span>_sink S&gt;</div>
-<div class="foldopen" id="foldopen00327" data-start="{" data-end="}">
-<div class="line"><a id="l00327" name="l00327"></a><span class="lineno"><a class="line" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">  327</a></span><a class="code hl_class" href="classnanom_1_1expected.html">expected&lt;std::size_t, encode_error&gt;</a> <a class="code hl_function" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">protobuf_encode</a>(<span class="keyword">const</span> M&amp; m, S&amp; sink) {</div>
-<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>  <span class="keyword">static_assert</span>(detail::pb::check_model&lt;M&gt;());</div>
-<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>  detail::pb::state st;</div>
-<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>  <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (detail::pb::has_nested&lt;M&gt;()) {</div>
-<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>    detail::pb::measure(st, m, 0);</div>
-<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>    <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1unexpected.html">unexpected&lt;encode_error&gt;</a>(detail::pb::error_of&lt;M&gt;(st));</div>
-<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>    st.message = st.field = {};</div>
-<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>  }</div>
-<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>  detail::pb::writer&lt;S&gt; w(sink, st);</div>
-<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>  detail::pb::write_message(w, m);</div>
-<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span>  w.flush();</div>
-<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span>  <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1unexpected.html">unexpected&lt;encode_error&gt;</a>(detail::pb::error_of&lt;M&gt;(st));</div>
-<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span>  <span class="keywordflow">return</span> w.total;</div>
-<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span>}</div>
+<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span><span class="keyword">template</span> &lt;Message M&gt;</div>
+<div class="foldopen" id="foldopen00324" data-start="{" data-end="}">
+<div class="line"><a id="l00324" name="l00324"></a><span class="lineno"><a class="line" href="namespacenanom.html#ae09c3d20d729472ae1fe9f84fac3f369">  324</a></span><a class="code hl_class" href="classnanom_1_1expected.html">expected&lt;std::size_t, encode_error&gt;</a> <a class="code hl_function" href="namespacenanom.html#ae09c3d20d729472ae1fe9f84fac3f369">protobuf_size</a>(<span class="keyword">const</span> M&amp; m) {</div>
+<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>  <span class="keyword">static_assert</span>(detail::pb::check_model&lt;M&gt;());</div>
+<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>  detail::pb::state st;</div>
+<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span>  <span class="keyword">const</span> std::size_t n = detail::pb::measure(st, m, 0);</div>
+<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>  <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1unexpected.html">unexpected&lt;encode_error&gt;</a>(detail::pb::error_of&lt;M&gt;(st));</div>
+<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>  <span class="keywordflow">return</span> n;</div>
+<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>}</div>
 </div>
-<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span> </div>
-<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span><span class="keyword">template</span> &lt;Message M&gt;</div>
-<div class="foldopen" id="foldopen00344" data-start="{" data-end="}">
-<div class="line"><a id="l00344" name="l00344"></a><span class="lineno"><a class="line" href="namespacenanom.html#a51e6eea008a37c1590ed9594cbc42933">  344</a></span><a class="code hl_class" href="classnanom_1_1expected.html">expected&lt;std::size_t, encode_error&gt;</a> <a class="code hl_function" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">protobuf_encode</a>(<span class="keyword">const</span> M&amp; m, std::vector&lt;std::byte&gt;&amp; out) {</div>
-<div class="line"><a id="l00345" name="l00345"></a><span class="lineno">  345</span>  <a class="code hl_struct" href="structnanom_1_1vector__sink.html">vector_sink</a> s{&amp;out};</div>
-<div class="line"><a id="l00346" name="l00346"></a><span class="lineno">  346</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">protobuf_encode</a>(m, s);</div>
-<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>}</div>
-</div>
-<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span> </div>
-<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span><span class="keyword">template</span> &lt;Message M&gt;</div>
-<div class="foldopen" id="foldopen00351" data-start="{" data-end="}">
-<div class="line"><a id="l00351" name="l00351"></a><span class="lineno"><a class="line" href="namespacenanom.html#ae09c3d20d729472ae1fe9f84fac3f369">  351</a></span><a class="code hl_class" href="classnanom_1_1expected.html">expected&lt;std::size_t, encode_error&gt;</a> <a class="code hl_function" href="namespacenanom.html#ae09c3d20d729472ae1fe9f84fac3f369">protobuf_size</a>(<span class="keyword">const</span> M&amp; m) {</div>
-<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span>  <span class="keyword">static_assert</span>(detail::pb::check_model&lt;M&gt;());</div>
-<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span>  detail::pb::state st;</div>
-<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span>  <span class="keyword">const</span> std::size_t n = detail::pb::measure(st, m, 0);</div>
-<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span>  <span class="keywordflow">if</span> (st.err) <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1unexpected.html">unexpected&lt;encode_error&gt;</a>(detail::pb::error_of&lt;M&gt;(st));</div>
-<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span>  <span class="keywordflow">return</span> n;</div>
-<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span>}</div>
-</div>
-<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span> </div>
-<div class="line"><a id="l00359" name="l00359"></a><span class="lineno">  359</span>}  <span class="comment">// namespace nanom</span></div>
-<div class="line"><a id="l00360" name="l00360"></a><span class="lineno">  360</span> </div>
-<div class="line"><a id="l00361" name="l00361"></a><span class="lineno">  361</span><span class="preprocessor">#endif  </span><span class="comment">// NANOM_PROTOBUF_ENCODE_HPP_INCLUDED</span></div>
-<div class="ttc" id="aclassnanom_1_1expected_html"><div class="ttname"><a href="classnanom_1_1expected.html">nanom::expected</a></div><div class="ttdoc">Just enough of std::expected for nanom's needs.</div><div class="ttdef"><b>Definition</b> nom.hpp:39</div></div>
-<div class="ttc" id="aclassnanom_1_1unexpected_html"><div class="ttname"><a href="classnanom_1_1unexpected.html">nanom::unexpected</a></div><div class="ttdef"><b>Definition</b> nom.hpp:28</div></div>
-<div class="ttc" id="anamespacenanom_html"><div class="ttname"><a href="namespacenanom.html">nanom</a></div><div class="ttdef"><b>Definition</b> bulk.hpp:46</div></div>
+<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span> </div>
+<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>}  <span class="comment">// namespace nanom</span></div>
+<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span> </div>
+<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span><span class="preprocessor">#endif  </span><span class="comment">// NANOM_PROTOBUF_ENCODE_HPP_INCLUDED</span></div>
+<div class="ttc" id="aclassnanom_1_1expected_html"><div class="ttname"><a href="classnanom_1_1expected.html">nanom::expected</a></div><div class="ttdoc">Just enough of std::expected for nanom's needs.</div><div class="ttdef"><b>Definition</b> nom.hpp:65</div></div>
+<div class="ttc" id="aclassnanom_1_1unexpected_html"><div class="ttname"><a href="classnanom_1_1unexpected.html">nanom::unexpected</a></div><div class="ttdef"><b>Definition</b> nom.hpp:50</div></div>
+<div class="ttc" id="anamespacenanom_1_1layout_html_ab7c23b97d0bc78ba52825599cb473ef8abdd166af3a63f7be696dd17a218a6ffb"><div class="ttname"><a href="namespacenanom_1_1layout.html#ab7c23b97d0bc78ba52825599cb473ef8abdd166af3a63f7be696dd17a218a6ffb">nanom::layout::signal_mode::raw</a></div><div class="ttdeci">@ raw</div><div class="ttdoc">the raw integer column only (factor/offset/unit as metadata)</div></div>
+<div class="ttc" id="anamespacenanom_html"><div class="ttname"><a href="namespacenanom.html">nanom</a></div><div class="ttdef"><b>Definition</b> arrow.hpp:72</div></div>
 <div class="ttc" id="anamespacenanom_html_a109931fb549474bc24797a986a69bdfe"><div class="ttname"><a href="namespacenanom.html#a109931fb549474bc24797a986a69bdfe">nanom::max_tagged_depth</a></div><div class="ttdeci">constexpr int max_tagged_depth</div><div class="ttdef"><b>Definition</b> tagged.hpp:65</div></div>
-<div class="ttc" id="anamespacenanom_html_a11cbb41eabedf2995ff9eb44486e3446"><div class="ttname"><a href="namespacenanom.html#a11cbb41eabedf2995ff9eb44486e3446">nanom::uleb128_encode</a></div><div class="ttdeci">constexpr std::size_t uleb128_encode(U v, std::byte *out)</div><div class="ttdoc">Encode v as ULEB128 into out (which must hold leb128_max_bytes bytes); returns bytes written.</div><div class="ttdef"><b>Definition</b> nom.hpp:1457</div></div>
 <div class="ttc" id="anamespacenanom_html_a161f695775975f15b7e7785d56c238a8a09ecb6438e46ddb2614bc58b9e2a8b41"><div class="ttname"><a href="namespacenanom.html#a161f695775975f15b7e7785d56c238a8a09ecb6438e46ddb2614bc58b9e2a8b41">nanom::presence::defaulted</a></div><div class="ttdeci">@ defaulted</div></div>
-<div class="ttc" id="anamespacenanom_html_a7bd4164d1fdc637b5bdcd49a984948e0"><div class="ttname"><a href="namespacenanom.html#a7bd4164d1fdc637b5bdcd49a984948e0">nanom::zigzag_encode</a></div><div class="ttdeci">constexpr std::make_unsigned_t&lt; S &gt; zigzag_encode(S s)</div><div class="ttdef"><b>Definition</b> nom.hpp:1371</div></div>
-<div class="ttc" id="anamespacenanom_html_a92a8c90f0811b0425f1bf5a9ac661680"><div class="ttname"><a href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">nanom::protobuf_encode</a></div><div class="ttdeci">expected&lt; std::size_t, encode_error &gt; protobuf_encode(const M &amp;m, S &amp;sink)</div><div class="ttdoc">Encode m into sink.</div><div class="ttdef"><b>Definition</b> protobuf_encode.hpp:327</div></div>
-<div class="ttc" id="anamespacenanom_html_ae09c3d20d729472ae1fe9f84fac3f369"><div class="ttname"><a href="namespacenanom.html#ae09c3d20d729472ae1fe9f84fac3f369">nanom::protobuf_size</a></div><div class="ttdeci">expected&lt; std::size_t, encode_error &gt; protobuf_size(const M &amp;m)</div><div class="ttdoc">The exact number of bytes protobuf_encode(m, …) writes (nothing is written).</div><div class="ttdef"><b>Definition</b> protobuf_encode.hpp:351</div></div>
+<div class="ttc" id="anamespacenanom_html_a7bd4164d1fdc637b5bdcd49a984948e0"><div class="ttname"><a href="namespacenanom.html#a7bd4164d1fdc637b5bdcd49a984948e0">nanom::zigzag_encode</a></div><div class="ttdeci">constexpr std::make_unsigned_t&lt; S &gt; zigzag_encode(S s)</div><div class="ttdef"><b>Definition</b> nom.hpp:1880</div></div>
+<div class="ttc" id="anamespacenanom_html_a92a8c90f0811b0425f1bf5a9ac661680"><div class="ttname"><a href="namespacenanom.html#a92a8c90f0811b0425f1bf5a9ac661680">nanom::protobuf_encode</a></div><div class="ttdeci">expected&lt; std::size_t, encode_error &gt; protobuf_encode(const M &amp;m, S &amp;sink)</div><div class="ttdoc">Encode m into sink.</div><div class="ttdef"><b>Definition</b> protobuf_encode.hpp:300</div></div>
+<div class="ttc" id="anamespacenanom_html_ae09c3d20d729472ae1fe9f84fac3f369"><div class="ttname"><a href="namespacenanom.html#ae09c3d20d729472ae1fe9f84fac3f369">nanom::protobuf_size</a></div><div class="ttdeci">expected&lt; std::size_t, encode_error &gt; protobuf_size(const M &amp;m)</div><div class="ttdoc">The exact number of bytes protobuf_encode(m, …) writes (nothing is written).</div><div class="ttdef"><b>Definition</b> protobuf_encode.hpp:324</div></div>
 <div class="ttc" id="anamespacenanom_html_af731ff1d3ae530ed4c92d0c6851c6bcda56bd7107802ebe56c6918992f0608ec6"><div class="ttname"><a href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcda56bd7107802ebe56c6918992f0608ec6">nanom::errk::err</a></div><div class="ttdeci">@ err</div></div>
 <div class="ttc" id="anamespacenanom_html_af731ff1d3ae530ed4c92d0c6851c6bcdae11185b6e35c1b767174dc988aa0f179"><div class="ttname"><a href="namespacenanom.html#af731ff1d3ae530ed4c92d0c6851c6bcdae11185b6e35c1b767174dc988aa0f179">nanom::errk::fail</a></div><div class="ttdeci">@ fail</div></div>
 <div class="ttc" id="aprotobuf_8hpp_html"><div class="ttname"><a href="protobuf_8hpp.html">protobuf.hpp</a></div></div>

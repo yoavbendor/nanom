@@ -1,10 +1,25 @@
 var searchData=
 [
-  ['index_5fof_0',['index_of',['../classnanom_1_1columnar_1_1fixed__dictionary.html#a70b3668be8ba6550a07705759ab4812f',1,'nanom::columnar::fixed_dictionary::index_of()'],['../classnanom_1_1columnar_1_1string__dictionary.html#a35f4b9ea5ac7cf9b2e44e57555182086',1,'nanom::columnar::string_dictionary::index_of()']]],
-  ['input_1',['input',['../structnanom_1_1input.html#a61f1254a27f522dbd9b7e1f8e3d8805f',1,'nanom::input::input()=default'],['../structnanom_1_1input.html#afcd553a1321384b194260986fa3d27ba',1,'nanom::input::input(bytes b)'],['../structnanom_1_1input.html#af60ae7a04dd79377369441ef35696d04',1,'nanom::input::input(const std::byte *f, const std::byte *l, const std::byte *b, bool lv=false)']]],
-  ['int96_5fto_5funix_5fnanos_2',['int96_to_unix_nanos',['../namespacenanom__formats_1_1parquet.html#ac608c5aefb22de3cc4c72c0c4261b572',1,'nanom_formats::parquet']]],
-  ['into_3',['into',['../namespacenanom.html#a9271de3c0d225032a65038a8bb839b93',1,'nanom']]],
-  ['is_5fa_4',['is_a',['../namespacenanom.html#a8901df1ee4320f778c1466e681b1f1be',1,'nanom']]],
-  ['is_5fnot_5',['is_not',['../namespacenanom.html#a02de6c968db6a3e1ce6998bc1271abea',1,'nanom']]],
-  ['is_5fsource_6',['is_source',['../classnanom_1_1list.html#a47de0160954b059970d6a461fe14914f',1,'nanom::list']]]
+  ['i64_0',['i64',['../structnanom_1_1layout_1_1scalar.html#ae62e045e1752d97fd4ad71ae97f0291b',1,'nanom::layout::scalar']]],
+  ['ibits_1',['ibits',['../structnanom_1_1ibits.html#a86f6f7cfb3d321230603fd7ee484f195',1,'nanom::ibits::ibits()=default'],['../structnanom_1_1ibits.html#ac996408572f8a58e2ec159bb61af913f',1,'nanom::ibits::ibits(value_type x)']]],
+  ['index_5fdata_2',['index_data',['../structnanom_1_1layout_1_1enum__dictionary.html#af6f6df414c64de7578852942d9c30dcd',1,'nanom::layout::enum_dictionary']]],
+  ['index_5fof_3',['index_of',['../classnanom_1_1columnar_1_1fixed__dictionary.html#a70b3668be8ba6550a07705759ab4812f',1,'nanom::columnar::fixed_dictionary::index_of()'],['../classnanom_1_1columnar_1_1string__dictionary.html#a35f4b9ea5ac7cf9b2e44e57555182086',1,'nanom::columnar::string_dictionary::index_of()']]],
+  ['index_5fstorage_4',['index_storage',['../namespacenanom_1_1layout_1_1arrow__detail.html#ac28609d39fd6b5ea651b6a6d81711a3c',1,'nanom::layout::arrow_detail']]],
+  ['input_5',['input',['../structnanom_1_1input.html#af56d98a148d55e83d7ad7a7809fccda9',1,'nanom::input::input(const input &amp;o) noexcept'],['../structnanom_1_1input.html#af60ae7a04dd79377369441ef35696d04',1,'nanom::input::input(const std::byte *f, const std::byte *l, const std::byte *b, bool lv=false)'],['../structnanom_1_1input.html#afcd553a1321384b194260986fa3d27ba',1,'nanom::input::input(bytes b)'],['../structnanom_1_1input.html#a61f1254a27f522dbd9b7e1f8e3d8805f',1,'nanom::input::input()=default']]],
+  ['insert_6',['insert',['../namespacenanom_1_1layout_1_1detail.html#aee3912326b15b635870b60f9982656b1',1,'nanom::layout::detail']]],
+  ['insert_5ft_7',['insert_t',['../namespacenanom_1_1layout_1_1detail.html#a4ce89ed6aae40ba1ae50a586b762d173',1,'nanom::layout::detail']]],
+  ['int96_5fto_5funix_5fnanos_8',['int96_to_unix_nanos',['../namespacenanom__formats_1_1parquet.html#ac608c5aefb22de3cc4c72c0c4261b572',1,'nanom_formats::parquet']]],
+  ['int_5fbase_9',['int_base',['../namespacenanom_1_1layout_1_1desc__detail.html#a09bf2af75fc38eafd3a5cd8e115555eb',1,'nanom::layout::desc_detail']]],
+  ['into_10',['into',['../namespacenanom.html#ada96a4fb113cdb14c54510beb34806be',1,'nanom::into()'],['../namespacenanom.html#a9271de3c0d225032a65038a8bb839b93',1,'nanom::into(P p)']]],
+  ['is_5fa_11',['is_a',['../namespacenanom.html#a8901df1ee4320f778c1466e681b1f1be',1,'nanom']]],
+  ['is_5farray_5fitem_12',['is_array_item',['../namespacenanom_1_1layout_1_1detail.html#a610a23fa77ca3ed948235f24a621f2f8',1,'nanom::layout::detail']]],
+  ['is_5fdict_13',['is_dict',['../structnanom_1_1layout_1_1arrow__detail_1_1exporter.html#a172ceeaf73bf10e36b3725f302b92ecf',1,'nanom::layout::arrow_detail::exporter']]],
+  ['is_5fhex_14',['is_hex',['../namespacenanom_1_1layout_1_1json__detail.html#a1ae1b49dd095970c304d45e4c7795c7c',1,'nanom::layout::json_detail']]],
+  ['is_5fint_15',['is_int',['../structnanom_1_1layout_1_1json.html#a6e14ca9222825c91551f0310a57e3432',1,'nanom::layout::json']]],
+  ['is_5fnot_16',['is_not',['../namespacenanom.html#a02de6c968db6a3e1ce6998bc1271abea',1,'nanom']]],
+  ['is_5fobject_17',['is_object',['../structnanom_1_1layout_1_1json.html#a36dec7e49ed69057043acfd9ca1ef5d8',1,'nanom::layout::json']]],
+  ['is_5fsignal_5fline_18',['is_signal_line',['../namespacenanom_1_1layout_1_1desc__detail.html#a96a7a21e9e8aa58a6ad0682216dc17c9',1,'nanom::layout::desc_detail']]],
+  ['is_5fsource_19',['is_source',['../classnanom_1_1list.html#a47de0160954b059970d6a461fe14914f',1,'nanom::list']]],
+  ['is_5fstring_20',['is_string',['../structnanom_1_1layout_1_1json.html#a182a2aa876cef8cdd76d9a73cfcc80aa',1,'nanom::layout::json']]],
+  ['item_5farray_21',['item_array',['../structnanom_1_1layout_1_1detail_1_1tree__expander.html#aee6db05ffe0bee575b8855e14d76a343',1,'nanom::layout::detail::tree_expander']]]
 ];

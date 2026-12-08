@@ -108,15 +108,25 @@ $(document).ready(function(){initNavTree('reflect_8hpp.html',''); initResizable(
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
-<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1fixed__string.html">nanom::fixed_string&lt; N &gt;</a></td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom__adl__tag.html">nanom_adl_tag</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The first argument of the functions NANOM_DESCRIBE declares.  <a href="structnanom__adl__tag.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1endian__scalar.html">nanom::endian_scalar&lt; T, E &gt;</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">be&lt;T&gt; / le&lt;T&gt; — an explicitly big/little-endian wire scalar.  <a href="structnanom_1_1endian__scalar.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1endian__uint.html">nanom::endian_uint&lt; Bytes, E &gt;</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">be_uint&lt;Bytes&gt; / le_uint&lt;Bytes&gt; — fixed-width byte-aligned unsigned wire integers of any width 1..8 bytes (notably 24-bit be_u24_t and 48-bit be_u48_t for gPTP timestamps, SOME/IP TTLs, and 24-bit frame lengths).  <a href="structnanom_1_1endian__uint.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1ubits.html">nanom::ubits&lt; N, O &gt;</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">ubits&lt;N&gt; / ibits&lt;N&gt; — an N-bit unsigned/signed field.  <a href="structnanom_1_1ubits.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1ibits.html">nanom::ibits&lt; N, O &gt;</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1describe_3_01T_01_4.html">nanom::describe&lt; T &gt;</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">What NANOM_DESCRIBE declares, next to the type or at global scope, found by ADL.  <a href="structnanom_1_1describe_3_01T_01_4.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1wire__codec.html">nanom::wire_codec&lt; T &gt;</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Public customization point for user-defined wire field types (fixed-point, float16/bfloat16, scaled integers, validated enums, custom bit encodings).  <a href="structnanom_1_1wire__codec.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1view.html">nanom::view&lt; T &gt;</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A zero-copy overlay of T's wire format over the original buffer.  <a href="structnanom_1_1view.html#details">More...</a><br /></td></tr>
@@ -131,6 +141,8 @@ Namespaces</h2></td></tr>
 Concepts</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1Described.html">nanom::Described</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1CustomWireCodec.html">nanom::CustomWireCodec</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
@@ -140,9 +152,55 @@ Typedefs</h2></td></tr>
 <tr class="memitem:a1bc4fb4ecfebd272419a2cb269c60d9f" id="r_a1bc4fb4ecfebd272419a2cb269c60d9f"><td class="memTemplParams" colspan="2">template&lt;class T &gt; </td></tr>
 <tr class="memitem:a1bc4fb4ecfebd272419a2cb269c60d9f"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a1bc4fb4ecfebd272419a2cb269c60d9f">nanom::le</a> = <a class="el" href="structnanom_1_1endian__scalar.html">endian_scalar</a>&lt; T, std::endian::little &gt;</td></tr>
 <tr class="separator:a1bc4fb4ecfebd272419a2cb269c60d9f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae08b15c298c0ed1341a670477220d98c" id="r_ae08b15c298c0ed1341a670477220d98c"><td class="memTemplParams" colspan="2">template&lt;std::size_t Bytes&gt; </td></tr>
+<tr class="memitem:ae08b15c298c0ed1341a670477220d98c"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae08b15c298c0ed1341a670477220d98c">nanom::be_uint</a> = <a class="el" href="structnanom_1_1endian__uint.html">endian_uint</a>&lt; Bytes, std::endian::big &gt;</td></tr>
+<tr class="separator:ae08b15c298c0ed1341a670477220d98c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7e3e77d82f5e5170a20d40edabd5d450" id="r_a7e3e77d82f5e5170a20d40edabd5d450"><td class="memTemplParams" colspan="2">template&lt;std::size_t Bytes&gt; </td></tr>
+<tr class="memitem:a7e3e77d82f5e5170a20d40edabd5d450"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a7e3e77d82f5e5170a20d40edabd5d450">nanom::le_uint</a> = <a class="el" href="structnanom_1_1endian__uint.html">endian_uint</a>&lt; Bytes, std::endian::little &gt;</td></tr>
+<tr class="separator:a7e3e77d82f5e5170a20d40edabd5d450"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae62c4c40f7095da09e88a296c062b612" id="r_ae62c4c40f7095da09e88a296c062b612"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae62c4c40f7095da09e88a296c062b612">nanom::be_u24_t</a> = <a class="el" href="namespacenanom.html#ae08b15c298c0ed1341a670477220d98c">be_uint</a>&lt; 3 &gt;</td></tr>
+<tr class="separator:ae62c4c40f7095da09e88a296c062b612"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aef45d653d3668db9716b2e3fa56a07ea" id="r_aef45d653d3668db9716b2e3fa56a07ea"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aef45d653d3668db9716b2e3fa56a07ea">nanom::le_u24_t</a> = <a class="el" href="namespacenanom.html#a7e3e77d82f5e5170a20d40edabd5d450">le_uint</a>&lt; 3 &gt;</td></tr>
+<tr class="separator:aef45d653d3668db9716b2e3fa56a07ea"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a57702dc1996eb895ae8ed531ecb78c3e" id="r_a57702dc1996eb895ae8ed531ecb78c3e"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a57702dc1996eb895ae8ed531ecb78c3e">nanom::be_u48_t</a> = <a class="el" href="namespacenanom.html#ae08b15c298c0ed1341a670477220d98c">be_uint</a>&lt; 6 &gt;</td></tr>
+<tr class="separator:a57702dc1996eb895ae8ed531ecb78c3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1682f3a248a3cac0b6d61a35e58dfb59" id="r_a1682f3a248a3cac0b6d61a35e58dfb59"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a1682f3a248a3cac0b6d61a35e58dfb59">nanom::le_u48_t</a> = <a class="el" href="namespacenanom.html#a7e3e77d82f5e5170a20d40edabd5d450">le_uint</a>&lt; 6 &gt;</td></tr>
+<tr class="separator:a1682f3a248a3cac0b6d61a35e58dfb59"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a353e1119afd152968a0d4635ad4b2681" id="r_a353e1119afd152968a0d4635ad4b2681"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Name, auto MemPtr&gt; </td></tr>
+<tr class="memitem:a353e1119afd152968a0d4635ad4b2681"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a353e1119afd152968a0d4635ad4b2681">nanom::field_desc</a> = detail::fld&lt; Name, MemPtr &gt;</td></tr>
+<tr class="memdesc:a353e1119afd152968a0d4635ad4b2681"><td class="mdescLeft">&#160;</td><td class="mdescRight">One registered field descriptor: <code>name</code>, <code>mem_ptr</code>, and <code>value_type</code>.  <br /></td></tr>
+<tr class="separator:a353e1119afd152968a0d4635ad4b2681"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae265cdafca5927efd8947760dc389439" id="r_ae265cdafca5927efd8947760dc389439"><td class="memTemplParams" colspan="2">template&lt;auto MemPtr&gt; </td></tr>
+<tr class="memitem:ae265cdafca5927efd8947760dc389439"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae265cdafca5927efd8947760dc389439">nanom::member_t</a> = detail::member_t&lt; MemPtr &gt;</td></tr>
+<tr class="memdesc:ae265cdafca5927efd8947760dc389439"><td class="mdescLeft">&#160;</td><td class="mdescRight">Member value type for a pointer-to-member <code>MemPtr</code>.  <br /></td></tr>
+<tr class="separator:ae265cdafca5927efd8947760dc389439"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aab6728641e6a4abd14fec82a2d90d792" id="r_aab6728641e6a4abd14fec82a2d90d792"><td class="memTemplParams" colspan="2">template&lt;Described T, std::size_t I&gt; </td></tr>
+<tr class="memitem:aab6728641e6a4abd14fec82a2d90d792"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aab6728641e6a4abd14fec82a2d90d792">nanom::field_type_t</a> = detail::field_type_at&lt; std::remove_cv_t&lt; T &gt;, I &gt;</td></tr>
+<tr class="memdesc:aab6728641e6a4abd14fec82a2d90d792"><td class="mdescLeft">&#160;</td><td class="mdescRight">Member type of field <code>I</code> in T.  <br /></td></tr>
+<tr class="separator:aab6728641e6a4abd14fec82a2d90d792"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a097a903a82d1bfca83647b039a5bdb00" id="r_a097a903a82d1bfca83647b039a5bdb00"><td class="memTemplParams" colspan="2">template&lt;class F &gt; </td></tr>
+<tr class="memitem:a097a903a82d1bfca83647b039a5bdb00"><td class="memTemplItemLeft" align="right" valign="top">using&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a097a903a82d1bfca83647b039a5bdb00">nanom::decoded_t</a> = typename detail::wire&lt; F &gt;::decoded</td></tr>
+<tr class="memdesc:a097a903a82d1bfca83647b039a5bdb00"><td class="mdescLeft">&#160;</td><td class="mdescRight">Host-order decoded value type of a wire field type F.  <br /></td></tr>
+<tr class="separator:a097a903a82d1bfca83647b039a5bdb00"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a174db313db05e451a3229d26a242e0eb" id="r_a174db313db05e451a3229d26a242e0eb"><td class="memTemplParams" colspan="2">template&lt;Described T, class Fn &gt; </td></tr>
+<tr class="memitem:a174db313db05e451a3229d26a242e0eb"><td class="memTemplItemLeft" align="right" valign="top">constexpr void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a174db313db05e451a3229d26a242e0eb">nanom::for_each_field</a> (Fn &amp;&amp;fn)</td></tr>
+<tr class="memdesc:a174db313db05e451a3229d26a242e0eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Visit every registered field of T in declaration order: <code>fn(field&lt;Name, MemPtr&gt;{})</code>.  <br /></td></tr>
+<tr class="separator:a174db313db05e451a3229d26a242e0eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a90937ea285b4213a23d31f3286c5f18f" id="r_a90937ea285b4213a23d31f3286c5f18f"><td class="memTemplParams" colspan="2">template&lt;Described T, class Fn &gt; </td></tr>
+<tr class="memitem:a90937ea285b4213a23d31f3286c5f18f"><td class="memTemplItemLeft" align="right" valign="top">constexpr void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a90937ea285b4213a23d31f3286c5f18f">nanom::for_each_field_with_offset</a> (Fn &amp;&amp;fn)</td></tr>
+<tr class="memdesc:a90937ea285b4213a23d31f3286c5f18f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Visit every registered field of T with its compile-time bit offset as <code>std::integral_constant</code>.  <br /></td></tr>
+<tr class="separator:a90937ea285b4213a23d31f3286c5f18f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab48d2c19d0e565d89b0a7c61c82c3330" id="r_ab48d2c19d0e565d89b0a7c61c82c3330"><td class="memTemplParams" colspan="2">template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Name&gt; </td></tr>
+<tr class="memitem:ab48d2c19d0e565d89b0a7c61c82c3330"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ab48d2c19d0e565d89b0a7c61c82c3330">nanom::field_index</a> ()</td></tr>
+<tr class="memdesc:ab48d2c19d0e565d89b0a7c61c82c3330"><td class="mdescLeft">&#160;</td><td class="mdescRight">Index of field <code>Name</code> in T, or <code>std::size_t(-1)</code> if absent.  <br /></td></tr>
+<tr class="separator:ab48d2c19d0e565d89b0a7c61c82c3330"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a44187de63a9b3417d7632d1412a185f2" id="r_a44187de63a9b3417d7632d1412a185f2"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
+<tr class="memitem:a44187de63a9b3417d7632d1412a185f2"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a44187de63a9b3417d7632d1412a185f2">nanom::field_bit_offsets</a> ()</td></tr>
+<tr class="memdesc:a44187de63a9b3417d7632d1412a185f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compile-time bit offsets (msb0 from struct start) of every field in T.  <br /></td></tr>
+<tr class="separator:a44187de63a9b3417d7632d1412a185f2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ace252f499d7aef868ff1ea7efe58bbef" id="r_ace252f499d7aef868ff1ea7efe58bbef"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
 <tr class="memitem:ace252f499d7aef868ff1ea7efe58bbef"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ace252f499d7aef868ff1ea7efe58bbef">nanom::strct</a> (std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:ace252f499d7aef868ff1ea7efe58bbef"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="namespacenanom.html#ace252f499d7aef868ff1ea7efe58bbef" title="strct&lt;T&gt;() — a parser producing T.">strct&lt;T&gt;()</a> — a parser producing T.  <br /></td></tr>
@@ -151,10 +209,19 @@ Functions</h2></td></tr>
 <tr class="memitem:a0571ff0b0292a5064e8ef22567e6f0a7"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a0571ff0b0292a5064e8ef22567e6f0a7">nanom::footer</a> (std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:a0571ff0b0292a5064e8ef22567e6f0a7"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="namespacenanom.html#a0571ff0b0292a5064e8ef22567e6f0a7" title="footer&lt;T&gt;() — parse a registered struct from the END of the input (file trailers: Lance&#39;s 40-byte foo...">footer&lt;T&gt;()</a> — parse a registered struct from the END of the input (file trailers: Lance's 40-byte footer, a Parquet/ORC length+magic tail, ZIP's end-of-central-directory).  <br /></td></tr>
 <tr class="separator:a0571ff0b0292a5064e8ef22567e6f0a7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a91db6cda0385d2be8279870272215847" id="r_a91db6cda0385d2be8279870272215847"><td class="memTemplParams" colspan="2">template&lt;class T &gt; <br />
+requires (!Described&lt;T&gt;)</td></tr>
+<tr class="memitem:a91db6cda0385d2be8279870272215847"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a91db6cda0385d2be8279870272215847">nanom::strct</a> (std::endian=std::endian::native)</td></tr>
+<tr class="memdesc:a91db6cda0385d2be8279870272215847"><td class="mdescLeft">&#160;</td><td class="mdescRight">Undescribed T: stop with a fix-it message instead of "no matching function".  <br /></td></tr>
+<tr class="separator:a91db6cda0385d2be8279870272215847"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a44eb2817eaa48f8d02c36b0465d6974c" id="r_a44eb2817eaa48f8d02c36b0465d6974c"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
 <tr class="memitem:a44eb2817eaa48f8d02c36b0465d6974c"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a44eb2817eaa48f8d02c36b0465d6974c">nanom::overlay</a> (std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:a44eb2817eaa48f8d02c36b0465d6974c"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="namespacenanom.html#a44eb2817eaa48f8d02c36b0465d6974c" title="overlay&lt;T&gt;() — parser yielding a view&lt;T&gt; (bounds-checked, zero-copy).">overlay&lt;T&gt;()</a> — parser yielding a view&lt;T&gt; (bounds-checked, zero-copy).  <br /></td></tr>
 <tr class="separator:a44eb2817eaa48f8d02c36b0465d6974c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aaba4bab2488f4013851a896697a7bb40" id="r_aaba4bab2488f4013851a896697a7bb40"><td class="memTemplParams" colspan="2">template&lt;class T &gt; <br />
+requires (!Described&lt;T&gt;)</td></tr>
+<tr class="memitem:aaba4bab2488f4013851a896697a7bb40"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aaba4bab2488f4013851a896697a7bb40">nanom::overlay</a> (std::endian=std::endian::native)</td></tr>
+<tr class="separator:aaba4bab2488f4013851a896697a7bb40"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -162,6 +229,28 @@ Variables</h2></td></tr>
 <tr class="memitem:ad47fb5a1b8437c490c3a9b56faa24e8d"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ad47fb5a1b8437c490c3a9b56faa24e8d">nanom::wire_size_v</a> = detail::wire&lt;T&gt;<a class="el" href="namespacenanom.html#a55d5b07164fa771248dc08b69e50785d">::bits</a> / 8</td></tr>
 <tr class="memdesc:ad47fb5a1b8437c490c3a9b56faa24e8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialized size of a described struct on the wire, in bytes.  <br /></td></tr>
 <tr class="separator:ad47fb5a1b8437c490c3a9b56faa24e8d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae2da842702aff3088dc278f0244907f6" id="r_ae2da842702aff3088dc278f0244907f6"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
+<tr class="memitem:ae2da842702aff3088dc278f0244907f6"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae2da842702aff3088dc278f0244907f6">nanom::field_count_v</a> = detail::field_count_v&lt;std::remove_cv_t&lt;T&gt;&gt;</td></tr>
+<tr class="memdesc:ae2da842702aff3088dc278f0244907f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of registered fields in a Described struct.  <br /></td></tr>
+<tr class="separator:ae2da842702aff3088dc278f0244907f6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4ed3e3d4dbccf6e10d388904d9daef1e" id="r_a4ed3e3d4dbccf6e10d388904d9daef1e"><td class="memTemplParams" colspan="2">template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Name&gt; </td></tr>
+<tr class="memitem:a4ed3e3d4dbccf6e10d388904d9daef1e"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a4ed3e3d4dbccf6e10d388904d9daef1e">nanom::field_index_v</a> = <a class="el" href="namespacenanom.html#ab48d2c19d0e565d89b0a7c61c82c3330">field_index</a>&lt;T, Name&gt;()</td></tr>
+<tr class="separator:a4ed3e3d4dbccf6e10d388904d9daef1e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adff9129ec00e20e44554c4441e06453a" id="r_adff9129ec00e20e44554c4441e06453a"><td class="memTemplParams" colspan="2">template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Name&gt; </td></tr>
+<tr class="memitem:adff9129ec00e20e44554c4441e06453a"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#adff9129ec00e20e44554c4441e06453a">nanom::field_bit_offset_v</a></td></tr>
+<tr class="memdesc:adff9129ec00e20e44554c4441e06453a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compile-time bit offset of field <code>Name</code> in T (fails with static_assert if absent).  <br /></td></tr>
+<tr class="separator:adff9129ec00e20e44554c4441e06453a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aa513db0451df7f0b04eca5d9d1770d89" id="r_aa513db0451df7f0b04eca5d9d1770d89"><td class="memTemplParams" colspan="2">template&lt;class F &gt; </td></tr>
+<tr class="memitem:aa513db0451df7f0b04eca5d9d1770d89"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aa513db0451df7f0b04eca5d9d1770d89">nanom::wire_bits_v</a> = detail::wire&lt;F&gt;<a class="el" href="namespacenanom.html#a55d5b07164fa771248dc08b69e50785d">::bits</a></td></tr>
+<tr class="memdesc:aa513db0451df7f0b04eca5d9d1770d89"><td class="mdescLeft">&#160;</td><td class="mdescRight">Width in bits of a wire field type F (scalar, be/le, ubits/ibits, array, or Described struct).  <br /></td></tr>
+<tr class="separator:aa513db0451df7f0b04eca5d9d1770d89"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1f7649f8a0bf677b3cf93f67b42b8a0f" id="r_a1f7649f8a0bf677b3cf93f67b42b8a0f"><td class="memTemplParams" colspan="2">template&lt;class T &gt; </td></tr>
+<tr class="memitem:a1f7649f8a0bf677b3cf93f67b42b8a0f"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a1f7649f8a0bf677b3cf93f67b42b8a0f">nanom::is_std_array_v</a> = detail::is_std_array_v&lt;T&gt;</td></tr>
+<tr class="memdesc:a1f7649f8a0bf677b3cf93f67b42b8a0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type traits for fixed-size arrays in wire structs.  <br /></td></tr>
+<tr class="separator:a1f7649f8a0bf677b3cf93f67b42b8a0f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4190174bd90ae9176f44992c1ff9f8d1" id="r_a4190174bd90ae9176f44992c1ff9f8d1"><td class="memTemplParams" colspan="2">template&lt;class T &gt; </td></tr>
+<tr class="memitem:a4190174bd90ae9176f44992c1ff9f8d1"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a4190174bd90ae9176f44992c1ff9f8d1">nanom::is_byte_array_v</a> = detail::is_byte_array_v&lt;T&gt;</td></tr>
+<tr class="separator:a4190174bd90ae9176f44992c1ff9f8d1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad25a10d8efd4b863807f5d42dd95c1fb" id="r_ad25a10d8efd4b863807f5d42dd95c1fb"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ad25a10d8efd4b863807f5d42dd95c1fb">nanom::overlay_wire_must_be_immutable</a> = true</td></tr>
 <tr class="memdesc:ad25a10d8efd4b863807f5d42dd95c1fb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Zero-copy lifetime contracts (enforced by documentation + debug guards; see docs/MEMORY_SAFETY.md).  <br /></td></tr>
 <tr class="separator:ad25a10d8efd4b863807f5d42dd95c1fb"><td class="memSeparator" colspan="2">&#160;</td></tr>
