@@ -75,10 +75,15 @@ const std::span<std::byte> wire = sink.written();
 
 ### Read-only today (planned)
 
-In this order: tagged unions, terminator-ended lists and offset fields in `record_rules`; writers in
-`nanom_shark` (PCAP / PCAPNG files, IP fragmentation, SOME/IP-SD, gPTP, LLDP builders; its header
-structs already write with `put_struct`); Snappy / LZ4 compression; a runtime-composed crafter to
-match `dyn<T>`. The full read ↔ write map, checked by CI, is [Symmetry](SYMMETRY.md).
+In this order: tagged unions, terminator-ended lists and offset fields in `record_rules` (today the
+[DNS](https://github.com/yoavbendor/nanom/blob/main/examples/dns.cpp) and
+[ZIP](https://github.com/yoavbendor/nanom/blob/main/examples/zip.cpp) examples write offsets by hand);
+library writers in `nanom_shark` (PCAP / PCAPNG files, IPv4 and IPv6 fragmentation, SOME/IP-SD,
+gPTP, LLDP builders; its header structs already write with `put_struct`, and the
+[fragmenter](https://github.com/yoavbendor/nanom/blob/main/examples/fragment.cpp) and
+[SOME/IP-SD](https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp) examples build
+them from those); Snappy / LZ4 compression; a runtime-composed crafter to match `dyn<T>`. The full
+read ↔ write map, checked by CI, is [Symmetry](SYMMETRY.md).
 
 ## Testing what you write
 

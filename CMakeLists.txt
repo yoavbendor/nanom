@@ -320,7 +320,8 @@ add_test(NAME nanom_dyn_tests_nogen COMMAND nanom_dyn_tests_nogen)
 # ---- worked examples (must run clean) -------------------------------------
 # craft_frame / layout_encode_e2e are write-side canaries: crafted frames and encoded + E2E-protected
 # PDUs are compared with golden bytes from scapy, cantools and autosar-e2e.
-foreach(ex ethernet elf fat16 layout_to_arrow craft_frame layout_encode_e2e)
+foreach(ex ethernet elf fat16 layout_to_arrow craft_frame layout_encode_e2e
+           png wav midi mqtt ini dns zip fragment someip_sd bad_packets)
   nanom_exe(example_${ex} examples/${ex}.cpp)
   add_test(NAME example_${ex} COMMAND example_${ex})
 endforeach()

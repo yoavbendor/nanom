@@ -316,7 +316,9 @@ auto bcd_date = nm::seq(bcd_byte, bcd_byte, bcd_byte);           // yy mm dd
 
 ## More
 
-- Full programs: [examples/](https://github.com/yoavbendor/nanom/tree/main/examples) (Ethernet →
-  VLAN → IPv4 → UDP, ELF, FAT16, crafting a SOME/IP frame with checksums, AUTOSAR signals + E2E).
+- Full programs that read **and** write, each checked against an independent tool:
+  [Examples](https://github.com/yoavbendor/nanom/tree/main/examples) (PNG, WAV, MIDI, MQTT, INI,
+  DNS with name compression, ZIP, an IPv4 fragmenter, SOME/IP-SD, bad packets for negative tests),
+  plus Ethernet → UDP, ELF, FAT16, a crafted SOME/IP frame, AUTOSAR signals + E2E.
 - Every nom name and its nanom and crafting counterparts: [Cheat sheet](CHEATSHEET.md).
 - Writing in depth: [Crafting](CRAFTING.md).

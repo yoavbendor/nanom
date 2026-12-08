@@ -96,6 +96,19 @@ https://yoavbendor.github.io/nanom/llms-full.txt inlines the gotchas, recipes an
 
 ## Examples
 
+Two-way (parse and craft, each checked against an independent tool; table in [examples/README.md](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/README.md)):
+- [png.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/png.cpp): PNG chunks with CRC-32 (`verify`, `cut`), parse and write
+- [wav.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/wav.cpp): WAV/RIFF: little-endian struct, computed fields, `prefixed_with(put_le32)`, padding
+- [midi.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/midi.cpp): Standard MIDI File: `vlq`/`put_vlq`, `alt` into a variant / `put_variant`
+- [mqtt.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/mqtt.cpp): MQTT CONNECT/PUBLISH: flag bits, optional fields (`cond`/`when`), LEB128 length
+- [ini.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/ini.cpp): INI text with typed values: `dec`/`double_` and `put_dec`/`put_float`
+- [dns.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/dns.cpp): DNS name compression: a hand-written pointer-following parser and a compressing writer
+- [zip.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/zip.cpp): ZIP (stored): read from the end, seek to offsets, write with recorded offsets
+- [fragment.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/fragment.cpp): IPv4 fragmenter undone by nanom_shark::defrag; `strct_seg` over segments
+- [someip_sd.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/someip_sd.cpp): SOME/IP-SD message crafted from nanom_shark structs, read back by its SD walker
+- [bad_packets.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/bad_packets.cpp): negative testing: `nm::keep<"field">()` and errors that point at the field
+
+Protocol and system programs:
 - [ethernet.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/ethernet.cpp): parse an Ethernet → VLAN → IPv4 → UDP → TLV stack into structs & `soa<>`
 - [craft_frame.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/craft_frame.cpp): craft Eth → 802.1Q → IPv4 → UDP → SOME/IP with `nanom::craft`, computed checksums, in-place `overlay_mut` + RFC 1624 patch, and round-trip verify
 - [layout_encode_e2e.cpp](https://raw.githubusercontent.com/yoavbendor/nanom/main/examples/layout_encode_e2e.cpp): AUTOSAR I-PDU signal encode/decode (Intel/Motorola, mux, update bit), E2E P05/P01 protect & check, Arrow export

@@ -40,9 +40,9 @@ ctest and a CI step) fails if a read header has no row here, or if a test named 
 |---|---|---|---|
 | `nanom_shark/protocols.hpp`: Ethernet, 802.1Q, IPv4, IPv6 + extension headers, UDP, TCP | `put_struct` / `framed_by` with `computed<T>` for lengths and checksums ([example](https://github.com/yoavbendor/nanom/blob/main/examples/craft_frame.cpp)) | `symmetry`, `example_craft_frame` | **two-way** |
 | `nanom_shark/pcap.hpp`: pcap and pcapng | block and record headers with `put_struct`; a file writer is planned | `symmetry` | **two-way** (headers) |
-| `nanom_shark/someip.hpp`: SOME/IP header, SD entries and options | TLV tags with `put_struct`; SD entry and option lists are planned | `symmetry` | read-only (planned) |
+| `nanom_shark/someip.hpp`: SOME/IP header, SD entries and options | header, SD entries and TLV tags with `put_struct`, entry and option arrays with `prefixed_with` ([example](https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp)); a builder API is planned | `symmetry`, `example_someip_sd` | **two-way** |
 | `nanom_shark/gptp.hpp`, `nanom_shark/lldp.hpp` | gPTP messages and LLDP TLV lists are planned | | read-only (planned) |
-| `nanom_shark/defrag.hpp`: IPv4 / IPv6 reassembly | the inverse, a fragmenter, is planned | | read-only (planned) |
+| `nanom_shark/defrag.hpp`: IPv4 / IPv6 reassembly | an IPv4 fragmenter in 15 lines ([example](https://github.com/yoavbendor/nanom/blob/main/examples/fragment.cpp), byte-identical to scapy); a library fragmenter (and IPv6) is planned | `example_fragment` | **two-way** (IPv4, example) |
 | `nanom_shark/nanom_shark.hpp`, `nanom_shark/protocol.hpp`, `nanom_shark/core_protocols.hpp`, `nanom_shark/l2l3_nodes.hpp`, `nanom_shark/l4_dispatch.hpp`, `nanom_shark/decode_pass.hpp`, `nanom_shark/decode_options.hpp`, `nanom_shark/packet_visitor.hpp`, `nanom_shark/streaming.hpp` | decode plumbing: dispatch, visitors, streaming sessions | | n/a |
 | `nanom_shark/json_tree.hpp`, `nanom_shark/*_rows.hpp`, `nanom_shark/node_row.hpp`, `nanom_shark/packet_row.hpp`, `nanom_shark/soa_columns.hpp`, `nanom_shark/avro_dump.hpp`, `nanom_shark/avro_ocf.hpp` | outputs of decoded packets (JSON, tables, Avro files): written, not parsed | | n/a |
 

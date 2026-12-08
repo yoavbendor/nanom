@@ -21,3 +21,4 @@ bindings/python/nanom_shark/build/
 bindings/python/nanom_shark/*.so
 .venv-nstest/
 __pycache__/
+docs/examples.md

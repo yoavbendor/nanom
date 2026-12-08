@@ -105,7 +105,7 @@ gives you everything for reading, and `craft.hpp` / `emit.hpp` / `record.hpp` ad
 | [Crafting](docs/CRAFTING.md) | writing and patching frames, what is two-way today |
 | [Gotchas](docs/GOTCHAS.md) | the mistakes people (and AIs) make first |
 | [Extending](docs/EXTENDING.md) | your own parser, crafter, wire type or sink, in a few lines each |
-| [Examples](examples/) | Ethernet → UDP, ELF, FAT16, crafting SOME/IP, AUTOSAR + E2E, Parquet metadata |
+| [Examples](examples/) | read **and** write PNG, WAV, MIDI, MQTT, INI, DNS (name compression), ZIP, IPv4 fragments, SOME/IP-SD, bad packets, each checked against an independent tool; plus Ethernet → UDP, ELF, FAT16, AUTOSAR + E2E, Parquet metadata |
 | [Design](DESIGN.md) | the model, the layers, what was borrowed from where |
 | [Python](bindings/python/) | parse in C++, hand Python a zero-copy Arrow table (~35× dpkt) |
 

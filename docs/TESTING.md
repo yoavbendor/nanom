@@ -40,7 +40,7 @@ Tests that need an optional oracle (pyarrow, protobuf, cantools, pylance, Rust) 
 | nanom_shark | `nanom_shark_*_tests`, golden JSON, `self_fuzz` | hand-checked fixtures, generated fragment patterns |
 | docs | `recipes` (+ strict) | every code block in README and docs, compiled and run |
 | public API | `nanom_api_surface` (+ strict) | fails to *compile* if a documented name changes |
-| examples | `example_*` | each example checks its own output |
+| examples | `example_*` | each example checks its own output; the two-way gallery (PNG … SOME/IP-SD) also against bytes from an independent tool (Python zlib / wave / zipfile / configparser, mido, dnspython, scapy) |
 
 Continuous fuzzing (libFuzzer, ASan+UBSan) of the pcap scan and L2–L4 walk runs in the **fuzz**
 workflow; the `*_fuzz` ctest entries are fixed-seed smoke runs of the same properties.

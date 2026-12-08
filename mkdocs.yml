@@ -67,6 +67,7 @@ nav:
   - Learn:
       - Getting started: getting-started.md
       - Recipes (parse and craft): RECIPES.md
+      - Examples (parse and craft): examples.md
       - Cheat sheet (nom → nanom → craft): CHEATSHEET.md
       - Crafting (writing formats): CRAFTING.md
       - Read ↔ write symmetry: SYMMETRY.md

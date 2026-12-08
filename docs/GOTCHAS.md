@@ -37,6 +37,7 @@ nanom parser; it is also the first section of `llms-full.txt`.
   `std::span<const std::byte>(b.data(), b.size())`; for text, `nm::as_str(b)`.
 - **`nm::bytes[i]` is a `std::uint8_t`**, not a `std::byte`: compare it with `0x89` directly, no
   `std::to_integer`. To match a fixed signature, don't loop at all: `nm::tag("\x89PNG\r\n\x1a\n")`.
+  Its iterators, though, yield `std::byte`: copy with `std::vector<std::byte>(b.begin(), b.end())`.
 - **`be<T>` / `le<T>` / `ubits<N>` convert to plain integers implicitly** (`if (h.type == 0x0800)`,
   `int x = h.len;`). In `printf`, cast: `(unsigned)h.type`. Assign plain integers to them:
   `h.vid = 100;`.
@@ -91,6 +92,11 @@ nanom parser; it is also the first section of `llms-full.txt`.
   down to the signed minimum are written as two's complement, so `put_be16(-2)` is `FF FE`. For
   counts and lengths, `nc::each_counted`, `body | nc::prefixed_with(...)`, `record_rules` and
   `computed<T>` write the number for you.
+- **Crafters keep references, like parsed views.** `nc::put_lit(s)`, `put_bytes(v)` and `each(v, fn)`
+  remember where `s` and `v` are and read them when the crafter is written. Build crafters from
+  variables that outlive the write, never from temporaries: `put_lit(opt.value_or(""))` reads a
+  destroyed string. View into the object itself instead (`opt ? std::string_view(*opt) : ""`).
+  Building and writing in one expression, `nc::to_vector(nc::put_lit(std::string(...)))`, is safe.
 - **`nc::to_vector(c)` returns `expected<std::vector<std::byte>, encode_error>`**: check it, then use
   `*v`. Writing fails, rather than truncating, when a value does not fit its field.
 - **Computed fields see the payload only through a frame.** `nc::put_struct(h)` alone computes
