@@ -259,6 +259,42 @@ static void test_record() {
         r->value.ext->timestamp == 1234u && r->value.samples[1] == 300);
 }
 
+// [snippet:record_union]
+struct key_val {                              // "key\0value\0"
+  std::string key, value;
+};
+NANOM_DESCRIBE(key_val, key, value);
+template <> struct nm::record_rules<key_val> {
+  static constexpr auto rules = std::tuple{nm::until<"key">("\0"), nm::until<"value">("\0")};
+};
+
+struct heartbeat { nm::be<std::uint32_t> uptime; };
+NANOM_DESCRIBE(heartbeat, uptime);
+
+struct framed_msg {                            // [type][len][body: len bytes, chosen by type]
+  std::uint8_t type;
+  nm::be<std::uint16_t> len;
+  std::variant<heartbeat, std::vector<key_val>, std::vector<std::byte>> body;  // last: unknown types
+};
+NANOM_DESCRIBE(framed_msg, type, len, body);
+
+template <> struct nm::record_rules<framed_msg> {
+  static constexpr auto rules = std::tuple{
+      nm::sized_by<"body", "len">(),          // a list in a sized window runs to its end
+      nm::variant_on<"body", "type">(1, 2)};  // type 1: heartbeat, 2: key_vals, other: raw bytes
+};
+// emit_record fills in type and len; parse_record<framed_msg>() picks the alternative from type
+// [/snippet:record_union]
+
+static void test_record_union() {
+  framed_msg m{0, 0, std::vector<key_val>{{"a", "1"}, {"bb", "22"}}};
+  std::vector<std::byte> out;
+  nm::vector_sink sink{&out};
+  CHECK(nm::emit_record(m, sink) && out.size() == 3 + 4 + 6 && out[0] == std::byte{2});
+  auto r = nm::parse_record<framed_msg>()(nm::from(out));
+  CHECK(r && r->rest.empty() && std::get<1>(r->value.body)[1].value == "22");
+}
+
 // [snippet:varint]
 // protobuf/LEB128-style varints: parse with uleb128, write with put_uleb128
 auto varint_list = nm::length_count(nm::uleb128<std::uint32_t>(), nm::uleb128<std::uint64_t>());
@@ -462,6 +498,7 @@ int main() {
   test_computed();
   test_bad_packet();
   test_record();
+  test_record_union();
   test_varint();
   test_errors();
   test_streaming();

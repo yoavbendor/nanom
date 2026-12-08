@@ -92,6 +92,9 @@ nanom parser; it is also the first section of `llms-full.txt`.
   down to the signed minimum are written as two's complement, so `put_be16(-2)` is `FF FE`. For
   counts and lengths, `nc::each_counted`, `body | nc::prefixed_with(...)`, `record_rules` and
   `computed<T>` write the number for you.
+- **In a record, every field whose size is not fixed needs a rule**: a `std::vector`, `std::string`
+  or byte vector needs `counted_by`, `sized_by` or `until`; a `std::optional` needs `present_if`; a
+  `std::variant` needs `variant_on`. The `static_assert` names the rule that is missing.
 - **Crafters keep references, like parsed views.** `nc::put_lit(s)`, `put_bytes(v)` and `each(v, fn)`
   remember where `s` and `v` are and read them when the crafter is written. Build crafters from
   variables that outlive the write, never from temporaries: `put_lit(opt.value_or(""))` reads a

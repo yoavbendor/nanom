@@ -222,6 +222,41 @@ auto craft_sensor(const sensor_pkt& p) {
 }
 ```
 
+Tagged unions, terminated strings and lists, nested records and offsets are rules too:
+`variant_on<"body", "type">(tags...)` picks a `std::variant` alternative by a tag field (a last
+byte-vector alternative takes unknown tags), `until<"f">("\0")` reads up to a terminator,
+`until<"f">()` to the end of the input or of the field's `sized_by` window, and
+`offset_of<"f", "off">()` starts a field where an offset field says. Elements and alternatives may be
+records themselves. Writing fills every tag, length, count and offset in.
+
+<!-- snippet: tests/recipes.cpp#record_union -->
+```cpp
+struct key_val {                              // "key\0value\0"
+  std::string key, value;
+};
+NANOM_DESCRIBE(key_val, key, value);
+template <> struct nm::record_rules<key_val> {
+  static constexpr auto rules = std::tuple{nm::until<"key">("\0"), nm::until<"value">("\0")};
+};
+
+struct heartbeat { nm::be<std::uint32_t> uptime; };
+NANOM_DESCRIBE(heartbeat, uptime);
+
+struct framed_msg {                            // [type][len][body: len bytes, chosen by type]
+  std::uint8_t type;
+  nm::be<std::uint16_t> len;
+  std::variant<heartbeat, std::vector<key_val>, std::vector<std::byte>> body;  // last: unknown types
+};
+NANOM_DESCRIBE(framed_msg, type, len, body);
+
+template <> struct nm::record_rules<framed_msg> {
+  static constexpr auto rules = std::tuple{
+      nm::sized_by<"body", "len">(),          // a list in a sized window runs to its end
+      nm::variant_on<"body", "type">(1, 2)};  // type 1: heartbeat, 2: key_vals, other: raw bytes
+};
+// emit_record fills in type and len; parse_record<framed_msg>() picks the alternative from type
+```
+
 ## Varints
 
 <!-- snippet: tests/recipes.cpp#varint -->

@@ -17,6 +17,7 @@
 #include <nanom/emit.hpp>
 #include <nanom/layout.hpp>
 #include <nanom/nanom.hpp>
+#include <nanom/record.hpp>
 #include <nanom/sink.hpp>
 #include <nanom_shark/nanom_shark.hpp>
 
@@ -71,6 +72,18 @@ struct nm::computed<api_len> {
       nm::calc<"length">([](const api_len&, const nm::emit_ctx& c) { return 4 + c.payload.size(); }),
       nm::checksum<"csum">([](std::span<const std::byte> h, const nm::emit_ctx&) { return nm::inet::checksum(h); }),
   };
+};
+
+struct api_rec {  // a record: tagged union in a sized window, a terminated string at an offset
+  std::uint8_t tag, len, off;
+  std::variant<std::uint8_t, std::vector<std::byte>> body;
+  std::string name;
+};
+NANOM_DESCRIBE(api_rec, tag, len, off, body, name);
+template <>
+struct nm::record_rules<api_rec> {
+  static constexpr auto rules = std::tuple{nm::sized_by<"body", "len">(), nm::variant_on<"body", "tag">(1),
+                                           nm::offset_of<"name", "off">(), nm::until<"name">("\0")};
 };
 
 namespace api {
@@ -334,6 +347,24 @@ API("keep<\"f\"...>(ctx): write the given value of a computed field", requires {
 });
 API("to_bytes with computed fields is constexpr", (*nm::to_bytes(api_len{}, nm::emit_ctx{}))[1] == std::byte{4});
 }  // namespace emit_surface
+
+// =====================================================================================
+// nanom/record.hpp — declarative two-way records
+// =====================================================================================
+namespace record_surface {
+API("rules: magic / sized_by / counted_by / present_if / variant_on / until / offset_of", requires {
+  nm::magic<"tag">(std::uint8_t{1});
+  nm::sized_by<"body", "len">([](std::size_t n) { return n; }, [](std::size_t n) { return n; });
+  nm::counted_by<"body", "len">();
+  nm::present_if<"body">([](const api_rec&) { return true; });
+  nm::variant_on<"body", "tag">(1, 2);
+  nm::until<"name">();
+  nm::offset_of<"name", "off">([](std::size_t n) { return n; }, [](std::size_t n) { return n; });
+});
+API("parse_record<T>() is a Parser", nm::Parser<decltype(nm::parse_record<api_rec>())>);
+API_SAME("emit_record(v, sink) / record_size(v)", decltype(nm::record_size(std::declval<const api_rec&>())),
+         nm::expected<std::size_t, nm::encode_error>);
+}  // namespace record_surface
 
 // =====================================================================================
 // nanom/craft.hpp — composable crafting combinators (nanom::craft, alias nc)

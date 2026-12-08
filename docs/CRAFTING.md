@@ -19,7 +19,7 @@ namespace nc = nanom::craft;
 | one fixed-layout struct | `nc::put_struct(v)`, `nm::to_bytes(v)`, `nm::emit(v, span)` | [Describe once](RECIPES.md#describe-once-parse-and-craft) |
 | headers with length / checksum fields | `nm::computed<T>` + `body \| nc::framed_by(hdr)`; read side `nm::verify_computed<T>` | [Computed fields](RECIPES.md#computed-length-and-checksum) |
 | a sequence of pieces | `nc::put_u8 / put_be16 … / put_uleb128 / put_bytes / put_lit / put_pad`, joined with `+`, `nc::each(range, fn)`, `nc::when(cond, c)`, `\| nc::prefixed_with(len)`, `\| nc::padded_to(n)` | [TLV](RECIPES.md#tlv-lists), [Varints](RECIPES.md#varints) |
-| magic, optional parts, length- or count-prefixed fields | `nm::record_rules<T>` + `nm::emit_record(v, sink)` (and `nm::parse_record<T>()`) | [Records](RECIPES.md#variable-length-records) |
+| magic, optional parts, length- or count-prefixed fields, tagged unions, terminated strings and lists, offset fields | `nm::record_rules<T>` + `nm::emit_record(v, sink)` (and `nm::parse_record<T>()`) | [Records](RECIPES.md#variable-length-records) |
 | an existing buffer to change | `nm::overlay_mut<T>(span)->set<"field">(v)`, `->recompute(ctx)`, RFC 1624 `inet::update16` | [Bad packets](RECIPES.md#bad-packets-for-negative-tests) |
 
 Every writer goes into a **sink**: `nm::vector_sink` (grows), `nm::span_sink` (fixed buffer; overflow is
@@ -75,10 +75,7 @@ const std::span<std::byte> wire = sink.written();
 
 ### Read-only today (planned)
 
-In this order: tagged unions, terminator-ended lists and offset fields in `record_rules` (today the
-[DNS](https://github.com/yoavbendor/nanom/blob/main/examples/dns.cpp) and
-[ZIP](https://github.com/yoavbendor/nanom/blob/main/examples/zip.cpp) examples write offsets by hand);
-library writers in `nanom_shark` (PCAP / PCAPNG files, IPv4 and IPv6 fragmentation, SOME/IP-SD,
+In this order: library writers in `nanom_shark` (PCAP / PCAPNG files, IPv4 and IPv6 fragmentation, SOME/IP-SD,
 gPTP, LLDP builders; its header structs already write with `put_struct`, and the
 [fragmenter](https://github.com/yoavbendor/nanom/blob/main/examples/fragment.cpp) and
 [SOME/IP-SD](https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp) examples build

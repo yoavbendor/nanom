@@ -157,14 +157,6 @@
    "lines": 48,
    "cc": 16
   },
-  "nanom/record.hpp::emit_record": {
-   "lines": 67,
-   "cc": 18
-  },
-  "nanom/record.hpp::parse_record": {
-   "lines": 97,
-   "cc": 23
-  },
   "nanom/reflect.hpp::decode_field": {
    "lines": 81,
    "cc": 24
