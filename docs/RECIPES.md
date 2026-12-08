@@ -24,6 +24,7 @@ Common setup: `#include <nanom/nanom.hpp>` (parsing), `#include <nanom/craft.hpp
 | data that arrives in pieces | [Streaming](#streaming) |
 | text | [Text](#text) |
 | many records → Arrow columns, JSON, CSV | [Columns](#columns-schemas-and-dumps) |
+| something no combinator does (BCD, MIDI varints, ...) | [Your own parser](#your-own-parser) |
 
 ## Describe once: parse and craft
 
@@ -111,7 +112,8 @@ auto craft_message(const message& m) {
 ## CRC trailer
 
 `recognize(p)` gives back the bytes `p` consumed, which is exactly what a CRC covers. The CRC
-presets (`crc32`, `crc32c`, `crc16_modbus`, …, `crc_custom<…>`) are in `<nanom/checksum.hpp>`.
+presets (`crc32` = zlib/PNG, `crc32c`, `crc16_modbus`, …, `crc_custom<…>`) are in `<nanom/checksum.hpp>`;
+for bytes in pieces, `nm::crc32{}.update(a).update(b).value()`.
 
 <!-- snippet: tests/recipes.cpp#crc_trailer -->
 ```cpp
@@ -285,6 +287,26 @@ void to_columns(std::span<const vlan_tag> tags) {
   std::puts(nm::csv_header<vlan_tag>().c_str());
   if (!tags.empty()) std::puts(nm::to_json(tags[0]).c_str());
 }
+```
+
+## Your own parser
+
+A parser is any callable `nm::input -> nm::result<T>`, so when no combinator fits, write one; it then
+works with every combinator. Return `nm::done{value, rest}`, `nm::make_err(in, "expected ...")`, or
+pass an inner error on with `nm::unexp(r.error())`. More extension points: [Extending](EXTENDING.md).
+
+<!-- snippet: tests/recipes.cpp#ext_parser -->
+```cpp
+// A parser is any callable `nm::input -> nm::result<T>`: no base class, no registration.
+// This one reads one packed-BCD byte (0x42 -> 42) and works with every combinator.
+inline constexpr auto bcd_byte = [](nm::input in) -> nm::result<int> {
+  auto r = nm::u8(in);
+  if (!r) return nm::unexp(r.error());
+  const int hi = r->value >> 4, lo = r->value & 0xF;
+  if (hi > 9 || lo > 9) return nm::make_err(in, "BCD digit");   // error at this byte
+  return nm::done{hi * 10 + lo, r->rest};                        // value + remaining input
+};
+auto bcd_date = nm::seq(bcd_byte, bcd_byte, bcd_byte);           // yy mm dd
 ```
 
 ## More

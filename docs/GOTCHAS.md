@@ -14,6 +14,7 @@ nanom parser; it is also the first section of `llms-full.txt`.
 | `nm::u32` for text digits | `nm::dec<std::uint32_t>()` / `nm::hex<...>()` | `nm::u8`, `nm::be_u16`, ... are **binary** parsers |
 | `nm::errk::failure` / `errk::error` | `nm::errk::fail` / `nm::errk::err` | the three kinds are `err`, `fail`, `incomplete` |
 | `nm::u8` as a type | `std::uint8_t` | `nm::u8` is a parser object, not a type |
+| `nanom::craft::put_u8` everywhere | `namespace nm = nanom; namespace nc = nanom::craft;` | the convention every doc and example uses |
 
 ## Input
 
@@ -34,6 +35,8 @@ nanom parser; it is also the first section of `llms-full.txt`.
 - **`nm::bytes` is not a `std::span`** (it carries a stale-buffer check). It has `data()`, `size()`,
   `subspan()`, `operator[]` and iterators. For std APIs or `nc::put_bytes`, use
   `std::span<const std::byte>(b.data(), b.size())`; for text, `nm::as_str(b)`.
+- **`nm::bytes[i]` is a `std::uint8_t`**, not a `std::byte`: compare it with `0x89` directly, no
+  `std::to_integer`. To match a fixed signature, don't loop at all: `nm::tag("\x89PNG\r\n\x1a\n")`.
 - **`be<T>` / `le<T>` / `ubits<N>` convert to plain integers implicitly** (`if (h.type == 0x0800)`,
   `int x = h.len;`). In `printf`, cast: `(unsigned)h.type`. Assign plain integers to them:
   `h.vid = 100;`.
@@ -41,6 +44,16 @@ nanom parser; it is also the first section of `llms-full.txt`.
   `nm::ubits<4, nm::bit_order::lsb0>`.
 - **`strct<T>(std::endian::big)`** sets the order of *plain* integer fields only; `be<>`/`le<>` fields
   keep their own.
+
+## Checksums
+
+- **`nm::crc32` is the zlib / PNG / Ethernet / gzip CRC-32** (check value `0xCBF43926`); `crc32c` is
+  Castagnoli (iSCSI, ext4); `crc16_modbus`, `crc16_ccitt_false` and others are named after the
+  catalogue entry; anything else is `crc_custom<T, Poly, Init, RefIn, XorOut>`.
+- **One shot or streaming:** `nm::crc32::compute(span)`, or `nm::crc32{}.update(a).update(b).value()`
+  when the covered bytes are in pieces (`update` takes a byte span or a `std::string_view`).
+- **Verifying an Internet checksum:** `nm::inet::checksum(header)` over a header *including* its
+  checksum field is `0` when the header is valid.
 
 ## Combinators
 

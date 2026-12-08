@@ -62,8 +62,12 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - Write side: `nc::put_*`, `+`, `nc::each(range, fn)`, `nc::when(cond, c)`, `nc::padded_to(n)`,
   `nc::write(c, sink)`, `nc::size_of(c)`, `nm::emit_record(v, sink)`, `nm::to_bytes(v)`,
   `nm::overlay_mut<T>(span)->set<"field">(x)` (patch in place, e.g. a deliberately bad checksum).
-- Checksums (`<nanom/checksum.hpp>`): `nm::crc32::compute(span)`, `crc32c`, `crc16_modbus`,
-  `crc_custom<T, Poly, Init, Reflected, XorOut>`, `nm::inet::checksum(span)`.
+- Checksums (`<nanom/checksum.hpp>`): `nm::crc32::compute(span)` (the zlib/PNG CRC; streaming:
+  `nm::crc32{}.update(a).update(b).value()`), `crc32c`, `crc16_modbus`,
+  `crc_custom<T, Poly, Init, Reflected, XorOut>`, `nm::inet::checksum(span)` (0 over a valid header).
+- Your own parser when nothing fits (BCD, big-endian varints, ...): any lambda
+  `[](nm::input in) -> nm::result<T> { ... }` returning `nm::done{value, rest}`, `nm::make_err(in, "what")`
+  or `nm::unexp(r.error())`; it then composes with every combinator.
 - Output: `nm::soa<T>` (columns), `nm::to_json(v)`, `nm::csv_row(v)`, `nm::avro_schema<T>()`.
 
 ## Gotchas (check these before compiling)
@@ -73,7 +77,8 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - `nm::from` does not take C arrays or `std::vector<uint8_t>` directly: use
   `std::as_bytes(std::span(v))` or a `std::array`. Never `nm::from(std::string(...))` (dangles).
 - `nm::bytes` is not a `std::span`: use `.data()`, `.size()`, `nm::as_str(b)`; for `nc::put_bytes`,
-  `std::span<const std::byte>(b.data(), b.size())`.
+  `std::span<const std::byte>(b.data(), b.size())`. `b[i]` is a `std::uint8_t`, not a `std::byte`.
+- Match fixed bytes (magic, signature, sync) with `nm::tag("\xAA\x55")`, not a loop.
 - `alt` branches must yield one type: map them into a `std::variant`.
 - `many0(p)` fails if `p` can succeed without consuming input.
 - `nanom.hpp` is read-only: include `craft.hpp` / `emit.hpp` / `record.hpp` / `checksum.hpp` to write.
