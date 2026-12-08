@@ -64,6 +64,7 @@ const std::span<std::byte> wire = sink.written();
 | `dec<T>()`, `hex<T>()`, `double_`; C strings | `put_dec`, `put_hex(v, digits)`, `put_float`; `put_cstr` |
 | `length_count(u8, p)`; `alt` into a `std::variant` | `each_counted(put_u8, items, fn)`; `put_variant(v, fn)` |
 | `parse_record<T>()` | `emit_record`, `record_size` |
+| `nanom_shark`: pcap / pcapng, IPv4 / IPv6 defrag, SOME/IP-SD, gPTP, LLDP | `write_pcap_*` / `write_pcapng_*`, `fragment::ipv4` / `ipv6`, `someip::sd_message`, `nmgptp::sync` / `follow_up` / `pdelay_*`, `lldp::lldpdu` ([Symmetry](SYMMETRY.md#packets-nanom_shark)) |
 | `verify_computed<T>()` | `computed<T>` (`calc<"f">`, `checksum<"f">`); `nm::keep<"f">()` writes a chosen wrong value |
 | Thrift compact `thrift_compact<M>()` | `thrift_compact_encode`, `thrift_compact_size` ([Tagged](TAGGED.md#writing)) |
 | protobuf `protobuf<M>()` | `protobuf_encode`, `protobuf_size` ([Protobuf](PROTOBUF.md)) |
@@ -75,11 +76,7 @@ const std::span<std::byte> wire = sink.written();
 
 ### Read-only today (planned)
 
-In this order: library writers in `nanom_shark` (PCAP / PCAPNG files, IPv4 and IPv6 fragmentation, SOME/IP-SD,
-gPTP, LLDP builders; its header structs already write with `put_struct`, and the
-[fragmenter](https://github.com/yoavbendor/nanom/blob/main/examples/fragment.cpp) and
-[SOME/IP-SD](https://github.com/yoavbendor/nanom/blob/main/examples/someip_sd.cpp) examples build
-them from those); Snappy / LZ4 compression; a runtime-composed crafter to match `dyn<T>`. The full
+In this order: Snappy / LZ4 compression; a runtime-composed crafter to match `dyn<T>`. The full
 read ↔ write map, checked by CI, is [Symmetry](SYMMETRY.md).
 
 ## Testing what you write

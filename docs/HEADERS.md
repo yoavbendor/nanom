@@ -42,5 +42,10 @@ reflection add-on, then the data-tooling extras:
 | `nanom/formats/lance_encodings.hpp` | *format model, opt-in* — Lance page encodings: the 2.1+ PageLayout / CompressiveEncoding tree and the 2.0 ArrayEncoding tree, children as `pb_lazy` (decoded on demand, no allocation) ([docs](PROTOBUF.md#lance-model)) | `protobuf.hpp` |
 | `nanom/formats/parquet_values.hpp` | *format, opt-in* — Parquet-only value layouts: INT96 timestamps, dictionary-index framing | `values.hpp` |
 | `nanom_shark/nanom_shark.hpp` | *protocol suite* — PCAP/PCAPNG reader, L2–L4 walk, IPv4/IPv6 defrag, SOME/IP (+ SD), gPTP, LLDP → SoA tables & streaming session ([docs](NANO_SHARK.md), [perf](PERF_NETWORK.md)) | `nanom.hpp`, `segmented.hpp` |
+| `nanom_shark/pcap_write.hpp` | *write* — pcap and pcapng files, either byte order, straight into a sink | `craft.hpp`, `pcap.hpp` |
+| `nanom_shark/fragment.hpp` | *write* — IPv4 and IPv6 fragmentation (the other half of defrag) | `craft.hpp`, `checksum.hpp`, `protocols.hpp` |
+| `nanom_shark/someip_write.hpp` | *write* — SOME/IP-SD `sd_message` builder: entries, endpoint options, lengths | `craft.hpp`, `someip.hpp` |
+| `nanom_shark/gptp_write.hpp` | *write* — gPTP Sync, Follow_Up, Pdelay messages | `craft.hpp`, `gptp_rows.hpp` |
+| `nanom_shark/lldp_write.hpp` | *write* — LLDP `lldpdu` builder | `craft.hpp`, `lldp.hpp` |
 | `nanom/nanom26.hpp`, `nanom/describe_macro.hpp` | the two `describe<T>` providers (C++26 reflection / `NANOM_DESCRIBE` macro), included by `reflect.hpp` | — |
 | `nanom/prelude.hpp` | shared config: std includes, `NANOM_HD`, feature probes | — |

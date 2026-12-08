@@ -19,7 +19,12 @@
 #include <nanom/nanom.hpp>
 #include <nanom/record.hpp>
 #include <nanom/sink.hpp>
+#include <nanom_shark/fragment.hpp>
+#include <nanom_shark/gptp_write.hpp>
+#include <nanom_shark/lldp_write.hpp>
 #include <nanom_shark/nanom_shark.hpp>
+#include <nanom_shark/pcap_write.hpp>
+#include <nanom_shark/someip_write.hpp>
 
 #include <concepts>
 #include <cstdio>
@@ -660,6 +665,34 @@ API("nmproto::walk_packet(link_type, pkt, on_eth, on_vlan, on_ipv4, on_ipv6, on_
 API("nanom_shark wire structs are Described", nm::Described<nanom_shark::SomeipHeader> && nm::Described<nmproto::Ipv4>);
 }  // namespace shark_surface
 
+// =====================================================================================
+// nanom_shark writers
+// =====================================================================================
+namespace shark_write_surface {
+using frame_list = nm::expected<std::vector<std::vector<std::byte>>, nm::encode_error>;
+using one_frame = nm::expected<std::vector<std::byte>, nm::encode_error>;
+API("write_pcap_* / write_pcapng_* into a sink", requires(nm::vector_sink& s, std::span<const std::byte> f) {
+  { nmpcap::write_pcap_header(s, nmpcap::pcap_format{}) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcap_packet(s, nmpcap::pcap_format{}, 0, f) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcapng_header(s) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcapng_interface(s, 1) } -> std::same_as<nmpcap::write_result>;
+  { nmpcap::write_pcapng_packet(s, 0, 0, f) } -> std::same_as<nmpcap::write_result>;
+});
+API("fragment::ipv4 / ipv6", requires(nmproto::Ipv4 h4, nmproto::Ipv6 h6, std::span<const std::byte> p) {
+  { nanom_shark::fragment::ipv4(h4, p, 1500) } -> std::same_as<frame_list>;
+  { nanom_shark::fragment::ipv6(h6, 1u, p, 1500) } -> std::same_as<frame_list>;
+});
+API("someip::sd_message / lldp::lldpdu / nmgptp builders", requires(nanom_shark::someip::sd_message sd,
+    nanom_shark::lldp::lldpdu du, nmgptp::GptpHeader h) {
+  sd.offer_service(1, 1, 1, 0, 3, sd.ipv4_endpoint({}, 17, 1));
+  sd.subscribe_eventgroup(1, 1, 1, 1, 3);
+  { sd.message(1) } -> std::same_as<one_frame>;
+  { du.chassis_id(4, "x").port_id(7, "p").ttl(1).system_name("n").finish() } -> std::same_as<one_frame>;
+  { nmgptp::sync(h) } -> std::same_as<one_frame>;
+  { nmgptp::follow_up(h, nmgptp::ptp_time{}) } -> std::same_as<one_frame>;
+  { nmgptp::pdelay_resp(h, nmgptp::ptp_time{}, nmgptp::PortIdentity{}) } -> std::same_as<one_frame>;
+});
+}  // namespace shark_write_surface
 }  // namespace api
 
 int main() {

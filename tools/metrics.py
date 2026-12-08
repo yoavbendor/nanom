@@ -56,7 +56,10 @@ TIERS = [
         ("nanom/fastlanes.hpp", "R"), ("nanom/fsst.hpp", "R"), ("nanom/fsst_encode.hpp", "W"),
         ("nanom/formats/", "R")]),
     ("Domain modules", "optional: JSONL/AUTOSAR layouts + E2E, nanom_shark packet suite", [
-        ("nanom/layout.hpp", "B"), ("nanom/layout/", "B"), ("nanom_shark/", "R")]),
+        ("nanom/layout.hpp", "B"), ("nanom/layout/", "B"),
+        ("nanom_shark/pcap_write.hpp", "W"), ("nanom_shark/fragment.hpp", "W"),
+        ("nanom_shark/someip_write.hpp", "W"), ("nanom_shark/lldp_write.hpp", "W"),
+        ("nanom_shark/gptp_write.hpp", "W"), ("nanom_shark/", "R")]),
 ]
 
 CTRL = re.compile(r"^\s*(?:}\s*)?(?:if|for|while|switch|else|do|try|catch)\b")

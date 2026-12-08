@@ -471,6 +471,12 @@ target_compile_definitions(nanom_shark_defrag_tests PRIVATE
   NANOM_SHARK_TESTDATA="${nanom_shark_td}")
 add_test(NAME nanom_shark_defrag_tests COMMAND nanom_shark_defrag_tests)
 
+# The writers (pcap_write, fragment, someip_write, lldp_write, gptp_write), each read back by the
+# matching reader: a scapy golden pcap, both byte orders, and a pcapng through the decode pass.
+nanom_exe(nanom_shark_writers_tests tests/nanom_shark_test_writers.cpp)
+target_link_libraries(nanom_shark_writers_tests PRIVATE nanom::shark)
+add_test(NAME nanom_shark_writers_tests COMMAND nanom_shark_writers_tests)
+
 # Phase 3: SOME/IP (header + SD entries/options + optional TLV members), gPTP (all 8 message
 # kinds), LLDP (reusing the existing dpar_sample.pcap fixture).
 # Phase 4: the EPB-at-a-time streaming session's buffer-reuse proof. Feeds the same synthetic
