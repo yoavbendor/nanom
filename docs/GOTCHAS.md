@@ -51,7 +51,8 @@ after the includes; nanom does not define them for you.**
 - **Bit fields are msb0 (network order) by default.** For lsb0 hardware registers:
   `nm::ubits<4, nm::bit_order::lsb0>`.
 - **`nm::double_` follows `std::from_chars`:** no leading `+`, and `inf` / `nan` are accepted;
-  wrap it in `nm::verify` (or check the text first) when the format forbids them.
+  wrap it in `nm::verify` (or check the text first) when the format forbids them. `nm::finite_double`
+  (and `nm::finite_float`) reject them.
 - **`strct<T>(std::endian::big)`** sets the order of *plain* integer fields only; `be<>`/`le<>` fields
   keep their own.
 

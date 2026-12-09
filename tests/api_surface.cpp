@@ -111,6 +111,7 @@ concept parser_of = nm::Parser<P> && std::same_as<nm::parsed_t<P>, T>;
 namespace nom_surface {
 API_SAME("from(string_view) -> input", decltype(nm::from(std::string_view{})), nm::input);
 API_SAME("from(span) -> input", decltype(nm::from(std::span<const std::byte>{})), nm::input);
+API_SAME("from(span<const uint8_t>) -> input", decltype(nm::from(std::span<const std::uint8_t>{})), nm::input);
 #if !NANOM_STRICT  // the strict profile removes the raw-pointer entry (tests/strict_neg proves it)
 API_SAME("from(ptr, len)", decltype(nm::from(static_cast<const void*>(nullptr), std::size_t{})), nm::input);
 #endif
@@ -212,6 +213,7 @@ API("variable-length integers", parser_of<decltype(nm::uleb128()), std::uint64_t
 API("text numbers", parser_of<decltype(nm::dec<std::uint32_t>()), std::uint32_t> &&
         parser_of<decltype(nm::hex<std::uint32_t>()), std::uint32_t> && parser_of<decltype(nm::float_), float> &&
         parser_of<decltype(nm::double_), double>);
+API("finite text numbers", parser_of<decltype(nm::finite_float), float> && parser_of<decltype(nm::finite_double), double>);
 // bits
 API("bits / bseq / take_bits / tag_bits / bool_bit / bit_order", nm::Parser<decltype(nm::bits(nm::bseq(nm::take_bits<std::uint8_t>(4), nm::take_bits<std::uint8_t>(4, nm::bit_order::lsb0))))> &&
         nm::Parser<decltype(nm::bits(nm::tag_bits(0xA, 4)))> && nm::Parser<decltype(nm::bits(nm::bool_bit()))>);
@@ -454,6 +456,11 @@ using bsp = std::span<const std::byte>;
 [[maybe_unused]] constexpr std::uint16_t (*range_checksum)(std::span<const bsp>) = &nm::inet::checksum;
 [[maybe_unused]] constexpr bool (*verify1)(bsp) = &nm::inet::verify;
 [[maybe_unused]] constexpr bool (*verify_sg)(std::initializer_list<bsp>) = &nm::inet::verify;
+// std::uint8_t spans (std::vector<std::uint8_t> converts to them)
+using u8sp = std::span<const std::uint8_t>;
+[[maybe_unused]] constexpr std::uint16_t (*u8_checksum)(u8sp) = &nm::inet::checksum;
+[[maybe_unused]] constexpr bool (*u8_verify)(u8sp) = &nm::inet::verify;
+[[maybe_unused]] constexpr std::uint32_t (*u8_crc32)(u8sp) = &nm::crc32::compute;
 [[maybe_unused]] constexpr std::array<std::byte, 12> (*ph4)(const std::array<std::uint8_t, 4>&,
                                                             const std::array<std::uint8_t, 4>&, std::uint8_t,
                                                             std::uint16_t) = &nm::inet::pseudo_header_v4;

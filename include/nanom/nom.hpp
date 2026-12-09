@@ -29,6 +29,7 @@
 #include "prelude.hpp"
 
 #include <atomic>
+#include <cmath>
 
 #if NANOM_GENERATION
 #include "generation.hpp"
@@ -331,6 +332,13 @@ constexpr input from(std::span<const std::byte> s NANOM_LIFETIMEBOUND) {
   return input(bytes(s.data(), s.size()));
 }
 #endif
+/// std::uint8_t spans (and so std::vector<std::uint8_t>, which converts to one): the same bytes
+/// as the std::byte overload. Not constexpr: it reinterpret_casts (as from(std::string_view) does).
+/// Written as a pointer+size pair, not std::as_bytes, so the lifetime attribute sees the buffer
+/// and not a temporary span.
+inline input from(std::span<const std::uint8_t> s NANOM_LIFETIMEBOUND) {
+  return input(bytes(reinterpret_cast<const std::byte*>(s.data()), s.size()));
+}
 
 /// Mark an input as a stream prefix: parsers that hit the end will report
 /// `incomplete` with the byte count still needed, so the caller can refill
@@ -353,6 +361,10 @@ inline std::string_view as_str(bytes b NANOM_LIFETIMEBOUND) {
 // a named variable first, then parse it.
 input from(std::string&&)       = delete;
 input from(const std::string&&) = delete;
+// The same for the byte containers the span overloads accept: a temporary vector would bind its
+// span to storage destroyed at the end of the full expression.
+input from(std::vector<std::uint8_t>&&) = delete;
+input from(std::vector<std::byte>&&)    = delete;
 #endif
 
 // ---------------------------------------------------------------------------
@@ -2315,6 +2327,22 @@ inline constexpr auto float_ = [](input in) -> result<float> {
   auto r = double_(in);
   if (!r) return unexp(r.error());
   return done{float(r->value), r->rest};
+};
+/// Like double_, but inf and nan are errors (reported at the start of the number, as a malformed
+/// one is).
+inline constexpr auto finite_double = [](input in) -> result<double> {
+  auto r = double_(in);
+  if (!r) return r;
+  if (!std::isfinite(r->value)) return make_err(in, "a finite number");
+  return r;
+};
+/// like float_, but inf and nan are errors. A value too large for float (e.g. "1e39") is also an
+/// error, since float_ would round it to inf.
+inline constexpr auto finite_float = [](input in) -> result<float> {
+  auto r = float_(in);
+  if (!r) return r;
+  if (!std::isfinite(r->value)) return make_err(in, "a finite number");
+  return r;
 };
 
 // ---------------------------------------------------------------------------
