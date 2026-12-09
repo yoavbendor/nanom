@@ -29,6 +29,7 @@
 #include "prelude.hpp"
 
 #include <atomic>
+#include <cmath>
 
 #if NANOM_GENERATION
 #include "generation.hpp"
@@ -331,6 +332,13 @@ constexpr input from(std::span<const std::byte> s NANOM_LIFETIMEBOUND) {
   return input(bytes(s.data(), s.size()));
 }
 #endif
+/// std::uint8_t spans (and so std::vector<std::uint8_t>, which converts to one): the same bytes
+/// as the std::byte overload. Not constexpr: it reinterpret_casts (as from(std::string_view) does).
+/// Written as a pointer+size pair, not std::as_bytes, so the lifetime attribute sees the buffer
+/// and not a temporary span.
+inline input from(std::span<const std::uint8_t> s NANOM_LIFETIMEBOUND) {
+  return input(bytes(reinterpret_cast<const std::byte*>(s.data()), s.size()));
+}
 
 /// Mark an input as a stream prefix: parsers that hit the end will report
 /// `incomplete` with the byte count still needed, so the caller can refill
@@ -353,6 +361,10 @@ inline std::string_view as_str(bytes b NANOM_LIFETIMEBOUND) {
 // a named variable first, then parse it.
 input from(std::string&&)       = delete;
 input from(const std::string&&) = delete;
+// The same for the byte containers the span overloads accept: a temporary vector would bind its
+// span to storage destroyed at the end of the full expression.
+input from(std::vector<std::uint8_t>&&) = delete;
+input from(std::vector<std::byte>&&)    = delete;
 #endif
 
 // ---------------------------------------------------------------------------
@@ -410,6 +422,44 @@ inline std::uint16_t next_context_log_tag() {
 inline context_log& this_thread_context_log() {
   thread_local context_log log = [] { context_log l; l.tag = next_context_log_tag(); return l; }();
   return log;
+}
+}  // namespace detail
+
+namespace detail {
+/// The head of every rendered parse error: "parse <kind> at offset N [(need K more byte(s))]:
+/// expected X", then the context() lines. Shared by error::render and the segmented renderer.
+/// A template only because error is declared below; Err is always error.
+template <class Err>
+void append_error_head(std::string& out, const Err& e) {
+  out += "parse ";
+  out += e.kind == errk::incomplete ? "incomplete" : e.kind == errk::fail ? "failure" : "error";
+  out += " at offset " + std::to_string(e.offset);
+  if (e.needed) out += " (need " + std::to_string(e.needed) + " more byte(s))";
+  out += ": expected ";
+  out += e.expected;
+  e.append_context(out);
+}
+
+/// The hex window of a rendered error: up to 8 bytes either side of `offset` in an input of
+/// `total` bytes, with a caret under the failure byte. byte_at(i) fetches byte i (i < total).
+template <class ByteAt>
+void append_hex_window(std::string& out, std::size_t offset, std::size_t total, ByteAt byte_at) {
+  if (offset > total) out += " (offset beyond input, hex window clamped)";
+  if (total == 0) return;
+  const std::size_t off = std::min<std::size_t>(offset, total);  // clamp bogus offsets
+  const std::size_t lo  = off >= 8 ? off - 8 : 0;
+  const std::size_t hi  = std::min(off + 8, total);
+  static constexpr char hexd[] = "0123456789abcdef";
+  std::string line = "  ", caret = "  ";
+  for (std::size_t i = lo; i < hi; ++i) {
+    const auto b = std::uint8_t(byte_at(i));
+    line += hexd[b >> 4];
+    line += hexd[b & 15];
+    line += ' ';
+    caret += (i == off) ? "^^ " : "   ";
+  }
+  if (off == total) caret += "^^ (end of input)";
+  out += "\n" + line + "\n" + caret;
 }
 }  // namespace detail
 
@@ -477,33 +527,10 @@ struct error {
   /// This is the only error function that allocates.
   std::string render(input whole) const {
     std::string out;
-    out += "parse ";
-    out += kind == errk::incomplete ? "incomplete" : kind == errk::fail ? "failure" : "error";
-    out += " at offset " + std::to_string(offset);
-    if (needed)
-      out += " (need " + std::to_string(needed) + " more byte(s))";
-    out += ": expected ";
-    out += expected;
-    append_context(out);
-    // hex window: up to 8 bytes before and after the failure point
+    detail::append_error_head(out, *this);
     const std::byte* base = whole.base();
     const std::size_t total = base ? std::size_t(whole.last - base) : 0;
-    const std::size_t off = std::min<std::size_t>(offset, total);  // clamp bogus offsets
-    if (offset > total)
-      out += " (offset beyond input, hex window clamped)";
-    if (total > 0) {
-      const std::size_t lo = off >= 8 ? off - 8 : 0;
-      const std::size_t hi = std::min(off + 8, total);
-      static constexpr char hexd[] = "0123456789abcdef";
-      std::string line = "  ", caret = "  ";
-      for (std::size_t i = lo; i < hi; ++i) {
-        const auto b = std::uint8_t(base[i]);
-        line += hexd[b >> 4]; line += hexd[b & 15]; line += ' ';
-        caret += (i == off) ? "^^ " : "   ";
-      }
-      if (off == total) caret += "^^ (end of input)";
-      out += "\n" + line + "\n" + caret;
-    }
+    detail::append_hex_window(out, offset, total, [base](std::size_t i) { return base[i]; });
     return out;
   }
 
@@ -913,35 +940,52 @@ inline constexpr auto rest_len = [](input in) -> result<std::size_t> {
 // 8. sequence combinators (nom::sequence)
 // ---------------------------------------------------------------------------
 
+namespace detail {
+/// The value type of parser P run on In (parsed_t for input, bit_parsed_t for bit_input).
+template <class P, class In>
+using step_value_t = typename std::invoke_result_t<const P&, In>::value_type::type;
+
+/// Runs ps in order from `in`, threading the rest through. Yields the tuple of values and the
+/// final rest, or the first failing parser's error. Shared by seq (input) and bseq (bit_input).
+template <class In, class... Ps>
+constexpr auto run_seq(In in, const Ps&... ps)
+    -> expected<std::pair<std::tuple<step_value_t<Ps, In>...>, In>, error> {
+  std::tuple<std::optional<step_value_t<Ps, In>>...> vals;
+  In cur = in;
+  error err{};
+  bool ok = true;
+  auto step = [&]<std::size_t I>(const auto& p, std::integral_constant<std::size_t, I>) {
+    if (!ok) return;
+    auto r = p(cur);
+    if (!r) {
+      err = r.error();
+      ok = false;
+      return;
+    }
+    std::get<I>(vals).emplace(std::move(r->value));
+    cur = r->rest;
+  };
+  // [adv:index-sequence-fold] docs/ADVANCED_CPP.md#index-sequence-fold
+  [&]<std::size_t... I>(std::index_sequence<I...>) {
+    (step(ps, std::integral_constant<std::size_t, I>{}), ...);
+  }(std::make_index_sequence<sizeof...(Ps)>{});
+  if (!ok) return unexp(err);
+  auto values = [&]<std::size_t... I>(std::index_sequence<I...>) {
+    return std::tuple<step_value_t<Ps, In>...>{std::move(*std::get<I>(vals))...};
+  }(std::make_index_sequence<sizeof...(Ps)>{});
+  return std::pair{std::move(values), cur};
+}
+}  // namespace detail
+
 /// seq(p1, p2, …) — run parsers in order, yield std::tuple of their values.
 /// (nom calls this `tuple`; `seq` avoids clashing with std::tuple.)
 template <Parser... Ps>
   requires(sizeof...(Ps) >= 1)
 constexpr auto seq(Ps... ps) {
   return [ps...](input in) -> result<std::tuple<parsed_t<Ps>...>> {
-    std::tuple<std::optional<parsed_t<Ps>>...> vals;
-    input cur = in;
-    error err{};
-    bool ok = true;
-    auto step = [&]<std::size_t I>(const auto& p, std::integral_constant<std::size_t, I>) {
-      if (!ok) return;
-      auto r = p(cur);
-      if (!r) {
-        err = r.error();
-        ok = false;
-        return;
-      }
-      std::get<I>(vals).emplace(std::move(r->value));
-      cur = r->rest;
-    };
-    // [adv:index-sequence-fold] docs/ADVANCED_CPP.md#index-sequence-fold
-    [&]<std::size_t... I>(std::index_sequence<I...>) {
-      (step(ps, std::integral_constant<std::size_t, I>{}), ...);
-    }(std::make_index_sequence<sizeof...(Ps)>{});
-    if (!ok) return unexp(err);
-    return [&]<std::size_t... I>(std::index_sequence<I...>) {
-      return done{std::tuple<parsed_t<Ps>...>{std::move(*std::get<I>(vals))...}, cur};
-    }(std::make_index_sequence<sizeof...(Ps)>{});
+    auto r = detail::run_seq(in, ps...);
+    if (!r) return unexp(r.error());
+    return done{std::move(r->first), r->second};
   };
 }
 
@@ -1108,21 +1152,44 @@ inline constexpr bool many0_guards_zero_consumption = true;
 inline constexpr bool input_subscript_is_bounds_checked = false;
 /// Set true when input::advance rejects n > size() (today use checked_advance).
 inline constexpr bool input_advance_validates_bounds = false;
+namespace detail {
+/// The loop behind many*, fold_many* and their checked variant: applies p to `cur` up to `max`
+/// times, handing each value to sink(value) and advancing `cur`. Ends at the first errk::err
+/// failure (cur stays at that point); any other failure is returned. A success that consumes
+/// nothing returns make_err(cur, stalled). Yields the number of successes.
+template <class P, class Sink>
+constexpr expected<std::size_t, error> repeat_each(const P& p, input& cur, std::size_t max, Sink&& sink,
+                                                   const char* stalled) {
+  std::size_t n = 0;
+  while (n < max) {
+    auto r = p(cur);
+    if (!r) {
+      if (r.error().kind != errk::err) return unexp(r.error());
+      break;
+    }
+    if (r->rest.first == cur.first) return make_err(cur, stalled);
+    sink(std::move(r->value));
+    cur = r->rest;
+    ++n;
+  }
+  return n;
+}
+/// repeat_each collecting into a vector.
+template <class P, class T>
+constexpr expected<std::size_t, error> repeat_into(const P& p, input& cur, std::vector<T>& out,
+                                                   std::size_t max, const char* stalled) {
+  return repeat_each(p, cur, max, [&out](T&& v) { out.push_back(std::move(v)); }, stalled);
+}
+}  // namespace detail
+
 template <Parser P>
 constexpr auto many0(P p) {
   return [p](input in) -> result<std::vector<parsed_t<P>>> {
     std::vector<parsed_t<P>> out;
     input cur = in;
-    for (;;) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        return done{std::move(out), cur};
-      }
-      if (r->rest.first == cur.first) return make_err(cur, "many0: inner parser must consume input");
-      out.push_back(std::move(r->value));
-      cur = r->rest;
-    }
+    auto n = detail::repeat_into(p, cur, out, detail::nmax, "many0: inner parser must consume input");
+    if (!n) return unexp(n.error());
+    return done{std::move(out), cur};
   };
 }
 /// checked_many0(p, max_rep) — like many0 but stops with an error after max_rep
@@ -1132,20 +1199,13 @@ constexpr auto checked_many0(P p, std::size_t max_rep = 1'000'000) {
   return [p, max_rep](input in) -> result<std::vector<parsed_t<P>>> {
     std::vector<parsed_t<P>> out;
     input cur = in;
-    for (std::size_t n = 0; n < max_rep; ++n) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        return done{std::move(out), cur};
-      }
-      if (r->rest.first == cur.first)
-        return make_err(cur, "checked_many0: inner parser must consume input");
-      out.push_back(std::move(r->value));
-      cur = r->rest;
+    auto n = detail::repeat_into(p, cur, out, max_rep, "checked_many0: inner parser must consume input");
+    if (!n) return unexp(n.error());
+    if (*n == max_rep) {  // cap reached: one more match means the input was too repetitive
+      auto probe = p(cur);
+      if (probe) return make_err(cur, "checked_many0: repetition cap exceeded");
+      if (probe.error().kind != errk::err) return unexp(probe.error());
     }
-    auto probe = p(cur);
-    if (probe) return make_err(cur, "checked_many0: repetition cap exceeded");
-    if (!probe && probe.error().kind != errk::err) return unexp(probe.error());
     return done{std::move(out), cur};
   };
 }
@@ -1160,17 +1220,9 @@ constexpr auto many1(P p) {
     std::vector<parsed_t<P>> out;
     out.push_back(std::move(first->value));
     input cur = first->rest;
-    for (;;) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        return done{std::move(out), cur};
-      }
-      if (r->rest.first == cur.first)
-        return make_err(cur, "many1: inner parser must consume input");
-      out.push_back(std::move(r->value));
-      cur = r->rest;
-    }
+    auto n = detail::repeat_into(p, cur, out, detail::nmax, "many1: inner parser must consume input");
+    if (!n) return unexp(n.error());
+    return done{std::move(out), cur};
   };
 }
 /// many_m_n(m, n, p) — between m and n repetitions.
@@ -1179,16 +1231,8 @@ constexpr auto many_m_n(std::size_t m, std::size_t n, P p) {
   return [m, n, p](input in) -> result<std::vector<parsed_t<P>>> {
     std::vector<parsed_t<P>> out;
     input cur = in;
-    while (out.size() < n) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        break;
-      }
-      if (r->rest.first == cur.first) return make_err(cur, "many_m_n: inner parser must consume input");
-      out.push_back(std::move(r->value));
-      cur = r->rest;
-    }
+    auto got = detail::repeat_into(p, cur, out, n, "many_m_n: inner parser must consume input");
+    if (!got) return unexp(got.error());
     if (out.size() < m) return make_err(cur, "many_m_n: not enough repetitions");
     return done{std::move(out), cur};
   };
@@ -1291,6 +1335,13 @@ constexpr void apply_fold(const F& f, Acc& acc, V&& v) {
     acc = f(std::move(acc), std::forward<V>(v));
   }
 }
+/// repeat_each folding each value into acc with f (the fold_many* loop).
+template <class P, class Acc, class F>
+constexpr expected<std::size_t, error> repeat_fold(const P& p, input& cur, Acc& acc, const F& f,
+                                                   std::size_t max, const char* stalled) {
+  return repeat_each(p, cur, max, [&](auto&& v) { apply_fold(f, acc, std::forward<decltype(v)>(v)); },
+                     stalled);
+}
 }  // namespace detail
 
 /// fold_many0(p, init, f) — like many0 but folds instead of collecting.
@@ -1301,16 +1352,9 @@ constexpr auto fold_many0(P p, Init init, F f) {
   return [p, init, f](input in) -> result<std::decay_t<std::invoke_result_t<const Init&>>> {
     auto acc = init();
     input cur = in;
-    for (;;) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        return done{std::move(acc), cur};
-      }
-      if (r->rest.first == cur.first) return make_err(cur, "fold_many0: inner parser must consume input");
-      detail::apply_fold(f, acc, std::move(r->value));
-      cur = r->rest;
-    }
+    auto n = detail::repeat_fold(p, cur, acc, f, detail::nmax, "fold_many0: inner parser must consume input");
+    if (!n) return unexp(n.error());
+    return done{std::move(acc), cur};
   };
 }
 template <Parser P, class Init, class F>
@@ -1321,16 +1365,9 @@ constexpr auto fold_many1(P p, Init init, F f) {
     auto acc = init();
     detail::apply_fold(f, acc, std::move(first->value));
     input cur = first->rest;
-    for (;;) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        return done{std::move(acc), cur};
-      }
-      if (r->rest.first == cur.first) return make_err(cur, "fold_many1: inner parser must consume input");
-      detail::apply_fold(f, acc, std::move(r->value));
-      cur = r->rest;
-    }
+    auto n = detail::repeat_fold(p, cur, acc, f, detail::nmax, "fold_many1: inner parser must consume input");
+    if (!n) return unexp(n.error());
+    return done{std::move(acc), cur};
   };
 }
 template <Parser P, class Init, class F>
@@ -1338,19 +1375,9 @@ constexpr auto fold_many_m_n(std::size_t m, std::size_t n, P p, Init init, F f) 
   return [m, n, p, init, f](input in) -> result<std::decay_t<std::invoke_result_t<const Init&>>> {
     auto acc = init();
     input cur = in;
-    std::size_t got = 0;
-    while (got < n) {
-      auto r = p(cur);
-      if (!r) {
-        if (r.error().kind != errk::err) return unexp(r.error());
-        break;
-      }
-      if (r->rest.first == cur.first) return make_err(cur, "fold_many_m_n: inner parser must consume input");
-      detail::apply_fold(f, acc, std::move(r->value));
-      cur = r->rest;
-      ++got;
-    }
-    if (got < m) return make_err(cur, "fold_many_m_n: not enough repetitions");
+    auto got = detail::repeat_fold(p, cur, acc, f, n, "fold_many_m_n: inner parser must consume input");
+    if (!got) return unexp(got.error());
+    if (*got < m) return make_err(cur, "fold_many_m_n: not enough repetitions");
     return done{std::move(acc), cur};
   };
 }
@@ -1540,6 +1567,37 @@ constexpr auto consumed(P p) {
     return done{std::pair{in.attested_span(n), std::move(r->value)}, r->rest};
   };
 }
+/// with_crc(body, crc_p, crc_fn) — body, then a stored checksum read by crc_p (e.g. nm::le_u16,
+/// nm::be_u32); an error unless crc_fn(the bytes body consumed) equals it. Yields body's value, so
+/// no pair to unpack. crc_fn takes std::span<const std::byte> (a lambda; for nanom's CRCs use the
+/// type form below, with_crc<nm::crc32>(body, crc_p)). The write side is nc::with_crc.
+template <Parser P, Parser C, class F>
+constexpr auto with_crc(P body, C crc_p, F crc_fn) {
+  static_assert(std::invocable<const F&, std::span<const std::byte>>,
+                "nanom::with_crc: crc_fn must take std::span<const std::byte> (e.g. nm::crc32::compute)");
+  return [body, crc_p, crc_fn](input in) -> result<parsed_t<P>> {
+    auto b = body(in);
+    if (!b) return unexp(b.error());
+    auto c = crc_p(b->rest);
+    if (!c) return unexp(c.error());
+    const std::size_t n = std::size_t(b->rest.first - in.first);
+    if (std::uint64_t(crc_fn(std::span<const std::byte>(in.attested_span(n)))) != std::uint64_t(c->value))
+      return make_err(b->rest, "with_crc: checksum");
+    return done{std::move(b->value), c->rest};
+  };
+}
+namespace detail {
+/// A CRC type (nm::crc32, nm::crc16_modbus, ...: anything with a static compute(span)) as a function.
+template <class Crc>
+struct crc_compute_fn {
+  constexpr auto operator()(std::span<const std::byte> b) const noexcept { return Crc::compute(b); }
+};
+}  // namespace detail
+/// with_crc<Crc>(body, crc_p) — the same with a CRC type: `nm::with_crc<nm::crc32>(body, nm::be_u32)`.
+template <class Crc, Parser P, Parser C>
+constexpr auto with_crc(P body, C crc_p) {
+  return with_crc(std::move(body), std::move(crc_p), detail::crc_compute_fn<Crc>{});
+}
 /// value(v, p) — run p, discard its result, yield v.
 template <class V, Parser P>
 constexpr auto value(V v, P p) {
@@ -1604,6 +1662,35 @@ constexpr auto all_consuming(P p) {
     if (!r->rest.empty()) return make_err(r->rest, "all_consuming: trailing bytes");
     return r;
   };
+}
+
+namespace detail {
+template <class T> inline constexpr bool owns_bytes_v = false;
+template <class T, class A> inline constexpr bool owns_bytes_v<std::vector<T, A>> = true;
+template <class C, class Tr, class A> inline constexpr bool owns_bytes_v<std::basic_string<C, Tr, A>> = true;
+template <class T, std::size_t N> inline constexpr bool owns_bytes_v<std::array<T, N>> = true;
+}  // namespace detail
+
+/// parse(p, buf) — run p over ALL of buf (trailing bytes are an error) and return the value itself:
+/// `*r` is the parsed T, not a done<T>. buf is anything nm::from takes. On failure,
+/// `r.error().render(nm::from(buf))` shows where. The value may point into buf (nm::bytes,
+/// std::string_view), so buf must outlive it: a temporary container is a compile error.
+template <Parser P, class Buf>
+constexpr expected<parsed_t<P>, error> parse(const P& p, Buf&& buf) {
+  static_assert(std::is_lvalue_reference_v<Buf> || !detail::owns_bytes_v<std::remove_cvref_t<Buf>>,
+                "nanom::parse: the buffer is a temporary, and the parsed value may point into it; "
+                "store the buffer in a named variable first");
+  auto r = all_consuming(p)(from(buf));
+  if (!r) return unexpected<error>(r.error());
+  return std::move(r->value);
+}
+
+/// try_parse(p, buf) — parse(p, buf) as a std::optional (std::nullopt on any error).
+template <Parser P, class Buf>
+constexpr std::optional<parsed_t<P>> try_parse(const P& p, Buf&& buf) {
+  auto r = ::nanom::parse(p, std::forward<Buf>(buf));
+  if (!r) return std::nullopt;
+  return std::move(*r);
 }
 /// into<T>(p) — value converted to T (nom's `into`).
 template <class T, Parser P>
@@ -1702,6 +1789,16 @@ constexpr auto recognize() {
 }
 constexpr auto consumed() {
   return parser_adaptor{[](Parser auto p) { return consumed(std::move(p)); }};
+}
+/// Pipe forms: `body | nm::with_crc<nm::crc16_modbus>(nm::le_u16)`, or with a function:
+/// `body | nm::with_crc(nm::le_u16, my_crc)`.
+template <Parser C, class F>
+constexpr auto with_crc(C crc_p, F crc_fn) {
+  return parser_adaptor{[crc_p, crc_fn](Parser auto p) { return with_crc(std::move(p), crc_p, crc_fn); }};
+}
+template <class Crc, Parser C>
+constexpr auto with_crc(C crc_p) {
+  return with_crc(std::move(crc_p), detail::crc_compute_fn<Crc>{});
 }
 constexpr auto many0() {
   return parser_adaptor{[](Parser auto p) { return many0(std::move(p)); }};
@@ -2231,6 +2328,22 @@ inline constexpr auto float_ = [](input in) -> result<float> {
   if (!r) return unexp(r.error());
   return done{float(r->value), r->rest};
 };
+/// Like double_, but inf and nan are errors (reported at the start of the number, as a malformed
+/// one is).
+inline constexpr auto finite_double = [](input in) -> result<double> {
+  auto r = double_(in);
+  if (!r) return r;
+  if (!std::isfinite(r->value)) return make_err(in, "a finite number");
+  return r;
+};
+/// like float_, but inf and nan are errors. A value too large for float (e.g. "1e39") is also an
+/// error, since float_ would round it to inf.
+inline constexpr auto finite_float = [](input in) -> result<float> {
+  auto r = float_(in);
+  if (!r) return r;
+  if (!std::isfinite(r->value)) return make_err(in, "a finite number");
+  return r;
+};
 
 // ---------------------------------------------------------------------------
 // 14. bit-level parsing (nom::bits) — with MSB0 *and* LSB0 orders, mixable
@@ -2328,28 +2441,9 @@ template <BitParser... Ps>
   requires(sizeof...(Ps) >= 1)
 constexpr auto bseq(Ps... ps) {
   return [ps...](bit_input bi) -> bresult<std::tuple<bit_parsed_t<Ps>...>> {
-    std::tuple<std::optional<bit_parsed_t<Ps>>...> vals;
-    bit_input cur = bi;
-    error err{};
-    bool ok = true;
-    auto step = [&]<std::size_t I>(const auto& p, std::integral_constant<std::size_t, I>) {
-      if (!ok) return;
-      auto r = p(cur);
-      if (!r) {
-        err = r.error();
-        ok = false;
-        return;
-      }
-      std::get<I>(vals).emplace(std::move(r->value));
-      cur = r->rest;
-    };
-    [&]<std::size_t... I>(std::index_sequence<I...>) {
-      (step(ps, std::integral_constant<std::size_t, I>{}), ...);
-    }(std::make_index_sequence<sizeof...(Ps)>{});
-    if (!ok) return unexp(err);
-    return [&]<std::size_t... I>(std::index_sequence<I...>) {
-      return bdone{std::tuple<bit_parsed_t<Ps>...>{std::move(*std::get<I>(vals))...}, cur};
-    }(std::make_index_sequence<sizeof...(Ps)>{});
+    auto r = detail::run_seq(bi, ps...);
+    if (!r) return unexp(r.error());
+    return bdone{std::move(r->first), r->second};
   };
 }
 

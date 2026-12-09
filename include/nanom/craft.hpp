@@ -275,30 +275,19 @@ struct frame_crafter : crafter_tag {
       auto bn = body.write(sink);
       if (!bn) return bn;
       return hsz + *bn;
-    } else if constexpr (std::is_same_v<S, span_sink>) {
-      auto slot = sink.reserve(hsz);
-      if (!slot) return sink_refused(describe<H>::name());
-      const std::size_t body_start = sink.used;
+    } else if constexpr (patchable_sink<S>) {
+      // Reserve the header, write the body, then fill the header in place from the body's bytes.
+      // Spans are taken only after the body is written (a vector may have reallocated).
+      const auto hdr_off = sink.reserve_at(hsz);
+      if (!hdr_off) return sink_refused(describe<H>::name());
+      const std::size_t body_start = sink.pos();
       auto bn = body.write(sink);
       if (!bn) return bn;
       Ctx actual_ctx = ctx;
       if constexpr (requires { actual_ctx.payload; }) {
-        actual_ctx.payload = std::span<const std::byte>(sink.out.data() + body_start, *bn);
+        actual_ctx.payload = std::span<const std::byte>(sink.span_at(body_start, *bn));
       }
-      auto hr = ::nanom::emit(hdr, *slot, actual_ctx, dflt);
-      if (!hr) return hr;
-      return hsz + *bn;
-    } else if constexpr (std::is_same_v<S, vector_sink>) {
-      const std::size_t hdr_off = sink.reserve_slot(hsz);
-      const std::size_t body_start = sink.out->size();
-      auto bn = body.write(sink);
-      if (!bn) return bn;
-      Ctx actual_ctx = ctx;
-      if constexpr (requires { actual_ctx.payload; }) {
-        actual_ctx.payload = std::span<const std::byte>(sink.out->data() + body_start, *bn);
-      }
-      auto hr = ::nanom::emit(hdr, std::span<std::byte>(sink.out->data() + hdr_off, hsz),
-                              actual_ctx, dflt);
+      auto hr = ::nanom::emit(hdr, sink.span_at(*hdr_off, hsz), actual_ctx, dflt);
       if (!hr) return hr;
       return hsz + *bn;
     } else if constexpr (!::nanom::detail::has_computed_v<H>) {
@@ -366,24 +355,15 @@ struct length_prefix_crafter : crafter_tag {
   expected<std::size_t, encode_error> write(S& sink) const {
     if constexpr (requires { LenFn::fixed_size; LenFn::from_size(std::size_t{0}); }) {
       constexpr std::size_t psz = LenFn::fixed_size;
-      if constexpr (std::is_same_v<S, span_sink>) {
-        auto slot = sink.reserve(psz);
-        if (!slot) return sink_refused("craft::length_prefix");
+      if constexpr (patchable_sink<S>) {
+        // Reserve the prefix, write the body, then patch the prefix in place with its length.
+        const auto off = sink.reserve_at(psz);
+        if (!off) return sink_refused("craft::length_prefix");
         auto bn = body.write(sink);
         if (!bn) return bn;
         auto lc = LenFn::from_size(*bn);
         if (!lc) return unexpected<encode_error>(lc.error());
-        span_sink patch{*slot};
-        auto ln = lc->write(patch);
-        if (!ln) return ln;
-        return psz + *bn;
-      } else if constexpr (std::is_same_v<S, vector_sink>) {
-        const std::size_t off = sink.reserve_slot(psz);
-        auto bn = body.write(sink);
-        if (!bn) return bn;
-        auto lc = LenFn::from_size(*bn);
-        if (!lc) return unexpected<encode_error>(lc.error());
-        span_sink patch{std::span<std::byte>(sink.out->data() + off, psz)};
+        span_sink patch{sink.span_at(*off, psz)};
         auto ln = lc->write(patch);
         if (!ln) return ln;
         return psz + *bn;
@@ -606,6 +586,83 @@ constexpr auto padded_to(std::size_t alignment, std::byte pad = std::byte{0}) {
   return craft_adaptor{[alignment, pad]<Crafter Body>(Body&& body) {
     return align_to(alignment, std::forward<Body>(body), pad);
   }};
+}
+
+namespace detail {
+template <Crafter Body, class PutFn, class CrcFn>
+struct crc_trailer_crafter : crafter_tag {
+  Body  body;
+  PutFn put_crc;
+  CrcFn crc_fn;
+
+  template <byte_sink S>
+  expected<std::size_t, encode_error> write(S& sink) const {
+    if constexpr (std::is_same_v<S, counting_sink>) {  // only the size: the value does not matter
+      auto bn = body.write(sink);
+      if (!bn) return bn;
+      auto cn = put_crc(crc_fn(std::span<const std::byte>{})).write(sink);
+      if (!cn) return cn;
+      return *bn + *cn;
+    } else if constexpr (patchable_sink<S>) {          // checksum the bytes in place
+      const std::size_t start = sink.pos();
+      auto bn = body.write(sink);
+      if (!bn) return bn;
+      return trailer(sink, sink.span_at(start, *bn), *bn);
+    } else {                                           // any other sink: stage the body once
+      std::vector<std::byte> staged;
+      vector_sink vs{&staged};
+      auto bn = body.write(vs);
+      if (!bn) return bn;
+      if (!staged.empty() && !sink.put(staged.data(), staged.size())) return sink_refused("craft::with_crc");
+      return trailer(sink, std::span<const std::byte>(staged), *bn);
+    }
+  }
+
+ private:
+  template <byte_sink S>
+  expected<std::size_t, encode_error> trailer(S& sink, std::span<const std::byte> covered, std::size_t bn) const {
+    auto cn = put_crc(crc_fn(covered)).write(sink);
+    if (!cn) return cn;
+    return bn + *cn;
+  }
+};
+}  // namespace detail
+
+/// `body`, then a checksum of exactly the bytes body wrote, written by `put_crc` (a put_* function such
+/// as nc::put_le16 or nc::put_be32). `crc_fn` takes std::span<const std::byte> (a lambda; for nanom's
+/// CRCs use the type form below, with_crc<nm::crc32>(body, put_crc)). The read side is nm::with_crc.
+template <Crafter Body, class PutFn, class CrcFn>
+constexpr detail::crc_trailer_crafter<std::decay_t<Body>, std::decay_t<PutFn>, std::decay_t<CrcFn>> with_crc(
+    Body&& body, PutFn&& put_crc, CrcFn&& crc_fn) {
+  static_assert(std::invocable<const std::decay_t<CrcFn>&, std::span<const std::byte>>,
+                "nanom::craft::with_crc: crc_fn must take std::span<const std::byte> "
+                "(e.g. nm::crc32::compute)");
+  static_assert(Crafter<std::invoke_result_t<const std::decay_t<PutFn>&,
+                                             std::invoke_result_t<const std::decay_t<CrcFn>&, std::span<const std::byte>>>>,
+                "nanom::craft::with_crc: put_crc(crc) must return a crafter: pass nc::put_le16 / nc::put_be32 "
+                "(no call parentheses), not a parser like nm::le_u16");
+  return {{}, std::forward<Body>(body), std::forward<PutFn>(put_crc), std::forward<CrcFn>(crc_fn)};
+}
+
+/// with_crc<Crc>(body, put_crc) — the same with a CRC type: `nc::with_crc<nm::crc32>(body, nc::put_be32)`.
+template <class Crc, Crafter Body, class PutFn>
+constexpr auto with_crc(Body&& body, PutFn&& put_crc) {
+  return with_crc(std::forward<Body>(body), std::forward<PutFn>(put_crc), ::nanom::detail::crc_compute_fn<Crc>{});
+}
+
+/// Pipe forms: `body | nc::with_crc<nm::crc16_modbus>(nc::put_le16)`, or with a function:
+/// `body | nc::with_crc(nc::put_le16, my_crc)`.
+template <class PutFn, class CrcFn>
+  requires(!Crafter<PutFn>)
+constexpr auto with_crc(PutFn put_crc, CrcFn crc_fn) {
+  return craft_adaptor{[put_crc = std::move(put_crc), crc_fn = std::move(crc_fn)]<Crafter Body>(Body&& body) {
+    return with_crc(std::forward<Body>(body), put_crc, crc_fn);
+  }};
+}
+template <class Crc, class PutFn>
+  requires(!Crafter<PutFn>)
+constexpr auto with_crc(PutFn put_crc) {
+  return with_crc(std::move(put_crc), ::nanom::detail::crc_compute_fn<Crc>{});
 }
 
 }  // namespace nanom::craft

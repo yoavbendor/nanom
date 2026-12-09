@@ -139,6 +139,15 @@ struct scalars_t {             // plain scalars follow `dflt`; floats; arrays of
   nm::be<double>               bd;
 };
 NANOM_DESCRIBE(scalars_t, i8, i16, u32v, i64, f, d, be_arr, le_arr, in, ins, bd);
+struct nibbles_t {             // a bit-field struct, used as an array element
+  nm::ubits<4> a;
+  nm::ubits<4> b;
+};
+NANOM_DESCRIBE(nibbles_t, a, b);
+struct nibble_arr_t {          // array of nested bit-field structs: each element is one byte
+  std::array<nibbles_t, 2> arr;
+};
+NANOM_DESCRIBE(nibble_arr_t, arr);
 
 // ------------------------------------------------------------------ computed fields
 inline u16 ones_complement(std::span<const std::byte> b) {
@@ -245,6 +254,29 @@ static void test_computed() {
   std::array<std::byte, 10> small;
   nm::span_sink ss{small};
   CHECK(!nm::emit_frame(u, body, ss) && ss.used <= small.size());
+}
+
+// An array of nested bit-field structs: a bad inner value names the inner field, and the
+// elements round-trip through strct / emit.
+static void test_array_of_nested_bitfields() {
+  nibble_arr_t o{};
+  o.arr[0].a.v = 3;
+  o.arr[0].b.v = 5;
+  o.arr[1].a.v = 9;
+  o.arr[1].b.v = 6;
+  auto w = nm::to_bytes(o);
+  CHECK(w && w->size() == 2);
+  if (w) {
+    auto back = nm::strct<nibble_arr_t>()(nm::from(std::span<const std::byte>(*w)));
+    CHECK(back && back->value.arr[0].a.v == 3 && back->value.arr[0].b.v == 5);
+    CHECK(back && back->value.arr[1].a.v == 9 && back->value.arr[1].b.v == 6);
+    auto again = nm::to_bytes(back ? back->value : nibble_arr_t{});
+    CHECK(again && *again == *w);
+  }
+  o.arr[1].a.v = 99;  // 4-bit field: too wide, inside the second element
+  auto e = nm::to_bytes(o);
+  CHECK(!e);
+  if (!e) CHECK(e.error().message == "nibble_arr_t" && e.error().field == "a");
 }
 
 static void test_errors() {
@@ -413,6 +445,33 @@ static void test_mut_view_and_custom_ctx() {
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #endif
+static void test_recompute_wrong_length_and_keep() {
+  // recompute runs emit's steps on the buffer: calc<> fields (unless kept), then checksum<>.
+  ipv4_hdr ip{};
+  ip.version = 4; ip.flags = 2; ip.ttl = 64; ip.proto = 17;
+  ip.src = {192, 168, 0, 1}; ip.dst = {192, 168, 0, 199};
+  std::array<std::byte, 20> buf{};
+  std::vector<std::byte> payload(40, std::byte{0x5a});
+  CHECK(nm::emit(ip, buf, nm::emit_ctx{payload}).has_value());
+  auto mv = nm::overlay_mut<ipv4_hdr>(buf);
+  CHECK(mv.has_value());
+
+  // Wrong length in the buffer: a 100-byte payload makes recompute rewrite total_len and the
+  // checksum that covers it.
+  std::vector<std::byte> longer(100, std::byte{0x5a});
+  CHECK(mv->recompute(nm::emit_ctx{longer}).has_value());
+  CHECK(mv->get<"total_len">() == 120);
+  CHECK(nm::verify_computed<ipv4_hdr>(buf, nm::emit_ctx{longer}));
+
+  // keep<"total_len">: the length already in the buffer stays, and the checksum covers it.
+  CHECK(mv->set<"total_len">(77).has_value());
+  CHECK(mv->recompute(nm::keep<"total_len">(nm::emit_ctx{longer})).has_value());
+  CHECK(mv->get<"total_len">() == 77);
+  std::array<std::byte, 20> zeroed = buf;
+  zeroed[10] = zeroed[11] = std::byte{0};  // checksum field is bytes 10..11 of the header
+  CHECK(mv->get<"checksum">() == ones_complement(zeroed));
+}
+
 static void test_ubits_values() {
   ipv4_hdr ip{};
   ip.version = 4;
@@ -487,10 +546,13 @@ int main() {
   byte_roundtrip<mixed_bits>("mixed_bits", rng, 2000);
   byte_roundtrip<scalars_t>("scalars_t", rng, 2000);
   byte_roundtrip<odd_width_hdr>("odd_width_hdr", rng, 1000);
+  byte_roundtrip<nibble_arr_t>("nibble_arr_t", rng, 1000);
   test_computed();
   test_errors();
+  test_array_of_nested_bitfields();
   test_ubits_values();
   test_mut_view_and_custom_ctx();
+  test_recompute_wrong_length_and_keep();
   test_public_reflect_and_mut_view_ranges();
   if (failures) {
     std::printf("%d failure(s)\n", failures);

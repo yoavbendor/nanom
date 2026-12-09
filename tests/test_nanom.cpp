@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <limits>
 #include <string>
 #include <thread>
 
@@ -50,6 +51,19 @@ struct signed_bits {
   nm::ubits<2, nm::bit_order::lsb0> d;
 };
 NANOM_DESCRIBE(signed_bits, a, b, c, d);
+
+// a described element type inside a std::array that sits at a non-zero byte offset
+struct hop_rec {
+  nm::be<uint16_t> port;
+  uint8_t          ttl;
+};
+NANOM_DESCRIBE(hop_rec, port, ttl);
+struct hop_msg {
+  nm::be<uint16_t>            tag;   // array starts at byte 2
+  std::array<hop_rec, 3>      hops;  // 3 x 3 bytes
+  uint8_t                     end;
+};
+NANOM_DESCRIBE(hop_msg, tag, hops, end);
 
 // ---------------------------------------------------------------- tests
 static void test_primitives() {
@@ -247,6 +261,34 @@ static void test_numbers() {
   CHECK(nm::be_u32(nm::from(b, 2)).error().kind == nm::errk::err);
 }
 
+// finite_double / finite_float: double_ and float_ with inf and nan rejected.
+static void test_finite_numbers() {
+  CHECK(nm::finite_double(in("1.5"))->value == 1.5);
+  CHECK(nm::finite_double(in("-2.5e2rest"))->value == -250.0);
+  CHECK(nm::finite_float(in("0.25"))->value == 0.25f);
+  for (const char* s : {"inf", "-inf", "nan", "infinity"}) {
+    CHECK(!nm::finite_double(in(s)));
+    CHECK(!nm::finite_float(in(s)));
+    CHECK(nm::finite_double(in(s)).error().expected == std::string_view("a finite number"));
+  }
+  // out of range: double_ already fails; float_ would round 1e39 to inf, finite_float fails
+  CHECK(!nm::double_(in("1e999")) && !nm::finite_double(in("1e999")));
+  CHECK(nm::float_(in("1e39"))->value == std::numeric_limits<float>::infinity());
+  CHECK(!nm::finite_float(in("1e39")));
+}
+
+// std::uint8_t buffers (a std::vector or std::array of bytes) parse like std::byte ones.
+static void test_uint8_buffers() {
+  std::vector<uint8_t> v{0x12, 0x34, 0x56, 0x78};
+  nm::input iv = nm::from(v);
+  CHECK(nm::be_u16(iv)->value == 0x1234);
+  CHECK(nm::be_u32(nm::from(v))->value == 0x12345678u);
+  std::array<uint8_t, 4> a{0x00, 0x01, 0x00, 0x02};
+  CHECK(nm::be_u16(nm::from(a))->value == 0x0001);
+  std::vector<std::byte> vb{std::byte{0x12}, std::byte{0x34}};
+  CHECK(nm::be_u16(nm::from(vb))->value == 0x1234);
+}
+
 static void test_bits() {
   // 0b1010'1100, 0b0101'0011
   const uint8_t bb[] = {0xac, 0x53};
@@ -313,6 +355,40 @@ static void test_strct() {
 
   auto inc = nm::strct<vlan_tag>()(nm::streaming(nm::from(vt, 2)));
   CHECK(!inc && inc.error().kind == nm::errk::incomplete && inc.error().needed == 2);
+}
+
+// std::array<described, N> at a non-zero byte offset: every element must decode from its own
+// 3 bytes (guards the offset arithmetic of the array branch, strct and overlay alike)
+static void test_array_of_described_at_offset() {
+  static_assert(nm::wire_size_v<hop_msg> == 12);
+  const uint8_t hm[] = {0xBE, 0xEF,                          // tag
+                        0x01, 0xBB, 0x11,                    // hops[0]: port 0x01bb, ttl 0x11
+                        0x02, 0x00, 0x22,                    // hops[1]: port 0x0200, ttl 0x22
+                        0x03, 0xCC, 0x33,                    // hops[2]: port 0x03cc, ttl 0x33
+                        0x7A};                               // end
+  const uint16_t want_port[3] = {0x01bb, 0x0200, 0x03cc};
+  const uint8_t want_ttl[3] = {0x11, 0x22, 0x33};
+
+  auto r = nm::strct<hop_msg>()(nm::from(hm, sizeof hm));
+  CHECK(r && r->rest.size() == 0);
+  if (r) {
+    CHECK(uint16_t(r->value.tag) == 0xBEEF && r->value.end == 0x7A);
+    for (std::size_t i = 0; i < 3; ++i) {
+      CHECK(uint16_t(r->value.hops[i].port) == want_port[i]);
+      CHECK(r->value.hops[i].ttl == want_ttl[i]);
+    }
+  }
+
+  auto ov = nm::overlay<hop_msg>()(nm::from(hm, sizeof hm));
+  CHECK(ov && ov->value.raw().size() == 12);
+  if (ov) {
+    const hop_msg m = ov->value.to_struct();
+    for (std::size_t i = 0; i < 3; ++i) {
+      CHECK(uint16_t(m.hops[i].port) == want_port[i]);
+      CHECK(m.hops[i].ttl == want_ttl[i]);
+    }
+    CHECK(m.end == 0x7A);
+  }
 }
 
 static void test_view() {
@@ -754,8 +830,11 @@ int main() {
   test_multi();
   test_modifiers();
   test_numbers();
+  test_uint8_buffers();
+  test_finite_numbers();
   test_bits();
   test_strct();
+  test_array_of_described_at_offset();
   test_view();
   test_schema();
   test_soa();

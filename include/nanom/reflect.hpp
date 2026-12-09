@@ -346,6 +346,7 @@ struct wire<std::array<U, N>> {
   static constexpr bool is_bits = false;
   using decoded = std::array<typename wire<U>::decoded, N>;
   static_assert(!wire<U>::is_bits, "arrays of bit fields are not supported");
+  static_assert(wire<U>::bits % 8 == 0, "nanom: array elements must be a whole number of bytes");
 };
 template <Described T>
   requires(!CustomWireCodec<T>)
@@ -425,9 +426,6 @@ template <class E, std::size_t N>
 struct is_byte_array<std::array<E, N>>
     : std::bool_constant<std::is_integral_v<E> && sizeof(E) == 1> {};
 template <class T> constexpr bool is_byte_array_v = is_byte_array<T>::value;
-
-template <class F>
-NANOM_HD constexpr F assign_field(const std::byte* p, std::size_t bitoff, std::endian dflt);
 
 template <class F, std::size_t BitOff>
 NANOM_HD NANOM_ALWAYS_INLINE constexpr typename wire<F>::decoded decode_field_at(const std::byte* p,
@@ -546,96 +544,10 @@ NANOM_HD NANOM_ALWAYS_INLINE constexpr typename wire<F>::decoded decode_field_at
     D out{};
     constexpr std::size_t eb = wire<E>::bits;
     for (std::size_t i = 0; i < out.size(); ++i)
-      out[i] = decode_field<E>(p, BitOff + i * eb, dflt);
+      out[i] = decode_field_at<E, 0>(p + BitOff / 8 + i * (eb / 8), dflt);
     return out;
   } else {  // nested described struct
     return decode_struct_at<F, BitOff>(p, dflt);
-  }
-}
-
-/// Decode one field value from wire bytes. `p` points at the struct start;
-/// bitoff is the field's bit offset from p. Used by both strct() and view<T>.
-template <class F>
-NANOM_HD constexpr typename wire<F>::decoded decode_field(const std::byte* p, std::size_t bitoff,
-                                                 std::endian dflt) {
-  using D = typename wire<F>::decoded;
-  if constexpr (CustomWireCodec<F>) {
-    using W = typename wire_codec<std::remove_cvref_t<F>>::wire_type;
-    return wire_codec<std::remove_cvref_t<F>>::decode(decode_field<W>(p, bitoff, dflt));
-  } else if constexpr (std::integral<F> || std::floating_point<F>) {
-    using U = uint_for_bytes<sizeof(F)>;
-    return std::bit_cast<F>(load_uint_bytes<U>(p + bitoff / 8, dflt));
-  } else if constexpr (requires { F::order; F::bits; }) {  // ubits / ibits
-    using VT = typename F::value_type;
-    constexpr unsigned N = F::bits;
-    std::uint64_t raw;
-    if constexpr (F::order == bit_order::msb0 && (7u + N) <= 64u) {
-      // fast path: load the covering bytes as one big-endian word and
-      // shift+mask — O(bytes) instead of read_bits' O(bits) loop.
-      const std::byte* q = p + bitoff / 8;
-      const unsigned startbit = unsigned(bitoff % 8);
-      const unsigned nbytes = (startbit + N + 7) / 8;
-      std::uint64_t w = 0;
-      for (unsigned i = 0; i < nbytes; ++i) w = (w << 8) | std::uint8_t(q[i]);
-      const unsigned shift = nbytes * 8 - startbit - N;
-      raw = (w >> shift) & (~std::uint64_t(0) >> (64 - N));
-    } else if constexpr (F::order == bit_order::lsb0 && (7u + N) <= 64u) {
-      // symmetric O(bytes) fast path for little-endian bit fields
-      const std::byte* q = p + bitoff / 8;
-      const unsigned startbit = unsigned(bitoff % 8);
-      const unsigned nbytes = (startbit + N + 7) / 8;
-      std::uint64_t w = 0;
-      for (unsigned i = 0; i < nbytes; ++i) w |= std::uint64_t(std::uint8_t(q[i])) << (8 * i);
-      raw = (w >> startbit) & (~std::uint64_t(0) >> (64 - N));
-    } else {
-      input fake{p + bitoff / 8, p + (bitoff + N + 7) / 8, p};
-      raw = read_bits(bit_input{fake, bitoff % 8}, N, F::order)->value;
-    }
-    if constexpr (std::is_signed_v<VT>) {
-      using UV = std::make_unsigned_t<VT>;
-      UV u = UV(raw);
-      const UV sign = UV(1) << (N - 1);
-      if (u & sign) u |= ~((sign << 1) - 1);          // sign-extend
-      return std::bit_cast<VT>(u);
-    } else {
-      return VT(raw);
-    }
-  } else if constexpr (requires { F::wire_bytes; F::order; typename F::value_type; }) {  // be_uint / le_uint
-    using U = typename F::value_type;
-    constexpr std::size_t B = F::wire_bytes;
-    if constexpr (B == sizeof(U)) {
-      return load_uint_bytes<U>(p + bitoff / 8, F::order);
-    } else {
-      const std::byte* q = p + bitoff / 8;
-      U u = 0;
-      if constexpr (F::order == std::endian::big)
-        for (std::size_t i = 0; i < B; ++i) u = U((u << 8) | std::uint8_t(q[i]));
-      else
-        for (std::size_t i = 0; i < B; ++i) u = U(u | (U(std::uint8_t(q[i])) << (8 * i)));
-      return u;
-    }
-  } else if constexpr (requires { F::order; typename F::value_type; }) {  // be/le
-    using T = typename F::value_type;
-    using U = uint_for_bytes<sizeof(T)>;
-    return std::bit_cast<T>(load_uint_bytes<U>(p + bitoff / 8, F::order));
-  } else if constexpr (is_byte_array_v<F>) {
-    D out{};
-    if consteval {
-      for (std::size_t i = 0; i < out.size(); ++i)
-        out[i] = static_cast<typename D::value_type>(p[bitoff / 8 + i]);
-    } else {
-      std::memcpy(out.data(), p + bitoff / 8, out.size());
-    }
-    return out;
-  } else if constexpr (is_std_array_v<F>) {
-    using E = typename F::value_type;
-    D out{};
-    constexpr std::size_t eb = wire<E>::bits;
-    for (std::size_t i = 0; i < out.size(); ++i)
-      out[i] = decode_field<E>(p, bitoff + i * eb, dflt);
-    return out;
-  } else {  // nested described struct
-    return decode_struct_at<F, 0>(p + bitoff / 8, dflt);
   }
 }
 
@@ -669,50 +581,12 @@ NANOM_HD NANOM_ALWAYS_INLINE constexpr F assign_field_at(const std::byte* p, std
     F out{};
     constexpr std::size_t eb = wire<E>::bits;
     for (std::size_t i = 0; i < out.size(); ++i)
-      out[i] = assign_field<E>(p, BitOff + i * eb, dflt);
+      out[i] = assign_field_at<E, 0>(p + BitOff / 8 + i * (eb / 8), dflt);
     return out;
   } else if constexpr (std::integral<F> || std::floating_point<F>) {
     return decode_field_at<F, BitOff>(p, dflt);
   } else {  // nested described struct
     return decode_struct_at<F, BitOff>(p, dflt);
-  }
-}
-
-/// Like decode_field, but produces the FIELD type (runtime bitoff overload for arrays).
-template <class F>
-NANOM_HD constexpr F assign_field(const std::byte* p, std::size_t bitoff, std::endian dflt) {
-  if constexpr (CustomWireCodec<F>) {
-    return decode_field<F>(p, bitoff, dflt);
-  } else if constexpr (requires(F f) { f.raw; typename F::value_type; }) {  // be/le: copy raw
-    F out;
-    if consteval {
-      for (std::size_t i = 0; i < out.raw.size(); ++i) out.raw[i] = p[bitoff / 8 + i];
-    } else {
-      std::memcpy(out.raw.data(), p + bitoff / 8, out.raw.size());
-    }
-    return out;
-  } else if constexpr (requires { F::order; F::bits; }) {  // ubits/ibits
-    return F{decode_field<F>(p, bitoff, dflt)};
-  } else if constexpr (is_byte_array_v<F>) {
-    F out{};
-    if consteval {
-      for (std::size_t i = 0; i < out.size(); ++i)
-        out[i] = static_cast<typename F::value_type>(p[bitoff / 8 + i]);
-    } else {
-      std::memcpy(out.data(), p + bitoff / 8, out.size());
-    }
-    return out;
-  } else if constexpr (is_std_array_v<F>) {
-    using E = typename F::value_type;
-    F out{};
-    constexpr std::size_t eb = wire<E>::bits;
-    for (std::size_t i = 0; i < out.size(); ++i)
-      out[i] = assign_field<E>(p, bitoff + i * eb, dflt);
-    return out;
-  } else if constexpr (std::integral<F> || std::floating_point<F>) {
-    return decode_field<F>(p, bitoff, dflt);
-  } else {  // nested described struct
-    return decode_struct_at<F, 0>(p + bitoff / 8, dflt);
   }
 }
 

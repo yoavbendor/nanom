@@ -111,6 +111,7 @@ concept parser_of = nm::Parser<P> && std::same_as<nm::parsed_t<P>, T>;
 namespace nom_surface {
 API_SAME("from(string_view) -> input", decltype(nm::from(std::string_view{})), nm::input);
 API_SAME("from(span) -> input", decltype(nm::from(std::span<const std::byte>{})), nm::input);
+API_SAME("from(span<const uint8_t>) -> input", decltype(nm::from(std::span<const std::uint8_t>{})), nm::input);
 #if !NANOM_STRICT  // the strict profile removes the raw-pointer entry (tests/strict_neg proves it)
 API_SAME("from(ptr, len)", decltype(nm::from(static_cast<const void*>(nullptr), std::size_t{})), nm::input);
 #endif
@@ -183,6 +184,14 @@ API("combinators", parser_of<decltype(nm::map(nm::u8, [](std::uint8_t v) { retur
         nm::Parser<decltype(nm::eof)> && nm::Parser<decltype(nm::rest)> && nm::Parser<decltype(nm::rest_len)> &&
         parser_of<decltype(nm::context("label", nm::u8)), std::uint8_t>);
 API("parser | adaptor pipes (context)", nm::Parser<decltype(nm::u8 | nm::context("x"))>);
+API_SAME("parse(p, buf) / try_parse(p, buf): the whole buffer, the value itself",
+         decltype(nm::parse(nm::u8, std::declval<std::span<const std::byte>&>())), nm::expected<std::uint8_t, nm::error>);
+API_SAME("try_parse", decltype(nm::try_parse(nm::u8, std::declval<std::span<const std::byte>&>())), std::optional<std::uint8_t>);
+API("with_crc(body, crc_p, fn) / with_crc<Crc>(body, crc_p) / pipe forms: a checked CRC trailer",
+    parser_of<decltype(nm::with_crc(nm::u8, nm::be_u32, [](std::span<const std::byte>) { return 0u; })), std::uint8_t> &&
+        parser_of<decltype(nm::with_crc<nm::crc32>(nm::u8, nm::be_u32)), std::uint8_t> &&
+        parser_of<decltype(nm::u8 | nm::with_crc<nm::crc32>(nm::be_u32)), std::uint8_t> &&
+        parser_of<decltype(nm::u8 | nm::with_crc(nm::be_u32, [](std::span<const std::byte>) { return 0u; })), std::uint8_t>);
 // numbers
 API("binary numbers", parser_of<decltype(nm::u8), std::uint8_t> && parser_of<decltype(nm::i8), std::int8_t> &&
         parser_of<decltype(nm::be_u16), std::uint16_t> && parser_of<decltype(nm::be_u24), std::uint32_t> &&
@@ -204,6 +213,7 @@ API("variable-length integers", parser_of<decltype(nm::uleb128()), std::uint64_t
 API("text numbers", parser_of<decltype(nm::dec<std::uint32_t>()), std::uint32_t> &&
         parser_of<decltype(nm::hex<std::uint32_t>()), std::uint32_t> && parser_of<decltype(nm::float_), float> &&
         parser_of<decltype(nm::double_), double>);
+API("finite text numbers", parser_of<decltype(nm::finite_float), float> && parser_of<decltype(nm::finite_double), double>);
 // bits
 API("bits / bseq / take_bits / tag_bits / bool_bit / bit_order", nm::Parser<decltype(nm::bits(nm::bseq(nm::take_bits<std::uint8_t>(4), nm::take_bits<std::uint8_t>(4, nm::bit_order::lsb0))))> &&
         nm::Parser<decltype(nm::bits(nm::tag_bits(0xA, 4)))> && nm::Parser<decltype(nm::bits(nm::bool_bit()))>);
@@ -311,6 +321,8 @@ API("soa<T> API (push, columns, rows, chunks, chunk_at, for_each_chunk, col / as
 // =====================================================================================
 namespace sink_surface {
 API("byte_sink concept", nm::byte_sink<nm::vector_sink> && nm::byte_sink<nm::span_sink> && nm::byte_sink<nm::counting_sink>);
+API("patchable_sink concept: pos / reserve_at / span_at", nm::patchable_sink<nm::vector_sink> && nm::patchable_sink<nm::span_sink> &&
+        !nm::patchable_sink<nm::counting_sink>);
 struct my_sink {
   bool put(const std::byte*, std::size_t) { return true; }
 };
@@ -320,6 +332,7 @@ API("vector_sink{&vec} / span_sink{span}.used/.written() / counting_sink.count",
   nm::span_sink{s};
   { nm::span_sink{s}.used } -> std::convertible_to<std::size_t>;
   { nm::span_sink{s}.written() } -> std::same_as<std::span<std::byte>>;
+  { nm::span_sink{s}.pos() } -> std::convertible_to<std::size_t>;
   { nm::counting_sink{}.count } -> std::convertible_to<std::size_t>;
 });
 API("encode_error{what, message, field}", requires(nm::encode_error e) { e.what; e.message; e.field; });
@@ -371,6 +384,7 @@ API("rules: magic / sized_by / counted_by / present_if / variant_on / until / of
   nm::sized_by<"body", "len">([](std::size_t n) { return n; }, [](std::size_t n) { return n; });
   nm::counted_by<"body", "len">();
   nm::present_if<"body">([](const api_rec&) { return true; });
+  nm::present_if_flag<"body", "tag">(0x01);
   nm::variant_on<"body", "tag">(1, 2);
   nm::until<"name">();
   nm::offset_of<"name", "off">([](std::size_t n) { return n; }, [](std::size_t n) { return n; });
@@ -378,6 +392,7 @@ API("rules: magic / sized_by / counted_by / present_if / variant_on / until / of
 API("parse_record<T>() is a Parser", nm::Parser<decltype(nm::parse_record<api_rec>())>);
 API_SAME("emit_record(v, sink) / record_size(v)", decltype(nm::record_size(std::declval<const api_rec&>())),
          nm::expected<std::size_t, nm::encode_error>);
+API("nc::put_record(v) is a Crafter", nc::Crafter<decltype(nc::put_record(std::declval<const api_rec&>()))>);
 }  // namespace record_surface
 
 // =====================================================================================
@@ -411,6 +426,11 @@ API_SAME("write(crafter, sink)", decltype(nc::write(std::declval<const Bytes&>()
          nm::expected<std::size_t, nm::encode_error>);
 API_SAME("size_of(crafter)", decltype(nc::size_of(std::declval<const Bytes&>())), nm::expected<std::size_t, nm::encode_error>);
 API_SAME("to_vector(crafter)", decltype(nc::to_vector(std::declval<const Bytes&>())), nm::expected<std::vector<std::byte>, nm::encode_error>);
+API("with_crc(body, put, fn) / with_crc<Crc>(body, put) / pipe forms: a CRC trailer",
+    nc::Crafter<decltype(nc::with_crc(std::declval<Bytes>(), nc::put_be32, [](std::span<const std::byte>) { return 0u; }))> &&
+        nc::Crafter<decltype(nc::with_crc<nm::crc32>(std::declval<Bytes>(), nc::put_be32))> &&
+        nc::Crafter<decltype(std::declval<Bytes>() | nc::with_crc<nm::crc32>(nc::put_be32))> &&
+        nc::Crafter<decltype(std::declval<Bytes>() | nc::with_crc(nc::put_be32, [](std::span<const std::byte>) { return 0u; }))>);
 // craft_values.hpp (included by craft.hpp): the writers of the remaining value parsers
 API("put_{be,le}_f{32,64}", nc::Crafter<decltype(nc::put_be_f32(1.f))> && nc::Crafter<decltype(nc::put_le_f32(1.f))> &&
         nc::Crafter<decltype(nc::put_be_f64(1.0))> && nc::Crafter<decltype(nc::put_le_f64(1.0))>);
@@ -436,6 +456,11 @@ using bsp = std::span<const std::byte>;
 [[maybe_unused]] constexpr std::uint16_t (*range_checksum)(std::span<const bsp>) = &nm::inet::checksum;
 [[maybe_unused]] constexpr bool (*verify1)(bsp) = &nm::inet::verify;
 [[maybe_unused]] constexpr bool (*verify_sg)(std::initializer_list<bsp>) = &nm::inet::verify;
+// std::uint8_t spans (std::vector<std::uint8_t> converts to them)
+using u8sp = std::span<const std::uint8_t>;
+[[maybe_unused]] constexpr std::uint16_t (*u8_checksum)(u8sp) = &nm::inet::checksum;
+[[maybe_unused]] constexpr bool (*u8_verify)(u8sp) = &nm::inet::verify;
+[[maybe_unused]] constexpr std::uint32_t (*u8_crc32)(u8sp) = &nm::crc32::compute;
 [[maybe_unused]] constexpr std::array<std::byte, 12> (*ph4)(const std::array<std::uint8_t, 4>&,
                                                             const std::array<std::uint8_t, 4>&, std::uint8_t,
                                                             std::uint16_t) = &nm::inet::pseudo_header_v4;

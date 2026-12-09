@@ -164,6 +164,8 @@ class sum {
     return *this;
   }
   NANOM_CSUM_INLINE constexpr sum& add(std::span<const std::byte> bytes) noexcept { return add<const std::byte>(bytes); }
+  /// std::uint8_t bytes (and std::vector<std::uint8_t>, which converts to the span).
+  NANOM_CSUM_INLINE constexpr sum& add(std::span<const std::uint8_t> bytes) noexcept { return add<const std::uint8_t>(bytes); }
   constexpr sum& add(std::string_view s) noexcept { return add(std::span<const char>(s.data(), s.size())); }
   /// Add one big-endian 16-bit word at the current (even) position.
   constexpr sum& add16(std::uint16_t w) noexcept {
@@ -198,6 +200,10 @@ constexpr std::uint16_t checksum(std::span<B> bytes) noexcept {
 NANOM_CSUM_INLINE constexpr std::uint16_t checksum(std::span<const std::byte> bytes) noexcept {
   return sum{}.add(bytes).checksum();
 }
+/// std::uint8_t bytes, including a std::vector<std::uint8_t> (the template above cannot deduce from a vector).
+NANOM_CSUM_INLINE constexpr std::uint16_t checksum(std::span<const std::uint8_t> bytes) noexcept {
+  return sum{}.add(bytes).checksum();
+}
 constexpr std::uint16_t checksum(std::string_view bytes) noexcept { return sum{}.add(bytes).checksum(); }
 /// Checksum over several runs taken as one logical buffer (scatter/gather; any lengths).
 constexpr std::uint16_t checksum(std::initializer_list<std::span<const std::byte>> parts) noexcept {
@@ -212,6 +218,7 @@ constexpr std::uint16_t checksum(std::span<const std::span<const std::byte>> par
 }
 /// True if `bytes` (which include the stored checksum) verify.
 constexpr bool verify(std::span<const std::byte> bytes) noexcept { return sum{}.add(bytes).verifies(); }
+constexpr bool verify(std::span<const std::uint8_t> bytes) noexcept { return sum{}.add(bytes).verifies(); }
 constexpr bool verify(std::initializer_list<std::span<const std::byte>> parts) noexcept {
   sum s;
   for (auto p : parts) s.add(p);
@@ -361,6 +368,7 @@ class crc {
     return *this;
   }
   constexpr crc& update(std::span<const std::byte> bytes) noexcept { return update<const std::byte>(bytes); }
+  constexpr crc& update(std::span<const std::uint8_t> bytes) noexcept { return update<const std::uint8_t>(bytes); }
   constexpr crc& update(std::string_view s) noexcept { return update(std::span<const char>(s.data(), s.size())); }
   constexpr crc& update(std::uint8_t byte) noexcept {
     reg_ = run(reg_, &byte, 1);
@@ -376,6 +384,9 @@ class crc {
     return crc{}.update(bytes).value();
   }
   [[nodiscard]] static constexpr value_type compute(std::span<const std::byte> bytes) noexcept {
+    return crc{}.update(bytes).value();
+  }
+  [[nodiscard]] static constexpr value_type compute(std::span<const std::uint8_t> bytes) noexcept {
     return crc{}.update(bytes).value();
   }
   [[nodiscard]] static constexpr value_type compute(std::string_view s) noexcept { return crc{}.update(s).value(); }

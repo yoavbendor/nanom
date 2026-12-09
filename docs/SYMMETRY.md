@@ -13,8 +13,8 @@ ctest and a CI step) fails if a read header has no row here, or if a test named 
 | `nanom/nom.hpp`: `seq`, `pair`, `many0`, `count`, `length_data`, `length_count`, `alt`, `cond`, `verify` | `+`, `each`, `prefixed_with`, `each_counted`, `put_variant`, `when`; checks are the caller's | `nanom_craft_values_tests`, `recipes` | **two-way** |
 | `nanom/reflect.hpp`: `strct<T>`, `overlay<T>`, bit fields, nested structs | `put_struct`, `to_bytes`, `emit`, `overlay_mut<T>` (`emit.hpp`) | `nanom_emit_tests`, `emit_fuzz`, `symmetry` | **two-way** |
 | `nanom/nanom26.hpp`, `nanom/describe_macro.hpp`: the struct description itself | the same description drives both directions | `nanom_emit_tests` | **two-way** |
-| `nanom/record.hpp`: magic, optional, length- and count-prefixed fields, tagged unions, terminators, offsets | `emit_record`, `record_size` | `nanom_extensions_tests`, `nanom_record_tests`, `recipes` | **two-way** |
-| `nanom/checksum.hpp`: CRCs, Internet checksum | the same functions; `computed<T>` fills fields, `nm::keep<"f">()` writes wrong ones on purpose | `nanom_checksum_tests`, `nanom_craft_values_tests` | **two-way** |
+| `nanom/record.hpp`: magic, optional, length- and count-prefixed fields, tagged unions, terminators, offsets | `emit_record`, `record_size`, `nc::put_record` (a crafter); `present_if_flag` sets its flag bits on write | `nanom_extensions_tests`, `nanom_record_tests`, `recipes` | **two-way** |
+| `nanom/checksum.hpp`: CRCs, Internet checksum; a CRC trailer read with `nm::with_crc` | the same functions; `nc::with_crc` writes the trailer; `computed<T>` fills fields, `nm::keep<"f">()` writes wrong ones on purpose | `nanom_checksum_tests`, `nanom_craft_values_tests` | **two-way** |
 | `nanom/framing.hpp`: COBS, SLIP, HDLC | the encoders in the same header | `nanom_extensions_tests` | **two-way** |
 | `nanom/testing.hpp` | round-trip property tests for described structs | `nanom_extensions_tests` | **two-way** |
 | `nanom/nanom.hpp`, `nanom/prelude.hpp`, `nanom/generation.hpp` | infrastructure: the umbrella header, configuration, buffer lifetime tracking | | n/a |

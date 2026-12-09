@@ -41,8 +41,9 @@ jobs:
 
       - name: add machine-readable + drop-in artifacts to the site
         run: |
-          python3 tools/amalgamate.py --out site/nanom-single.hpp   # Godbolt / drop-in payload
+          python3 tools/amalgamate.py --with-writers --out site/nanom-single.hpp   # Godbolt / drop-in payload
           python3 tools/gen_llms.py --out site/llms-full.txt --single site/nanom-single.hpp
+          python3 tools/gen_llms.py --mini --out site/llms-mini.txt     # small models: no source
           cp llms.txt site/llms.txt                                 # curated index (llmstxt.org)
 
       - name: deploy to gh-pages (preserve dev/bench/ from the benchmark action)

@@ -122,51 +122,50 @@ for bytes in pieces, `nm::crc32{}.update(a).update(b).value()`.
 <!-- snippet: tests/recipes.cpp#crc_trailer -->
 ```cpp
 // payload_len(be16) payload crc32(be32) — the CRC covers the length and the payload
-auto checked_frame = nm::verify(
-    nm::pair(nm::recognize(nm::length_data(nm::be_u16)), nm::be_u32),
-    [](const auto& p) {
-      std::span<const std::byte> covered(p.first.data(), p.first.size());
-      return p.second == nm::crc32::compute(covered);
-    });
+auto checked_frame = nm::with_crc<nm::crc32>(nm::length_data(nm::be_u16), nm::be_u32);  // yields the payload
 
 auto craft_checked(std::span<const std::byte> payload) {
-  auto body = nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16));
-  return nc::to_vector(nc::put_bytes(*body) + nc::put_be32(nm::crc32::compute(*body)));
+  return nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16) |
+                       nc::with_crc<nm::crc32>(nc::put_be32));
 }
 ```
 
-## Chunk stream
+## Chunk stream (PNG reader and writer)
 
 A signature, then chunks until the end: `flat_map` reads the length and builds the parser for the
-rest of the chunk, `verify` checks its CRC, and `many0` + `all_consuming` take chunks to the end of
-the input. The crafter is the same layout with `put_*`.
+rest of the chunk, `many0` + `all_consuming` take chunks to the end of the input. The CRC covers only
+part of each chunk (type and data, not the length), so `with_crc` wraps exactly that part, on both
+sides: the parser checks it, the crafter computes it while writing. `nc::each` writes a list of
+chunks known only at run time. Do not compute the CRC yourself and `put_be32` it: `with_crc` cannot
+get the covered range wrong.
 
 <!-- snippet: tests/recipes.cpp#chunk_stream -->
 ```cpp
-// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32),
-// the CRC over type and data
+// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32).
+// The CRC covers type and data but not the length, so with_crc wraps exactly those, both ways.
 constexpr std::string_view png_sig{"\x89PNG\r\n\x1a\n", 8};
 struct png_chunk {
   std::string_view type;
   nm::bytes data;
 };
-inline std::span<const std::byte> as_span(nm::bytes b) { return {b.data(), b.size()}; }
 
 auto chunk_parser = nm::flat_map(nm::be_u32, [](std::uint32_t n) {
-  auto body = nm::verify(nm::seq(nm::take(4), nm::take(n), nm::be_u32), [](const auto& t) {
-    auto& [type, data, crc] = t;
-    return crc == nm::crc32{}.update(as_span(type)).update(as_span(data)).value();
-  });
-  return nm::map(body, [](const auto& t) { return png_chunk{nm::as_str(std::get<0>(t)), std::get<1>(t)}; });
+  auto type_data = nm::with_crc<nm::crc32>(nm::pair(nm::take(4), nm::take(n)), nm::be_u32);
+  return nm::map(type_data, [](const auto& p) { return png_chunk{nm::as_str(p.first), p.second}; });
 });
 auto png_parser = nm::all_consuming(nm::preceded(nm::tag(png_sig), nm::many0(chunk_parser)));
 
+// writer: the same layout; with_crc appends the CRC of the bytes it wraps
 auto craft_chunk(std::string_view type, std::span<const std::byte> data) {
-  const auto crc = nm::crc32{}.update(std::as_bytes(std::span(type))).update(data).value();
-  return nc::put_be32(std::uint32_t(data.size())) + nc::put_lit(type) + nc::put_bytes(data) +
-         nc::put_be32(crc);
+  return nc::put_be32(std::uint32_t(data.size())) +
+         ((nc::put_lit(type) + nc::put_bytes(data)) | nc::with_crc<nm::crc32>(nc::put_be32));
 }
-// usage: nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + craft_chunk("IEND", {}))
+// a whole file from a list of chunks known only at run time
+auto craft_png(std::span<const png_chunk> chunks) {
+  return nc::to_vector(nc::put_lit(png_sig) +
+                       nc::each(chunks, [](const png_chunk& c) { return craft_chunk(c.type, c.data); }));
+}
+// usage: craft_png(chunks), or nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + ...)
 ```
 
 ## Computed length and checksum
@@ -196,7 +195,7 @@ auto craft_msg(std::string_view text) {   // header + payload, length and csum c
   return nc::to_vector(nc::put_lit(text) | nc::framed_by(msg_hdr{0xCAFE, 0, 0}));
 }
 bool msg_is_valid(std::span<const std::byte> wire) {   // reading side: check them
-  return nm::verify_computed<msg_hdr>(wire.first(6), nm::emit_ctx{wire.subspan(6)});
+  return nm::verify_computed<msg_hdr>(wire, nm::emit_ctx{wire.subspan(nm::wire_size_v<msg_hdr>)});
 }
 ```
 
@@ -210,7 +209,7 @@ frame that is wrong in exactly one field.
 // Negative testing: craft a valid frame, then break one field on purpose.
 std::vector<std::byte> craft_bad_checksum() {
   auto wire = *craft_msg("hello");
-  auto hdr = nm::overlay_mut<msg_hdr>(std::span(wire).first(6));
+  auto hdr = nm::overlay_mut<msg_hdr>(std::span(wire));
   (void)hdr->set<"csum">(0xDEAD);         // in place, nothing else changes
   return wire;                            // msg_is_valid(wire) == false
 }
@@ -277,7 +276,7 @@ auto craft_udp_ipv4(std::array<std::uint8_t, 4> src, std::array<std::uint8_t, 4>
 
 // Negative test: a datagram from craft_udp_ipv4 with its IPv4 checksum off by one, the rest intact.
 std::vector<std::byte> with_bad_ip_checksum(std::vector<std::byte> wire) {
-  auto ip = nm::overlay_mut<ipv4_header>(std::span(wire).first(20));
+  auto ip = nm::overlay_mut<ipv4_header>(std::span(wire));
   (void)ip->set<"checksum">(std::uint16_t(ip->get<"checksum">() + 1));   // patched in place
   return wire;
 }
@@ -294,7 +293,7 @@ nm::result<ipv4_packet> parse_ipv4(nm::input in) {
   if (h->value.version != 4 || hlen < 20 || total < hlen) return nm::make_err(in, "IPv4: version 4, IHL >= 5");
   auto header = nm::take(hlen)(in);                       // the whole header, options included
   if (!header) return nm::unexp(header.error());
-  if (!nm::inet::verify(std::span<const std::byte>(header->value.data(), hlen)))
+  if (!nm::inet::verify(header->value))
     return nm::make_err(in.advance(10), "IPv4 header checksum");
   auto payload = nm::take(total - hlen)(header->rest);   // bytes after total_length stay in rest
   if (!payload) return nm::unexp(payload.error());
@@ -315,7 +314,7 @@ NANOM_DESCRIBE(ext_info, timestamp);
 
 struct sensor_pkt {                       // a variable-length record, described once
   std::array<std::uint8_t, 2>   sync;     // always AA 55
-  std::uint8_t                  flags;    // bit 0: ext present
+  std::uint8_t                  flags;    // bit 0: ext present (set for you)
   nm::be<std::uint16_t>         payload_len;
   std::uint8_t                  count;
   std::optional<ext_info>       ext;
@@ -327,18 +326,14 @@ NANOM_DESCRIBE(sensor_pkt, sync, flags, payload_len, count, ext, payload, sample
 template <> struct nm::record_rules<sensor_pkt> {
   static constexpr auto rules = std::tuple{
       nm::magic<"sync">(std::array<std::uint8_t, 2>{0xAA, 0x55}),
-      nm::present_if<"ext">([](const sensor_pkt& p) { return (p.flags & 1u) != 0; }),
+      nm::present_if_flag<"ext", "flags">(0x01),
       nm::sized_by<"payload", "payload_len">(),
       nm::counted_by<"samples", "count">()};
 };
 
-// both directions from the same description; magic, payload_len and count are filled in for you
+// both directions from the same description; sync, flags, payload_len and count are filled in for you
 auto sensor_parser = nm::parse_record<sensor_pkt>();
-auto craft_sensor(const sensor_pkt& p) {
-  std::vector<std::byte> out;
-  nm::vector_sink sink{&out};
-  return nm::emit_record(p, sink) ? std::optional(out) : std::nullopt;
-}
+auto craft_sensor(const sensor_pkt& p) { return nc::to_vector(nc::put_record(p)); }
 ```
 
 Tagged unions, terminated strings and lists, nested records and offsets are rules too:
@@ -378,44 +373,37 @@ template <> struct nm::record_rules<framed_msg> {
 
 ## Record with a CRC trailer
 
-A CRC over a record is not a record rule. Wrap the record parser in `consumed(p)`, which yields
-the bytes `p` read along with its value, and check the CRC over those bytes with `verify`. To
-write, emit the record, then append the CRC of what was emitted.
+A CRC over a record is not a record rule: wrap the record in `with_crc`. `nm::with_crc<Crc>(p, crc_p)`
+runs `p`, reads the stored CRC with `crc_p`, checks it over exactly the bytes `p` read and yields
+`p`'s value. On the write side, `nc::put_record(v)` makes the record a crafter and
+`| nc::with_crc<Crc>(nc::put_le16)` appends the CRC of what it wrote. `present_if_flag` keeps the
+flag bit in step with the optional field for you.
 
 <!-- snippet: tests/recipes.cpp#record_crc -->
 ```cpp
 // sync AA 55, then a record, then CRC-16/MODBUS over the record, little-endian
 struct telemetry {
   std::uint8_t node;
-  std::uint8_t flags;                               // bit 0: timestamp present (keep it in step)
+  std::uint8_t flags;                               // bit 0: timestamp present (set for you)
   std::optional<nm::be<std::uint32_t>> timestamp;
-  std::uint8_t count;
+  std::uint8_t count;                               // set for you
   std::vector<nm::be<std::int16_t>> samples;
 };
 NANOM_DESCRIBE(telemetry, node, flags, timestamp, count, samples);
 template <> struct nm::record_rules<telemetry> {
   static constexpr auto rules = std::tuple{
-      nm::present_if<"timestamp">([](const telemetry& r) { return (r.flags & 1u) != 0; }),
+      nm::present_if_flag<"timestamp", "flags">(0x01),
       nm::counted_by<"samples", "count">()};
 };
 
-// consumed(p) yields {the bytes p read, its value}: the CRC is checked over exactly those bytes
-auto telemetry_frame = nm::map(
-    nm::verify(nm::preceded(nm::tag("\xAA\x55"),
-                            nm::pair(nm::consumed(nm::parse_record<telemetry>(std::endian::big)), nm::le_u16)),
-               [](const auto& p) {
-                 const nm::bytes covered = p.first.first;
-                 return p.second == nm::crc16_modbus::compute(std::span<const std::byte>(covered.data(), covered.size()));
-               }),
-    [](const auto& p) { return p.first.second; });
+// with_crc: the record, then a CRC checked over exactly the bytes the record took
+auto telemetry_frame = nm::preceded(
+    nm::tag("\xAA\x55"),
+    nm::with_crc<nm::crc16_modbus>(nm::parse_record<telemetry>(std::endian::big), nm::le_u16));
 
-std::optional<std::vector<std::byte>> craft_telemetry(const telemetry& r) {
-  std::vector<std::byte> body;                      // count is filled in by emit_record
-  nm::vector_sink sink{&body};
-  if (!nm::emit_record(r, sink, std::endian::big)) return std::nullopt;
-  auto out = nc::to_vector(nc::put_lit("\xAA\x55") + nc::put_bytes(body) +
-                           nc::put_le16(nm::crc16_modbus::compute(body)));
-  return out ? std::optional(*out) : std::nullopt;
+auto craft_telemetry(const telemetry& r) {          // the same shape on the write side
+  return nc::to_vector(nc::put_lit("\xAA\x55") +
+                       (nc::put_record(r, std::endian::big) | nc::with_crc<nm::crc16_modbus>(nc::put_le16)));
 }
 ```
 
@@ -485,7 +473,7 @@ allows one final newline, and `all_consuming` rejects anything left over. `doubl
 <!-- snippet: tests/recipes.cpp#csv -->
 ```cpp
 // rows of numbers: "1,-2.5\n3e2,0.25\n" (the last '\n' optional); nothing else is accepted
-auto number   = nm::verify(nm::double_, [](double d) { return std::isfinite(d); });   // from_chars takes inf/nan
+auto number   = nm::finite_double;                       // double_ would also take inf / nan
 auto csv_rows = nm::all_consuming(nm::terminated(
     nm::separated_list1(nm::chr('\n'), nm::separated_list1(nm::chr(','), number)), nm::opt(nm::chr('\n'))));
 // csv_rows(nm::from(text)) -> std::vector<std::vector<double>>

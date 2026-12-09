@@ -31,6 +31,8 @@ passing, so the tasks are known to be solvable.
 | final A | phases 1–6 | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
 | final B | + fixes from A | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
 | final C | + IPv4/UDP, record + CRC, CSV recipes | 8/10 | 8/10 | 10/10 after a library fix | [notes](runs/2026-12-08-final-c/NOTES.md) |
+| Haiku baseline | before the review changes | 9/10 | 9/10 | 10/10 | [results](runs/2026-12-09-haiku-baseline/results.md) |
+| Haiku after | + `parse`/`try_parse`, `with_crc` both ways, `put_record`, `finite_double`, `llms-mini.txt` | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-09-haiku-after/NOTES.md) |
 
 One fresh agent per task, a mid-tier general-purpose coding model, no compiler for attempt 1. The
 notes also score *idiom* (how much of each solution is nanom) and list what is still open. In
@@ -54,6 +56,14 @@ python3 eval/run.py --solutions runs/<date> --json out.json # full results incl.
 The score per task: did attempt 1 compile, did attempt 1 pass, and which attempt first passed. Also
 recorded: whether the solution used nanom at all (`uses_nanom`), and the warning count. Compiler:
 `$CXX` or `g++-13`, `-std=c++23 -Wall -Wextra`.
+
+The `idiom` column is a rough automatic guess at how much of a solution is nanom, taken from the
+last attempt that passed (attempt 1 if none did). It counts nanom identifiers (`nm::`, `nc::`,
+`nanom::`) and lines of hand byte handling (shifts, byte masks, `std::byte` casts; the regexes are
+listed in `eval/run.py`), and reports one of `nanom`, `mixed`, `checksum-only` or `none`, with the
+hand-byte line count in parentheses. It is a heuristic and can disagree with a reader: the hand
+judgement in the run's `NOTES.md` stays the reference, and the summary line `checksum-only or none`
+counts the same thing across a run.
 
 ## What to do with the results
 

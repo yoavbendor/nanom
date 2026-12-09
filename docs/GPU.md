@@ -44,8 +44,8 @@ host: scan (serial) ─► pkt_ref[]  ─copy─►  device: kernel<<<grid>>> {
 The whole overlay/decode call tree is marked `NANOM_HD` (→ `__host__ __device__`
 under a CUDA/HIP compiler, nothing on a host build):
 
-- `input` accessors; `endian_scalar::get/set`; `read_bits`; `decode_field`;
-  `assign_field`; `field_bit_offsets`; `view<T>::get/raw/to_struct`.
+- `input` accessors; `endian_scalar::get/set`; `read_bits`; `decode_field_at`;
+  `assign_field_at`; `field_bit_offsets`; `view<T>::get/raw/to_struct`.
 - `nm::scatter_row` / `detail::scatter_one` and `nm::pkt_ref` in `bulk.hpp`.
 
 These are POD-in/POD-out, allocation-free, exception-free, and touch no globals.

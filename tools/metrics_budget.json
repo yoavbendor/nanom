@@ -17,29 +17,17 @@
    "lines": 57,
    "cc": 24
   },
-  "nanom/craft.hpp::write#10": {
-   "lines": 47,
-   "cc": 18
-  },
   "nanom/craft.hpp::write#7": {
-   "lines": 66,
-   "cc": 24
+   "lines": 55,
+   "cc": 20
   },
   "nanom/dyn.hpp::move": {
    "lines": 33,
    "cc": 17
   },
-  "nanom/emit.hpp::emit_field": {
-   "lines": 64,
-   "cc": 23
-  },
   "nanom/emit.hpp::emit_field_at": {
-   "lines": 63,
-   "cc": 23
-  },
-  "nanom/emit.hpp::recompute#1": {
-   "lines": 66,
-   "cc": 12
+   "lines": 59,
+   "cc": 21
   },
   "nanom/emit.hpp::set_computed": {
    "lines": 39,
@@ -124,10 +112,6 @@
   "nanom/protobuf_encode.hpp::write_message": {
    "lines": 48,
    "cc": 16
-  },
-  "nanom/reflect.hpp::decode_field": {
-   "lines": 81,
-   "cc": 24
   },
   "nanom/reflect.hpp::decode_field_at": {
    "lines": 78,

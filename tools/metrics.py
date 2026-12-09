@@ -6,6 +6,8 @@ Counts only the library (include/). Examples, tests, benches, apps and bindings 
 
   python3 tools/metrics.py              # per-tier table + longest/most complex functions
   python3 tools/metrics.py --markdown   # the README "What's in the box" table
+  python3 tools/metrics.py --check-readme   # fail if README's table (between the metrics markers) is stale
+  python3 tools/metrics.py --write-readme   # rewrite README's table from --markdown
   python3 tools/metrics.py --json       # everything, machine-readable
   python3 tools/metrics.py --check      # CI gate: fail on any NEW over-budget function
   python3 tools/metrics.py --update-budget   # re-record the allow-list (only after shrinking it!)
@@ -32,35 +34,42 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INCLUDE = ROOT / "include"
 BUDGET = ROOT / "tools" / "metrics_budget.json"
+README = ROOT / "README.md"
+BEGIN, END = "<!-- metrics:begin -->", "<!-- metrics:end -->"
 MAX_LINES = 60
 MAX_CC = 15
 
 # Tier of each header (path relative to include/; a trailing '/' matches a whole directory).
-# Side: R = read (parse), W = write (craft/encode), B = both or shared. Keep README's table in sync
-# by pasting `--markdown` output.
+# Side: R = read (parse), W = write (craft/encode), B = both or shared. The second item is README's
+# "you get" text: `--write-readme` regenerates README's table, `--check-readme` (CI) fails on drift.
 TIERS = [
-    ("Core parser", "nom-parallel combinators, runtime composition, disjoint spans", [
+    ("Core parser", "every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers", [
         ("nanom/nom.hpp", "R"), ("nanom/prelude.hpp", "B"), ("nanom/generation.hpp", "B"),
-        ("nanom/nanom.hpp", "B"), ("nanom/dyn.hpp", "R"), ("nanom/segmented.hpp", "R")]),
-    ("Structs & schemas", "describe once: strct/overlay, Arrow/Avro/JSON/CSV, soa<T>, debug, tests", [
+        ("nanom/dyn.hpp", "R"), ("nanom/segmented.hpp", "R")]),
+    ("Structs & schemas", "`strct<T>()` / zero-copy `overlay<T>()`, Arrow / Avro / JSON / CSV, columnar `soa<T>`, Arrow C Data export, `explain<T>()` debugging, round-trip property tests", [
         ("nanom/reflect.hpp", "R"), ("nanom/nanom26.hpp", "B"), ("nanom/describe_macro.hpp", "B"),
         ("nanom/schema.hpp", "R"), ("nanom/soa.hpp", "R"), ("nanom/arrow.hpp", "R"),
         ("nanom/bulk.hpp", "R"), ("nanom/debug.hpp", "R"), ("nanom/testing.hpp", "B")]),
-    ("Write & craft", "emit/patch structs, compose frames, two-way records, CRCs, serial framing", [
+    ("Write & craft", "write structs, a crafter for every parser, compose frames (`+`, `framed_by`, `prefixed_with`, `each`), computed lengths and checksums (or wrong ones on purpose), in-place patching, two-way variable-length records, CRCs, COBS/SLIP/HDLC", [
         ("nanom/sink.hpp", "W"), ("nanom/emit.hpp", "W"), ("nanom/craft.hpp", "W"), ("nanom/craft_values.hpp", "W"),
         ("nanom/record.hpp", "B"), ("nanom/checksum.hpp", "B"), ("nanom/framing.hpp", "B")]),
-    ("Data formats", "Thrift, protobuf, columnar pages, codecs, Parquet/Lance models", [
+    ("Data formats", "Thrift compact and protobuf (read + write), Parquet / Lance metadata, columnar page codecs, Snappy / LZ4, FSST", [
         ("nanom/tagged.hpp", "R"), ("nanom/tagged_encode.hpp", "W"), ("nanom/protobuf.hpp", "R"),
         ("nanom/protobuf_encode.hpp", "W"), ("nanom/columnar.hpp", "R"),
         ("nanom/columnar_encode.hpp", "W"), ("nanom/values.hpp", "R"), ("nanom/codec.hpp", "R"),
         ("nanom/fastlanes.hpp", "R"), ("nanom/fsst.hpp", "R"), ("nanom/fsst_encode.hpp", "W"),
         ("nanom/formats/", "R")]),
-    ("Domain modules", "optional: JSONL/AUTOSAR layouts + E2E, nanom_shark packet suite", [
+    ("Domain modules", "(optional) JSONL layouts and AUTOSAR signals + E2E, `nanom_shark` (PCAP/PCAPNG, L2–L4, defrag, SOME/IP, gPTP, LLDP)", [
         ("nanom/layout.hpp", "B"), ("nanom/layout/", "B"),
         ("nanom_shark/pcap_write.hpp", "W"), ("nanom_shark/fragment.hpp", "W"),
         ("nanom_shark/someip_write.hpp", "W"), ("nanom_shark/lldp_write.hpp", "W"),
         ("nanom_shark/gptp_write.hpp", "W"), ("nanom_shark/", "R")]),
 ]
+
+# Umbrella headers only #include other tiers; they are listed (so --check knows them) but belong to no
+# layer, so their lines are not counted in any row of the table.
+UMBRELLA = [("nanom/nanom.hpp", "includes the read-side tiers; the one-line `#include <nanom/nanom.hpp>`")]
+UMBRELLA_TIER = -1
 
 CTRL = re.compile(r"^\s*(?:}\s*)?(?:if|for|while|switch|else|do|try|catch)\b")
 DECISION = re.compile(r"\b(?:if|for|while|case|catch)\b| && | \|\| | \? ")
@@ -71,6 +80,8 @@ NOT_NAMES = {"if", "for", "while", "switch", "return", "requires", "decltype", "
 
 
 def tier_of(rel: str):
+    if any(rel == pat for pat, _ in UMBRELLA):
+        return UMBRELLA_TIER, "U"
     for ti, (_, _, entries) in enumerate(TIERS):
         for pat, side in entries:
             if rel == pat or (pat.endswith("/") and rel.startswith(pat)):
@@ -188,12 +199,43 @@ def report(files, top):
         print("\nheaders with no tier (add them to TIERS):", ", ".join(unknown))
 
 
-def markdown(files):
-    print("| tier | what | headers | code lines |")
-    print("|---|---|---:|---:|")
+def markdown_text(files) -> str:
+    rows = ["| layer | you get | headers | code lines |", "|---|---|---:|---:|"]
     for ti, (name, what, _) in enumerate(TIERS):
         fs = [f for f in files if f["tier"] == ti]
-        print(f"| {name} | {what} | {len(fs)} | {sum(f['code'] for f in fs):,} |")
+        rows.append(f"| **{name}** | {what} | {len(fs)} | {sum(f['code'] for f in fs):,} |")
+    return "\n".join(rows) + "\n"
+
+
+def markdown(files):
+    print(markdown_text(files), end="")
+
+
+def readme_check(files) -> int:
+    text = README.read_text()
+    if BEGIN not in text or END not in text:
+        print(f"README.md: no {BEGIN} / {END} markers around the metrics table", file=sys.stderr)
+        return 1
+    current = text.split(BEGIN, 1)[1].split(END, 1)[0].strip()
+    if current != markdown_text(files).strip():
+        print("README.md metrics table is out of date with `python3 tools/metrics.py --markdown`.\n"
+              "Run `python3 tools/metrics.py --write-readme` and commit the result.", file=sys.stderr)
+        return 1
+    print("README.md metrics table matches tools/metrics.py --markdown")
+    return 0
+
+
+def readme_write(files) -> int:
+    text = README.read_text()
+    if BEGIN not in text or END not in text:
+        print(f"README.md: add {BEGIN} and {END} around the metrics table first", file=sys.stderr)
+        return 1
+    block = BEGIN + "\n" + markdown_text(files) + END
+    head, rest = text.split(BEGIN, 1)
+    tail = rest.split(END, 1)[1]
+    README.write_text(head + block + tail)
+    print("wrote the metrics table into README.md")
+    return 0
 
 
 def budget_entries(files):
@@ -231,6 +273,8 @@ def main(argv) -> int:
     g.add_argument("--json", action="store_true")
     g.add_argument("--check", action="store_true")
     g.add_argument("--update-budget", action="store_true")
+    g.add_argument("--check-readme", action="store_true")
+    g.add_argument("--write-readme", action="store_true")
     ap.add_argument("--top", type=int, default=10)
     a = ap.parse_args(argv[1:])
     files = collect()
@@ -241,6 +285,10 @@ def main(argv) -> int:
                           "tiers": [t[0] for t in TIERS], "files": files}, indent=1))
     elif a.check:
         return check(files)
+    elif a.check_readme:
+        return readme_check(files)
+    elif a.write_readme:
+        return readme_write(files)
     elif a.update_budget:
         old = json.loads(BUDGET.read_text())["functions"] if BUDGET.exists() else None
         new = budget_entries(files)

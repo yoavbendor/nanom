@@ -541,7 +541,8 @@ class soa {
         using ED = typename detail::wire<E>::decoded;
         constexpr std::size_t eb = detail::wire<E>::bits;
         std::array<ED, std::tuple_size_v<F>> d;
-        for (std::size_t i = 0; i < d.size(); ++i) d[i] = detail::decode_field<E>(p, BitOff + i * eb, dflt);
+        for (std::size_t i = 0; i < d.size(); ++i)
+          d[i] = detail::decode_field_at<E, 0>(p + BitOff / 8 + i * (eb / 8), dflt);
         static_assert(sizeof(d) == detail::soa_elem_bytes<F>());
         std::memcpy(base_[C] + r * sizeof(d), &d, sizeof(d));
       }

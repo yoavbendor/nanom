@@ -407,31 +407,9 @@ inline unexpected<error> seg_make_incomplete(const seg_input& at, std::size_t ne
 /// error::render's segmented twin: same message shape, hex window via segments::byte_at.
 inline std::string render(const error& e, const segments& whole) {
   std::string out;
-  out += "parse ";
-  out += e.kind == errk::incomplete ? "incomplete" : e.kind == errk::fail ? "failure" : "error";
-  out += " at offset " + std::to_string(e.offset);
-  if (e.needed) out += " (need " + std::to_string(e.needed) + " more byte(s))";
-  out += ": expected ";
-  out += e.expected;
-  e.append_context(out);
-  const std::size_t total = whole.size();
-  const std::size_t off   = std::min<std::size_t>(e.offset, total);
-  if (e.offset > total) out += " (offset beyond input, hex window clamped)";
-  if (total > 0) {
-    const std::size_t lo = off >= 8 ? off - 8 : 0;
-    const std::size_t hi = std::min(off + 8, total);
-    static constexpr char hexd[] = "0123456789abcdef";
-    std::string line = "  ", caret = "  ";
-    for (std::size_t i = lo; i < hi; ++i) {
-      const auto b = whole.byte_at(i);
-      line += hexd[b >> 4];
-      line += hexd[b & 15];
-      line += ' ';
-      caret += (i == off) ? "^^ " : "   ";
-    }
-    if (off == total) caret += "^^ (end of input)";
-    out += "\n" + line + "\n" + caret;
-  }
+  detail::append_error_head(out, e);
+  detail::append_hex_window(out, e.offset, whole.size(),
+                            [&whole](std::size_t i) { return whole.byte_at(i); });
   return out;
 }
 
@@ -439,8 +417,8 @@ inline std::string render(const error& e, const segments& whole) {
 // struct parsing over segments — strct_seg<T>() / overlay_seg<T>()
 // ---------------------------------------------------------------------------
 
-/// strct<T>'s segmented twin: identical decode (the same detail::assign_field walk reflect.hpp's
-/// strct uses — decode_field/assign_field already take a raw pointer, so segmentation is solved
+/// strct<T>'s segmented twin: identical decode (the same detail::assign_field_at walk reflect.hpp's
+/// strct uses — decode_field_at/assign_field_at already take a raw pointer, so segmentation is solved
 /// entirely by WINDOWING one level above). Within-part parses are zero-copy reads off segment
 /// memory; a straddling parse gathers wire_size_v<T> bytes onto the stack first.
 template <Described T>

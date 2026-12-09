@@ -5,6 +5,9 @@ nanom parser; it is also the first section of `llms-full.txt`.
 
 ## Names
 
+**Every file that uses the short names must declare `namespace nm = nanom; namespace nc = nanom::craft;`
+after the includes; nanom does not define them for you.**
+
 | you wrote | write | why |
 |---|---|---|
 | `nm::tuple(a, b)` | `nm::seq(a, b)` | clashes with `std::tuple`; yields a `std::tuple`, so use `std::get<I>` or structured bindings |
@@ -32,9 +35,13 @@ nanom parser; it is also the first section of `llms-full.txt`.
 
 ## Values
 
-- **`nm::bytes` is not a `std::span`** (it carries a stale-buffer check). It has `data()`, `size()`,
-  `subspan()`, `operator[]` and iterators. For std APIs or `nc::put_bytes`, use
-  `std::span<const std::byte>(b.data(), b.size())`; for text, `nm::as_str(b)`.
+- **`nm::bytes` is not a `std::span`** (it carries a stale-buffer check), but it converts implicitly to
+  `std::span<const std::byte>`: pass it directly to checksums, `nc::put_bytes` and `nm::from`. It has
+  `data()`, `size()`, `subspan()`, `operator[]` and iterators; for text, `nm::as_str(b)`.
+- **`p(in)` yields `done{value, rest}`**: the value is `r->value`, not `*r`. For a whole buffer use
+  `nm::parse(p, buf)`, where `*r` is the value and trailing bytes are an error.
+- **`nm::crc32::compute` is an overload set**, so it cannot be passed as a function argument: write
+  `nm::with_crc<nm::crc32>(...)`, or wrap it, `[](std::span<const std::byte> b) { return nm::crc32::compute(b); }`.
 - **`nm::bytes[i]` is a `std::uint8_t`**, not a `std::byte`: compare it with `0x89` directly, no
   `std::to_integer`. To match a fixed signature, don't loop at all: `nm::tag("\x89PNG\r\n\x1a\n")`.
   Its iterators, though, yield `std::byte`: copy with `std::vector<std::byte>(b.begin(), b.end())`.
@@ -44,7 +51,8 @@ nanom parser; it is also the first section of `llms-full.txt`.
 - **Bit fields are msb0 (network order) by default.** For lsb0 hardware registers:
   `nm::ubits<4, nm::bit_order::lsb0>`.
 - **`nm::double_` follows `std::from_chars`:** no leading `+`, and `inf` / `nan` are accepted;
-  wrap it in `nm::verify` (or check the text first) when the format forbids them.
+  wrap it in `nm::verify` (or check the text first) when the format forbids them. `nm::finite_double`
+  (and `nm::finite_float`) reject them.
 - **`strct<T>(std::endian::big)`** sets the order of *plain* integer fields only; `be<>`/`le<>` fields
   keep their own.
 

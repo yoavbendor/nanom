@@ -63,7 +63,8 @@ const std::span<std::byte> wire = sink.written();
 | `bits(bseq(take_bits(3), …))`, msb0 / lsb0 | `put_bits<3, 1, 12>(a, b, c)`, `put_bits_lsb0<…>` |
 | `dec<T>()`, `hex<T>()`, `double_`; C strings | `put_dec`, `put_hex(v, digits)`, `put_float`; `put_cstr` |
 | `length_count(u8, p)`; `alt` into a `std::variant` | `each_counted(put_u8, items, fn)`; `put_variant(v, fn)` |
-| `parse_record<T>()` | `emit_record`, `record_size` |
+| `parse_record<T>()` | `emit_record`, `record_size`, `nc::put_record(v)` (a crafter) |
+| `with_crc<Crc>(p, crc_p)` | `c \| nc::with_crc<Crc>(nc::put_be32)` |
 | `nanom_shark`: pcap / pcapng, IPv4 / IPv6 defrag, SOME/IP-SD, gPTP, LLDP | `write_pcap_*` / `write_pcapng_*`, `fragment::ipv4` / `ipv6`, `someip::sd_message`, `nmgptp::sync` / `follow_up` / `pdelay_*`, `lldp::lldpdu` ([Symmetry](SYMMETRY.md#packets-nanom_shark)) |
 | `verify_computed<T>()` | `computed<T>` (`calc<"f">`, `checksum<"f">`); `nm::keep<"f">()` writes a chosen wrong value |
 | Thrift compact `thrift_compact<M>()` | `thrift_compact_encode`, `thrift_compact_size` ([Tagged](TAGGED.md#writing)) |

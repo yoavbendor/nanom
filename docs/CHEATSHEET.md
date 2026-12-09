@@ -21,6 +21,7 @@ else    use(r->value, r->rest);
 | `not(p)` | `not_(p)` | keyword |
 | `u8` (parser) | `u8` ✓ (also `be_u8`/`le_u8`) | |
 | `float`/`double` (text) | `float_` / `double_` | keywords |
+| finite-only `float`/`double` (text) | `finite_float` / `finite_double` (`inf`, `nan` are errors) | nanom only |
 | `nom::character::complete::u32` (text int) | `dec<uint32_t>()` | clearer |
 | `hex_u32` | `hex<uint32_t>()` | generalized |
 | `bits::take(n)` | `take_bits<T>(n)` | value type explicit |
@@ -70,6 +71,7 @@ reports the error that got **furthest** (better than nom).
 `map` `map_res` `map_opt` `map_parser` `flat_map` `opt` `cond` `peek` `not_`
 `recognize` `consumed` `value` `verify` `success` `fail` `cut` `complete`
 `all_consuming` `into<T>` `eof` `rest` `rest_len` `context("label", p)`
+`with_crc<Crc>(p, crc_p)` (a checked CRC trailer; not in nom) · whole buffer: `parse(p, buf)` / `try_parse(p, buf)`
 
 ## number
 

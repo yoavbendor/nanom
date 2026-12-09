@@ -7,7 +7,8 @@ It expands the local `#include "..."` chain of nanom.hpp in dependency order, em
 exactly once (guarded by the set of already-included files), and hoists every distinct `#include <...>`
 system header to the top. Local include guards are dropped (the whole thing lives under one guard).
 
-usage: python3 tools/amalgamate.py [--out nanom-single.hpp]   (default: stdout)
+usage: python3 tools/amalgamate.py [--with-writers] [--out nanom-single.hpp]   (default: stdout)
+  --with-writers  also the write side (craft, record, checksum); see its help
 """
 import argparse
 import pathlib
@@ -73,7 +74,8 @@ def main(argv) -> int:
     ap.add_argument(
         "--with-writers",
         action="store_true",
-        help="Also include write-side headers (sink.hpp, emit.hpp, craft.hpp); off by default to preserve Rule Zero.",
+        help="Also expand the write side: craft.hpp (and what it pulls in: emit.hpp, sink.hpp, craft_values.hpp), "
+             "then record.hpp and checksum.hpp. Off by default, so the default output is read-only (Rule Zero).",
     )
     a = ap.parse_args(argv[1:])
 
@@ -83,6 +85,8 @@ def main(argv) -> int:
     expand(INC / "nanom.hpp", seen, sys_headers, body)
     if a.with_writers:
         expand(INC / "craft.hpp", seen, sys_headers, body)
+        expand(INC / "record.hpp", seen, sys_headers, body)
+        expand(INC / "checksum.hpp", seen, sys_headers, body)
 
     regen_cmd = "python3 tools/amalgamate.py" + (" --with-writers" if a.with_writers else "") + " --out nanom-single.hpp"
     banner = [

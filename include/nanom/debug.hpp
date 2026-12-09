@@ -93,48 +93,53 @@ std::string format_decoded_value(const V& v) {
   }
 }
 
-template <class F>
-void explain_field(std::string_view prefix, std::string_view name, const std::byte* base,
-                   std::size_t bitoff, std::endian dflt, int indent, std::string& out);
+// `region` points at the first byte of the enclosing struct or array element, whose first bit is
+// at absolute bit `region_bit` (a multiple of 8: layout_ok puts every non-bit field on a byte
+// boundary). The field's compile-time bit offset inside that region is Off, so every leaf is
+// decoded by decode_field_at<F, Off> and no runtime bit offset is needed.
+template <class F, std::size_t Off>
+void explain_field(std::string_view prefix, std::string_view name, const std::byte* region,
+                   std::size_t region_bit, std::endian dflt, int indent, std::string& out);
 
 template <Described T>
-void explain_struct(std::string_view prefix, const std::byte* base, std::size_t base_bitoff,
+void explain_struct(std::string_view prefix, const std::byte* region, std::size_t region_bit,
                     std::endian dflt, int indent, std::string& out) {
-  constexpr auto offs = field_bit_offsets<T>();
-  std::size_t i = 0;
-  for_each_field<T>([&](auto f) {
+  for_each_field_with_offset<T>([&](auto f, auto off) {
     using F = member_t<decltype(f)::mem_ptr>;
-    explain_field<F>(prefix, decltype(f)::name.sv(), base, base_bitoff + offs[i], dflt, indent, out);
-    ++i;
+    explain_field<F, decltype(off)::value>(prefix, decltype(f)::name.sv(), region, region_bit, dflt,
+                                           indent, out);
   });
 }
 
-template <class F>
-void explain_field(std::string_view prefix, std::string_view name, const std::byte* base,
-                   std::size_t bitoff, std::endian dflt, int indent, std::string& out) {
+template <class F, std::size_t Off>
+void explain_field(std::string_view prefix, std::string_view name, const std::byte* region,
+                   std::size_t region_bit, std::endian dflt, int indent, std::string& out) {
   const std::size_t bits = wire<F>::bits;
+  const std::size_t bitoff = region_bit + Off;
   const std::size_t first_byte = bitoff / 8;
   const std::size_t last_byte = bits ? (bitoff + bits - 1) / 8 : first_byte;
+  const std::byte* field = region + Off / 8;
   const std::string ind(static_cast<std::size_t>(indent) * 2, ' ');
 
   if constexpr (Described<F> && !CustomWireCodec<F>) {
     out += ind + "[bytes " + std::to_string(first_byte) + ".." + std::to_string(last_byte) + "] " +
            std::string(prefix) + std::string(name) + " (" + std::string(describe<F>::name()) + "):\n";
-    explain_struct<F>("", base, bitoff, dflt, indent + 1, out);
+    explain_struct<F>("", field, bitoff, dflt, indent + 1, out);
   } else if constexpr (is_byte_array_v<F>) {
     const std::size_t n = std::tuple_size_v<F>;
     out += ind + "[bytes " + std::to_string(first_byte) + ".." + std::to_string(last_byte) + "] " +
-           std::string(prefix) + std::string(name) + " = " + debug_hex(base + first_byte, n) + "\n";
+           std::string(prefix) + std::string(name) + " = " + debug_hex(field, n) + "\n";
   } else if constexpr (is_std_array_v<F>) {
     using E = typename F::value_type;
     constexpr std::size_t eb = wire<E>::bits;
     out += ind + "[bytes " + std::to_string(first_byte) + ".." + std::to_string(last_byte) + "] " +
            std::string(prefix) + std::string(name) + "[" + std::to_string(std::tuple_size_v<F>) + "]:\n";
     for (std::size_t k = 0; k < std::tuple_size_v<F>; ++k) {
-      explain_field<E>("", "[" + std::to_string(k) + "]", base, bitoff + k * eb, dflt, indent + 1, out);
+      explain_field<E, 0>("", "[" + std::to_string(k) + "]", field + k * (eb / 8), bitoff + k * eb,
+                           dflt, indent + 1, out);
     }
   } else {
-    const auto val = decode_field<F>(base, bitoff, dflt);
+    const auto val = decode_field_at<F, Off>(region, dflt);
     std::string loc;
     if constexpr (wire<F>::is_bits) {
       loc = "[byte " + std::to_string(first_byte) + ", bit " + std::to_string(bitoff % 8) +
@@ -146,7 +151,7 @@ void explain_field(std::string_view prefix, std::string_view name, const std::by
     }
     const std::size_t span_bytes = last_byte - first_byte + 1;
     out += ind + loc + " " + std::string(prefix) + std::string(name) + " = " +
-           format_decoded_value(val) + "  | raw: " + debug_hex(base + first_byte, span_bytes) + "\n";
+           format_decoded_value(val) + "  | raw: " + debug_hex(field, span_bytes) + "\n";
   }
 }
 

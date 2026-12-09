@@ -19,7 +19,7 @@
 // over disjoint spans is only a forward_range, can't yield the pointer+length pair the parser
 // needs, so teaching the core cursor to understand segmented input would be a real change to the
 // LIBRARY, out of scope." That library change is exactly what nanom/segmented.hpp is. The insight
-// that made it cheap: nanom's field decode (detail::decode_field/assign_field) already takes a raw
+// that made it cheap: nanom's field decode (detail::decode_field_at/assign_field_at) already takes a raw
 // pointer, so segmentation is solved by WINDOWING one level above it -- the ~124 core combinators
 // never had to change at all.)
 //
