@@ -484,6 +484,35 @@ NANOM_ALWAYS_INLINE constexpr std::string_view apply_calcs(T& v, const Ctx& ctx)
   return bad;
 }
 
+/// recompute step 2: write the calc<> fields of v that are not kept by keep<...>() back into the
+/// encoding at p, so checksums are computed over the new values. Returns the first field that
+/// does not fit, or "".
+template <class T, class Ctx>
+NANOM_ALWAYS_INLINE constexpr std::string_view store_calcs(T& v, std::byte* p, std::endian dflt, const Ctx& ctx) {
+  (void)ctx;
+  constexpr auto offs = field_bit_offsets<T>();
+  std::string_view bad;
+  std::apply(
+      [&](const auto&... spec) {
+        (
+            [&] {
+              using S = std::remove_cvref_t<decltype(spec)>;
+              if constexpr (is_calc<S>::value && !kept_v<Ctx, S::name>) {
+                if (!bad.empty()) return;
+                constexpr std::size_t I = field_index<T, S::name>();
+                static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
+                using F = field_type_at<T, I>;
+                std::string_view unused;
+                if (emit_field_at<F, offs[I], false>(field_ref<T, S::name>(v), p, dflt, unused))
+                  bad = S::name.sv();
+              }
+            }(),
+            ...);
+      },
+      computed<T>::fields);
+  return bad;
+}
+
 /// emit_struct step 3: each checksum<> field is computed over the encoding p[0, size) with that
 /// field zeroed, then written in place. Returns the first field that does not fit, or "".
 template <class T, class Ctx>
@@ -794,7 +823,10 @@ struct mut_view {
     }
   }
 
-  /// Re-run computed<T> calc and checksum fields directly on the buffer in place.
+  /// Re-run computed<T> calc and checksum fields directly on the buffer in place, in the same
+  /// order as emit_struct: decode, apply calc<> fields, write them back, then apply checksum<>
+  /// fields. Calc fields named in a keep<...>() ctx keep the value already in the buffer; the
+  /// previous recompute overwrote them, so a keep<> call now changes what it writes.
   template <class Ctx = emit_ctx>
   constexpr expected<unit, encode_error> recompute(const Ctx& ctx = Ctx{}) const {
     detail::guard_view_pointer(p);
@@ -802,63 +834,14 @@ struct mut_view {
       (void)ctx;
       return unit{};
     } else {
-      constexpr std::size_t size = wire_size_v<T>;
-      constexpr auto offs = detail::field_bit_offsets<T>();
-      const auto& specs = computed<T>::fields;
-      constexpr bool has_calc = []<class... Ss>(std::tuple<Ss...>) {
-        return (detail::is_calc<Ss>::value || ...);
-      }(specs);
-      std::string_view bad;
-      if constexpr (has_calc) {
-        T v = detail::decode_struct_at<T, 0>(p, dflt);
-        std::apply(
-            [&](const auto&... spec) {
-              (
-                  [&] {
-                    using S = std::remove_cvref_t<decltype(spec)>;
-                    if constexpr (detail::is_calc<S>::value) {
-                      if (!bad.empty()) return;
-                      constexpr std::size_t I = detail::field_index<T, S::name>();
-                      static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
-                      using F = detail::field_type_at<T, I>;
-                      auto& fld = detail::field_ref<T, S::name>(v);
-                      std::string_view unused;
-                      if (!detail::set_computed(fld, detail::invoke_calc(spec.fn, std::as_const(v), ctx)) ||
-                          detail::emit_field_at<F, offs[I], false>(fld, p, dflt, unused))
-                        bad = S::name.sv();
-                    }
-                  }(),
-                  ...);
-            },
-            specs);
-        if (!bad.empty()) [[unlikely]]
-          return unexpected<encode_error>(
-              encode_error{"a computed value that does not fit its field", describe<T>::name(), bad});
-      }
-      std::apply(
-          [&](const auto&... spec) {
-            (
-                [&] {
-                  using S = std::remove_cvref_t<decltype(spec)>;
-                  if constexpr (detail::is_checksum<S>::value) {
-                    if (!bad.empty()) return;
-                    constexpr std::size_t I = detail::field_index<T, S::name>();
-                    static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
-                    using F = detail::field_type_at<T, I>;
-                    F fld{};
-                    std::string_view unused;
-                    (void)detail::emit_field_at<F, offs[I], false>(fld, p, dflt, unused);
-                    if (!detail::set_computed(fld, detail::invoke_checksum(spec.fn, std::span<const std::byte>(p, size), ctx)) ||
-                        detail::emit_field_at<F, offs[I], false>(fld, p, dflt, unused))
-                      bad = S::name.sv();
-                  }
-                }(),
-                ...);
-          },
-          specs);
-      if (!bad.empty()) [[unlikely]]
-        return unexpected<encode_error>(
-            encode_error{"a computed value that does not fit its field", describe<T>::name(), bad});
+      constexpr const char* too_wide = "a computed value that does not fit its field";
+      T v = detail::decode_struct_at<T, 0>(p, dflt);
+      if (auto bad = detail::apply_calcs(v, ctx); !bad.empty()) [[unlikely]]
+        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+      if (auto bad = detail::store_calcs(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
+        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+      if (auto bad = detail::apply_checksums(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
+        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
       return unit{};
     }
   }

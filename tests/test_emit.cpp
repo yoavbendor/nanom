@@ -445,6 +445,33 @@ static void test_mut_view_and_custom_ctx() {
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #endif
+static void test_recompute_wrong_length_and_keep() {
+  // recompute runs emit's steps on the buffer: calc<> fields (unless kept), then checksum<>.
+  ipv4_hdr ip{};
+  ip.version = 4; ip.flags = 2; ip.ttl = 64; ip.proto = 17;
+  ip.src = {192, 168, 0, 1}; ip.dst = {192, 168, 0, 199};
+  std::array<std::byte, 20> buf{};
+  std::vector<std::byte> payload(40, std::byte{0x5a});
+  CHECK(nm::emit(ip, buf, nm::emit_ctx{payload}).has_value());
+  auto mv = nm::overlay_mut<ipv4_hdr>(buf);
+  CHECK(mv.has_value());
+
+  // Wrong length in the buffer: a 100-byte payload makes recompute rewrite total_len and the
+  // checksum that covers it.
+  std::vector<std::byte> longer(100, std::byte{0x5a});
+  CHECK(mv->recompute(nm::emit_ctx{longer}).has_value());
+  CHECK(mv->get<"total_len">() == 120);
+  CHECK(nm::verify_computed<ipv4_hdr>(buf, nm::emit_ctx{longer}));
+
+  // keep<"total_len">: the length already in the buffer stays, and the checksum covers it.
+  CHECK(mv->set<"total_len">(77).has_value());
+  CHECK(mv->recompute(nm::keep<"total_len">(nm::emit_ctx{longer})).has_value());
+  CHECK(mv->get<"total_len">() == 77);
+  std::array<std::byte, 20> zeroed = buf;
+  zeroed[10] = zeroed[11] = std::byte{0};  // checksum field is bytes 10..11 of the header
+  CHECK(mv->get<"checksum">() == ones_complement(zeroed));
+}
+
 static void test_ubits_values() {
   ipv4_hdr ip{};
   ip.version = 4;
@@ -525,6 +552,7 @@ int main() {
   test_array_of_nested_bitfields();
   test_ubits_values();
   test_mut_view_and_custom_ctx();
+  test_recompute_wrong_length_and_keep();
   test_public_reflect_and_mut_view_ranges();
   if (failures) {
     std::printf("%d failure(s)\n", failures);
