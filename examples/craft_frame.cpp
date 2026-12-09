@@ -254,12 +254,12 @@ int main() {
   CHECK(p_sip.session_id == 2 && p_sip.message_type == 0x02);
   CHECK(std::ranges::equal(p_payload, payload));
   // the receiver's checks: stored computed fields match what writing would compute
-  CHECK(nm::verify_computed<ipv4_hdr>(ip_bytes.first(20), nm::emit_ctx{ip_bytes.subspan(20)}));
-  CHECK(nm::verify_computed<udp_hdr>(udp_bytes.first(8), udp_v4_ctx{udp_bytes.subspan(8), src_ip, dst_ip}));
-  CHECK(nm::verify_computed<someip_hdr>(sip_bytes.first(16), nm::emit_ctx{sip_bytes.subspan(16)}));
+  CHECK(nm::verify_computed<ipv4_hdr>(ip_bytes, nm::emit_ctx{ip_bytes.subspan(20)}));
+  CHECK(nm::verify_computed<udp_hdr>(udp_bytes, udp_v4_ctx{udp_bytes.subspan(8), src_ip, dst_ip}));
+  CHECK(nm::verify_computed<someip_hdr>(sip_bytes, nm::emit_ctx{sip_bytes.subspan(16)}));
   CHECK(nm::inet::verify(ip_bytes.first(20)));
   next[kPayload] ^= std::byte{1};  // a flipped payload bit breaks the UDP checksum
-  CHECK(!nm::verify_computed<udp_hdr>(udp_bytes.first(8), udp_v4_ctx{udp_bytes.subspan(8), src_ip, dst_ip}));
+  CHECK(!nm::verify_computed<udp_hdr>(udp_bytes, udp_v4_ctx{udp_bytes.subspan(8), src_ip, dst_ip}));
 
   if (failures) return std::printf("%d failure(s)\n", failures), 1;
   std::printf("craft_frame: %zu-byte frame matches scapy; patch + parse checks passed\n", wire.size());
