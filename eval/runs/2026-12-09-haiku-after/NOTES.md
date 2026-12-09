@@ -30,7 +30,9 @@ What the new API and docs changed, by task:
   but the CRC is still computed explicitly (`nm::crc32{}.update(type).update(data).value()`) and put
   with `put_be32` instead of `nc::with_crc`. PNG's CRC covers type and data but not the length, so the
   idiomatic form is `nc::put_be32(len) + ((nc::put_lit(type) + nc::put_bytes(data)) |
-  nc::with_crc<nm::crc32>(nc::put_be32))`. A PNG-writer recipe would show that; open.
+  nc::with_crc<nm::crc32>(nc::put_be32))`. Fixed after this run: the "Chunk stream" recipe (which this
+  solution copied) computed the CRC by hand; it, `examples/png.cpp`, the reference solution and a
+  SKILL.md row now use `with_crc` on both sides.
 - **02 dns**: compiled first time (baseline needed attempt 2). It still hand-writes the label loop as
   a lambda; no single combinator covers "length-prefixed labels until a zero byte".
 

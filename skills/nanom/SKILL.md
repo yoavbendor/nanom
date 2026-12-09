@@ -45,6 +45,7 @@ checkout they are in `docs/RECIPES.md`; online at the URL under "Where to look".
 | IPv4 / UDP (options, lengths, checksums, a broken copy) | described headers, `computed<T>`, `framed_by`, a custom context for the pseudo-header | IPv4 and UDP |
 | magic, optional fields, counts | `nm::record_rules<T>` (`present_if_flag` for flag bits) + `parse_record` / `nc::put_record` | Records |
 | a record, then a CRC over it | `nm::with_crc<Crc>(parse_record<T>(), le_u16)`; `nc::put_record(v) \| nc::with_crc<Crc>(nc::put_le16)` | Record + CRC |
+| chunks whose CRC covers only part (PNG: type + data, not the length) | `nc::put_be32(len) + ((nc::put_lit(type) + nc::put_bytes(data)) \| nc::with_crc<nm::crc32>(nc::put_be32))`; reading: `with_crc<nm::crc32>(nm::pair(take(4), take(n)), be_u32)` inside `flat_map(be_u32, ...)` | Chunk stream |
 | varints (LEB128, MIDI VLQ) | `uleb128<T>()`, `vlq<T>()`; `put_uleb128`, `put_vlq` | Varints |
 | text (key=value, numbers) | `separated_list1`, `dec<T>()`, `double_` | Text |
 | CSV rows | `separated_list1` inside `separated_list1`, `terminated(..., opt(chr('\n')))`, `all_consuming` | CSV |

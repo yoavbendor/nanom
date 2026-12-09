@@ -2,7 +2,7 @@
 // nanom example (parse + craft): PNG chunks, each guarded by a CRC-32.
 //   parse: the signature, then [length][type][data][crc] chunks to the end; a wrong CRC is a parse
 //          error pointing at the chunk. The IHDR chunk's data is read as a described struct.
-//   craft: the same chunk list written back (the CRC computed while writing), and a new image
+//   craft: the same chunk list written back (with_crc computes each CRC while writing), and a new image
 //          made from scratch with put_struct.
 // Checked against a PNG written by Python's zlib + struct: parse -> craft gives the same bytes.
 #include <nanom/checksum.hpp>
@@ -24,21 +24,20 @@ struct ihdr {                             // the image header, the first chunk's
 };
 NANOM_DESCRIBE(ihdr, width, height, bit_depth, color_type, compression, filter, interlace);
 
-// [length] then [type + data] (what the CRC covers) then [crc]
+// [length] then [type + data] (what the CRC covers) then [crc]: with_crc wraps the covered part
 auto png_chunk = nm::flat_map(nm::be_u32, [](std::uint32_t len) {
-  auto covered_then_crc = nm::pair(nm::take(4 + std::size_t(len)), nm::be_u32);
-  auto crc_ok = [](const auto& p) { return nm::crc32::compute(p.first) == p.second; };
+  auto type_data = nm::with_crc<nm::crc32>(nm::take(4 + std::size_t(len)), nm::be_u32);
   // cut: once the length is read, a bad CRC is an error, not "no more chunks" for many0
-  return nm::map(nm::cut(nm::context("chunk CRC", nm::verify(covered_then_crc, crc_ok))), [](const auto& p) {
-    return chunk{std::string(nm::as_str(p.first).substr(0, 4)), {p.first.begin() + 4, p.first.end()}};
+  return nm::map(nm::cut(nm::context("chunk CRC", type_data)), [](nm::bytes b) {
+    return chunk{std::string(nm::as_str(b).substr(0, 4)), {b.begin() + 4, b.end()}};
   });
 });
 auto png_file = nm::preceded(nm::tag("\x89PNG\r\n\x1a\n"), nm::all_consuming(nm::many0(png_chunk)));
 
 auto write_png(const std::vector<chunk>& chunks) {
   return nc::to_vector(nc::put_lit("\x89PNG\r\n\x1a\n") + nc::each(chunks, [](const chunk& c) {
-    auto crc = nm::crc32{}.update(c.type).update(std::span(c.data)).value();
-    return nc::put_be32(c.data.size()) + nc::put_lit(c.type) + nc::put_bytes(c.data) + nc::put_be32(crc);
+    return nc::put_be32(std::uint32_t(c.data.size())) +
+           ((nc::put_lit(c.type) + nc::put_bytes(c.data)) | nc::with_crc<nm::crc32>(nc::put_be32));
   }));
 }
 

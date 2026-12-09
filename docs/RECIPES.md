@@ -130,16 +130,19 @@ auto craft_checked(std::span<const std::byte> payload) {
 }
 ```
 
-## Chunk stream
+## Chunk stream (PNG reader and writer)
 
 A signature, then chunks until the end: `flat_map` reads the length and builds the parser for the
-rest of the chunk, `verify` checks its CRC, and `many0` + `all_consuming` take chunks to the end of
-the input. The crafter is the same layout with `put_*`.
+rest of the chunk, `many0` + `all_consuming` take chunks to the end of the input. The CRC covers only
+part of each chunk (type and data, not the length), so `with_crc` wraps exactly that part, on both
+sides: the parser checks it, the crafter computes it while writing. `nc::each` writes a list of
+chunks known only at run time. Do not compute the CRC yourself and `put_be32` it: `with_crc` cannot
+get the covered range wrong.
 
 <!-- snippet: tests/recipes.cpp#chunk_stream -->
 ```cpp
-// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32),
-// the CRC over type and data
+// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32).
+// The CRC covers type and data but not the length, so with_crc wraps exactly those, both ways.
 constexpr std::string_view png_sig{"\x89PNG\r\n\x1a\n", 8};
 struct png_chunk {
   std::string_view type;
@@ -147,20 +150,22 @@ struct png_chunk {
 };
 
 auto chunk_parser = nm::flat_map(nm::be_u32, [](std::uint32_t n) {
-  auto body = nm::verify(nm::seq(nm::take(4), nm::take(n), nm::be_u32), [](const auto& t) {
-    auto& [type, data, crc] = t;
-    return crc == nm::crc32{}.update(type).update(data).value();
-  });
-  return nm::map(body, [](const auto& t) { return png_chunk{nm::as_str(std::get<0>(t)), std::get<1>(t)}; });
+  auto type_data = nm::with_crc<nm::crc32>(nm::pair(nm::take(4), nm::take(n)), nm::be_u32);
+  return nm::map(type_data, [](const auto& p) { return png_chunk{nm::as_str(p.first), p.second}; });
 });
 auto png_parser = nm::all_consuming(nm::preceded(nm::tag(png_sig), nm::many0(chunk_parser)));
 
+// writer: the same layout; with_crc appends the CRC of the bytes it wraps
 auto craft_chunk(std::string_view type, std::span<const std::byte> data) {
-  const auto crc = nm::crc32{}.update(std::as_bytes(std::span(type))).update(data).value();
-  return nc::put_be32(std::uint32_t(data.size())) + nc::put_lit(type) + nc::put_bytes(data) +
-         nc::put_be32(crc);
+  return nc::put_be32(std::uint32_t(data.size())) +
+         ((nc::put_lit(type) + nc::put_bytes(data)) | nc::with_crc<nm::crc32>(nc::put_be32));
 }
-// usage: nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + craft_chunk("IEND", {}))
+// a whole file from a list of chunks known only at run time
+auto craft_png(std::span<const png_chunk> chunks) {
+  return nc::to_vector(nc::put_lit(png_sig) +
+                       nc::each(chunks, [](const png_chunk& c) { return craft_chunk(c.type, c.data); }));
+}
+// usage: craft_png(chunks), or nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + ...)
 ```
 
 ## Computed length and checksum

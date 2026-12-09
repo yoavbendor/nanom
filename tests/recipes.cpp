@@ -155,8 +155,8 @@ static void test_crc_trailer() {
 }
 
 // [snippet:chunk_stream]
-// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32),
-// the CRC over type and data
+// PNG-style file: an 8-byte signature, then chunks of length(be32) type(4) data crc32(be32).
+// The CRC covers type and data but not the length, so with_crc wraps exactly those, both ways.
 constexpr std::string_view png_sig{"\x89PNG\r\n\x1a\n", 8};
 struct png_chunk {
   std::string_view type;
@@ -164,20 +164,22 @@ struct png_chunk {
 };
 
 auto chunk_parser = nm::flat_map(nm::be_u32, [](std::uint32_t n) {
-  auto body = nm::verify(nm::seq(nm::take(4), nm::take(n), nm::be_u32), [](const auto& t) {
-    auto& [type, data, crc] = t;
-    return crc == nm::crc32{}.update(type).update(data).value();
-  });
-  return nm::map(body, [](const auto& t) { return png_chunk{nm::as_str(std::get<0>(t)), std::get<1>(t)}; });
+  auto type_data = nm::with_crc<nm::crc32>(nm::pair(nm::take(4), nm::take(n)), nm::be_u32);
+  return nm::map(type_data, [](const auto& p) { return png_chunk{nm::as_str(p.first), p.second}; });
 });
 auto png_parser = nm::all_consuming(nm::preceded(nm::tag(png_sig), nm::many0(chunk_parser)));
 
+// writer: the same layout; with_crc appends the CRC of the bytes it wraps
 auto craft_chunk(std::string_view type, std::span<const std::byte> data) {
-  const auto crc = nm::crc32{}.update(std::as_bytes(std::span(type))).update(data).value();
-  return nc::put_be32(std::uint32_t(data.size())) + nc::put_lit(type) + nc::put_bytes(data) +
-         nc::put_be32(crc);
+  return nc::put_be32(std::uint32_t(data.size())) +
+         ((nc::put_lit(type) + nc::put_bytes(data)) | nc::with_crc<nm::crc32>(nc::put_be32));
 }
-// usage: nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + craft_chunk("IEND", {}))
+// a whole file from a list of chunks known only at run time
+auto craft_png(std::span<const png_chunk> chunks) {
+  return nc::to_vector(nc::put_lit(png_sig) +
+                       nc::each(chunks, [](const png_chunk& c) { return craft_chunk(c.type, c.data); }));
+}
+// usage: craft_png(chunks), or nc::to_vector(nc::put_lit(png_sig) + craft_chunk("IHDR", ihdr) + ...)
 // [/snippet:chunk_stream]
 
 static void test_chunk_stream() {
@@ -190,8 +192,16 @@ static void test_chunk_stream() {
   auto r = png_parser(nm::from(*file));
   CHECK(r && r->value.size() == 2 && r->value[0].type == "IHDR" && r->value[0].data.size() == 3);
   CHECK(r && r->value[1].type == "IEND" && r->value[1].data.size() == 0);
+  auto again = craft_png(r->value);                     // parse -> craft: the same bytes
+  CHECK(again && *again == *file);
   (*file)[8 + 8] ^= std::byte{1};                       // corrupt one IHDR data byte
   CHECK(!png_parser(nm::from(*file)));
+  auto golden = hex_bytes("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de"
+                          "0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082");
+  auto real = png_parser(nm::from(golden));             // a real 1x1 PNG (Python zlib + struct)
+  CHECK(real && real->value.size() == 3 && real->value[1].type == "IDAT");
+  auto real_again = craft_png(real->value);
+  CHECK(real_again && *real_again == golden);
 }
 
 // [snippet:computed]
