@@ -1,0 +1,191 @@
+[
+ {
+  "task": "01_png_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "02_dns_parse",
+  "kind": "parse",
+  "first_compiled": false,
+  "first_passed": false,
+  "solved_at": 2,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": false,
+    "warnings": 1,
+    "passed": false,
+    "errors": 11,
+    "first_error": "/tmp/tmp7gz3tfhf/solution.hpp:19:46: error: \u2018nm\u2019 has not been declared"
+   },
+   {
+    "attempt": "attempt2.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "03_ipv4_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "04_midi_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "05_csv_parse",
+  "kind": "parse",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "06_mqtt_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "07_udp_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "08_png_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "09_bad_checksum_craft",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ },
+ {
+  "task": "10_sensor_two_way",
+  "kind": "craft",
+  "first_compiled": true,
+  "first_passed": true,
+  "solved_at": 1,
+  "attempts": [
+   {
+    "attempt": "attempt1.hpp",
+    "uses_nanom": true,
+    "compiled": true,
+    "warnings": 0,
+    "passed": true,
+    "output": "PASSED (0 failures)",
+    "failed_checks": []
+   }
+  ]
+ }
+]
