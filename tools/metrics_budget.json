@@ -29,13 +29,9 @@
    "lines": 33,
    "cc": 17
   },
-  "nanom/emit.hpp::emit_field": {
-   "lines": 64,
-   "cc": 23
-  },
   "nanom/emit.hpp::emit_field_at": {
-   "lines": 63,
-   "cc": 23
+   "lines": 59,
+   "cc": 21
   },
   "nanom/emit.hpp::recompute#1": {
    "lines": 66,
