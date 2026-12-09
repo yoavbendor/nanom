@@ -275,30 +275,19 @@ struct frame_crafter : crafter_tag {
       auto bn = body.write(sink);
       if (!bn) return bn;
       return hsz + *bn;
-    } else if constexpr (std::is_same_v<S, span_sink>) {
-      auto slot = sink.reserve(hsz);
-      if (!slot) return sink_refused(describe<H>::name());
-      const std::size_t body_start = sink.used;
+    } else if constexpr (patchable_sink<S>) {
+      // Reserve the header, write the body, then fill the header in place from the body's bytes.
+      // Spans are taken only after the body is written (a vector may have reallocated).
+      const auto hdr_off = sink.reserve_at(hsz);
+      if (!hdr_off) return sink_refused(describe<H>::name());
+      const std::size_t body_start = sink.pos();
       auto bn = body.write(sink);
       if (!bn) return bn;
       Ctx actual_ctx = ctx;
       if constexpr (requires { actual_ctx.payload; }) {
-        actual_ctx.payload = std::span<const std::byte>(sink.out.data() + body_start, *bn);
+        actual_ctx.payload = std::span<const std::byte>(sink.span_at(body_start, *bn));
       }
-      auto hr = ::nanom::emit(hdr, *slot, actual_ctx, dflt);
-      if (!hr) return hr;
-      return hsz + *bn;
-    } else if constexpr (std::is_same_v<S, vector_sink>) {
-      const std::size_t hdr_off = sink.reserve_slot(hsz);
-      const std::size_t body_start = sink.out->size();
-      auto bn = body.write(sink);
-      if (!bn) return bn;
-      Ctx actual_ctx = ctx;
-      if constexpr (requires { actual_ctx.payload; }) {
-        actual_ctx.payload = std::span<const std::byte>(sink.out->data() + body_start, *bn);
-      }
-      auto hr = ::nanom::emit(hdr, std::span<std::byte>(sink.out->data() + hdr_off, hsz),
-                              actual_ctx, dflt);
+      auto hr = ::nanom::emit(hdr, sink.span_at(*hdr_off, hsz), actual_ctx, dflt);
       if (!hr) return hr;
       return hsz + *bn;
     } else if constexpr (!::nanom::detail::has_computed_v<H>) {
@@ -366,24 +355,15 @@ struct length_prefix_crafter : crafter_tag {
   expected<std::size_t, encode_error> write(S& sink) const {
     if constexpr (requires { LenFn::fixed_size; LenFn::from_size(std::size_t{0}); }) {
       constexpr std::size_t psz = LenFn::fixed_size;
-      if constexpr (std::is_same_v<S, span_sink>) {
-        auto slot = sink.reserve(psz);
-        if (!slot) return sink_refused("craft::length_prefix");
+      if constexpr (patchable_sink<S>) {
+        // Reserve the prefix, write the body, then patch the prefix in place with its length.
+        const auto off = sink.reserve_at(psz);
+        if (!off) return sink_refused("craft::length_prefix");
         auto bn = body.write(sink);
         if (!bn) return bn;
         auto lc = LenFn::from_size(*bn);
         if (!lc) return unexpected<encode_error>(lc.error());
-        span_sink patch{*slot};
-        auto ln = lc->write(patch);
-        if (!ln) return ln;
-        return psz + *bn;
-      } else if constexpr (std::is_same_v<S, vector_sink>) {
-        const std::size_t off = sink.reserve_slot(psz);
-        auto bn = body.write(sink);
-        if (!bn) return bn;
-        auto lc = LenFn::from_size(*bn);
-        if (!lc) return unexpected<encode_error>(lc.error());
-        span_sink patch{std::span<std::byte>(sink.out->data() + off, psz)};
+        span_sink patch{sink.span_at(*off, psz)};
         auto ln = lc->write(patch);
         if (!ln) return ln;
         return psz + *bn;

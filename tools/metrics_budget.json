@@ -17,13 +17,9 @@
    "lines": 57,
    "cc": 24
   },
-  "nanom/craft.hpp::write#10": {
-   "lines": 47,
-   "cc": 18
-  },
   "nanom/craft.hpp::write#7": {
-   "lines": 66,
-   "cc": 24
+   "lines": 55,
+   "cc": 20
   },
   "nanom/dyn.hpp::move": {
    "lines": 33,

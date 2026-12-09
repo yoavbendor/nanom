@@ -95,6 +95,8 @@ struct crc32_sink {
 // crc32_sink s; nc::write(frame, s); s.crc.value();
 ```
 
+A sink that also provides `pos()`, `reserve_at(n)` and `span_at(off, n)` (the `nm::patchable_sink` concept) gets lengths and checksums filled in place, without staging a copy of the body.
+
 ## Adding a header to nanom itself
 
 New modules follow the layering in [`AGENTS.md`](https://github.com/yoavbendor/nanom/blob/main/AGENTS.md):

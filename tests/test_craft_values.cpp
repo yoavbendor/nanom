@@ -7,10 +7,14 @@
 #include <nanom/craft.hpp>
 #include <nanom/nanom.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <limits>
+#include <optional>
+#include <span>
 #include <string>
 #include <variant>
 #include <vector>
@@ -213,6 +217,52 @@ static void test_keep_computed() {
   CHECK(computed[2] == std::byte{std::uint8_t(3 ^ 0 ^ 5)});                           // salt ^ length bytes
 }
 
+// A user sink with pos / reserve_at / span_at (nm::patchable_sink): framed_by and prefixed_with
+// fill their lengths and checksums in place in it, with the same bytes as a vector.
+struct patch_sink {
+  std::array<std::byte, 64> buf{};
+  std::size_t used = 0;
+  int spans = 0;                                   // span_at calls: how often a crafter patched in place
+  bool put(const std::byte* p, std::size_t n) {
+    if (n > buf.size() - used) return false;
+    if (n) std::memcpy(buf.data() + used, p, n);
+    used += n;
+    return true;
+  }
+  std::size_t pos() const { return used; }
+  std::optional<std::size_t> reserve_at(std::size_t n) {
+    if (n > buf.size() - used) return std::nullopt;
+    used += n;
+    return used - n;
+  }
+  std::span<std::byte> span_at(std::size_t off, std::size_t n) {
+    ++spans;
+    return std::span(buf).subspan(off, n);
+  }
+};
+
+static void test_patchable_user_sink() {
+  SECTION("a user sink with pos / reserve_at / span_at gets lengths and checksums in place");
+  const frame_hdr h{0, 0, 9};
+  const auto framed = nc::put_lit("abc") | nc::framed_by(h);
+  patch_sink s;
+  auto n = nc::write(framed, s);
+  const auto want = bytes_of(framed);
+  CHECK(n && *n == want.size() && want.size() == 8);
+  CHECK(s.spans > 0);
+  CHECK(std::equal(want.begin(), want.end(), s.buf.begin()));
+  CHECK(s.buf[1] == std::byte{8});                                     // length computed
+
+  const auto pre = nc::put_lit("abc") | nc::prefixed_with(nc::put_be16);
+  patch_sink t;
+  auto m = nc::write(pre, t);
+  const auto pre_want = bytes_of(pre);
+  CHECK(m && *m == pre_want.size() && pre_want.size() == 5);
+  CHECK(t.spans > 0);
+  CHECK(std::equal(pre_want.begin(), pre_want.end(), t.buf.begin()));
+  CHECK(t.buf[1] == std::byte{3});                                     // prefix holds the body length
+}
+
 using message = std::variant<std::uint16_t, std::string>;
 
 static void test_variant() {
@@ -240,6 +290,7 @@ int main() {
   test_cstr_and_counted();
   test_variant();
   test_keep_computed();
+  test_patchable_user_sink();
   if (failures) {
     std::printf("%d failure(s)\n", failures);
     return 1;
