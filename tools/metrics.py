@@ -40,26 +40,26 @@ MAX_LINES = 60
 MAX_CC = 15
 
 # Tier of each header (path relative to include/; a trailing '/' matches a whole directory).
-# Side: R = read (parse), W = write (craft/encode), B = both or shared. Keep README's table in sync
-# by pasting `--markdown` output.
+# Side: R = read (parse), W = write (craft/encode), B = both or shared. The second item is README's
+# "you get" text: `--write-readme` regenerates README's table, `--check-readme` (CI) fails on drift.
 TIERS = [
-    ("Core parser", "nom-parallel combinators, runtime composition, disjoint spans", [
+    ("Core parser", "every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers", [
         ("nanom/nom.hpp", "R"), ("nanom/prelude.hpp", "B"), ("nanom/generation.hpp", "B"),
         ("nanom/dyn.hpp", "R"), ("nanom/segmented.hpp", "R")]),
-    ("Structs & schemas", "describe once: strct/overlay, Arrow/Avro/JSON/CSV, soa<T>, debug, tests", [
+    ("Structs & schemas", "`strct<T>()` / zero-copy `overlay<T>()`, Arrow / Avro / JSON / CSV, columnar `soa<T>`, Arrow C Data export, `explain<T>()` debugging, round-trip property tests", [
         ("nanom/reflect.hpp", "R"), ("nanom/nanom26.hpp", "B"), ("nanom/describe_macro.hpp", "B"),
         ("nanom/schema.hpp", "R"), ("nanom/soa.hpp", "R"), ("nanom/arrow.hpp", "R"),
         ("nanom/bulk.hpp", "R"), ("nanom/debug.hpp", "R"), ("nanom/testing.hpp", "B")]),
-    ("Write & craft", "emit/patch structs, compose frames, two-way records, CRCs, serial framing", [
+    ("Write & craft", "write structs, a crafter for every parser, compose frames (`+`, `framed_by`, `prefixed_with`, `each`), computed lengths and checksums (or wrong ones on purpose), in-place patching, two-way variable-length records, CRCs, COBS/SLIP/HDLC", [
         ("nanom/sink.hpp", "W"), ("nanom/emit.hpp", "W"), ("nanom/craft.hpp", "W"), ("nanom/craft_values.hpp", "W"),
         ("nanom/record.hpp", "B"), ("nanom/checksum.hpp", "B"), ("nanom/framing.hpp", "B")]),
-    ("Data formats", "Thrift, protobuf, columnar pages, codecs, Parquet/Lance models", [
+    ("Data formats", "Thrift compact and protobuf (read + write), Parquet / Lance metadata, columnar page codecs, Snappy / LZ4, FSST", [
         ("nanom/tagged.hpp", "R"), ("nanom/tagged_encode.hpp", "W"), ("nanom/protobuf.hpp", "R"),
         ("nanom/protobuf_encode.hpp", "W"), ("nanom/columnar.hpp", "R"),
         ("nanom/columnar_encode.hpp", "W"), ("nanom/values.hpp", "R"), ("nanom/codec.hpp", "R"),
         ("nanom/fastlanes.hpp", "R"), ("nanom/fsst.hpp", "R"), ("nanom/fsst_encode.hpp", "W"),
         ("nanom/formats/", "R")]),
-    ("Domain modules", "optional: JSONL/AUTOSAR layouts + E2E, nanom_shark packet suite", [
+    ("Domain modules", "(optional) JSONL layouts and AUTOSAR signals + E2E, `nanom_shark` (PCAP/PCAPNG, L2–L4, defrag, SOME/IP, gPTP, LLDP)", [
         ("nanom/layout.hpp", "B"), ("nanom/layout/", "B"),
         ("nanom_shark/pcap_write.hpp", "W"), ("nanom_shark/fragment.hpp", "W"),
         ("nanom_shark/someip_write.hpp", "W"), ("nanom_shark/lldp_write.hpp", "W"),
@@ -203,7 +203,7 @@ def markdown_text(files) -> str:
     rows = ["| layer | you get | headers | code lines |", "|---|---|---:|---:|"]
     for ti, (name, what, _) in enumerate(TIERS):
         fs = [f for f in files if f["tier"] == ti]
-        rows.append(f"| {name} | {what} | {len(fs)} | {sum(f['code'] for f in fs):,} |")
+        rows.append(f"| **{name}** | {what} | {len(fs)} | {sum(f['code'] for f in fs):,} |")
     return "\n".join(rows) + "\n"
 
 

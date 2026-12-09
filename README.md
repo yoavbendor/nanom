@@ -74,11 +74,11 @@ in the write side. Line counts are code lines (no comments or blanks), measured 
 <!-- metrics:begin -->
 | layer | you get | headers | code lines |
 |---|---|---:|---:|
-| Core parser | nom-parallel combinators, runtime composition, disjoint spans | 5 | 3,020 |
-| Structs & schemas | describe once: strct/overlay, Arrow/Avro/JSON/CSV, soa<T>, debug, tests | 9 | 2,555 |
-| Write & craft | emit/patch structs, compose frames, two-way records, CRCs, serial framing | 7 | 2,828 |
-| Data formats | Thrift, protobuf, columnar pages, codecs, Parquet/Lance models | 15 | 4,291 |
-| Domain modules | optional: JSONL/AUTOSAR layouts + E2E, nanom_shark packet suite | 37 | 6,570 |
+| **Core parser** | every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers | 5 | 3,020 |
+| **Structs & schemas** | `strct<T>()` / zero-copy `overlay<T>()`, Arrow / Avro / JSON / CSV, columnar `soa<T>`, Arrow C Data export, `explain<T>()` debugging, round-trip property tests | 9 | 2,555 |
+| **Write & craft** | write structs, a crafter for every parser, compose frames (`+`, `framed_by`, `prefixed_with`, `each`), computed lengths and checksums (or wrong ones on purpose), in-place patching, two-way variable-length records, CRCs, COBS/SLIP/HDLC | 7 | 2,828 |
+| **Data formats** | Thrift compact and protobuf (read + write), Parquet / Lance metadata, columnar page codecs, Snappy / LZ4, FSST | 15 | 4,291 |
+| **Domain modules** | (optional) JSONL layouts and AUTOSAR signals + E2E, `nanom_shark` (PCAP/PCAPNG, L2–L4, defrag, SOME/IP, gPTP, LLDP) | 37 | 6,570 |
 <!-- metrics:end -->
 
 The parser core is one header, [`nom.hpp`](include/nanom/nom.hpp); `#include <nanom/nanom.hpp>`
