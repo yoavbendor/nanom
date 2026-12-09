@@ -87,6 +87,8 @@ comments and blanks (`python3 tools/metrics.py`); the [header map](HEADERS.md) l
 
 [`llms.txt`](https://yoavbendor.github.io/nanom/llms.txt) is the index,
 [`llms-full.txt`](https://yoavbendor.github.io/nanom/llms-full.txt) has the gotchas, recipes, docs
-and the full single-file source in one fetch, and
+and the full single-file source in one fetch,
+[`llms-mini.txt`](https://yoavbendor.github.io/nanom/llms-mini.txt) is the compact version for smaller
+models (skill, gotchas, compiled recipes, cheat sheet), and
 [`skills/nanom/SKILL.md`](https://github.com/yoavbendor/nanom/blob/main/skills/nanom/SKILL.md) is a
 drop-in skill.

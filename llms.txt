@@ -17,8 +17,9 @@ drop-in / Compiler-Explorer convenience. All source is Apache-2.0 at https://git
 **Start here:** the full documentation site — getting-started, the nom→nanom cheat sheet, design notes,
 benchmarks, and a generated API reference, all as flat crawlable HTML — is at
 **https://yoavbendor.github.io/nanom/** (this file is its machine-readable index; a single fetch of
-https://yoavbendor.github.io/nanom/llms-full.txt inlines the gotchas, recipes and core prose *and* the amalgamated read-side
-`nanom-single.hpp` — opt-in headers like `craft.hpp`, `layout.hpp`, and `checksum.hpp` are linked below).
+https://yoavbendor.github.io/nanom/llms-full.txt inlines the skill, gotchas, recipes and core prose *and* the amalgamated
+`nanom-single.hpp`, read and write side; https://yoavbendor.github.io/nanom/llms-mini.txt is the skill, gotchas, compiled
+recipes and cheat sheet alone, about 15k tokens, for smaller models).
 
 ## Start here (tested, copy-ready)
 
@@ -119,5 +120,6 @@ Protocol and system programs:
 
 ## Optional
 
-- [Single-file core context (llms-full.txt)](https://yoavbendor.github.io/nanom/llms-full.txt): README + DESIGN + cheat sheet + the amalgamated read-side `nanom-single.hpp` in one fetch
+- [Single-file core context (llms-full.txt)](https://yoavbendor.github.io/nanom/llms-full.txt): skill + gotchas + recipes + README + DESIGN + cheat sheet + the amalgamated `nanom-single.hpp` (read and write side) in one fetch
+- [Compact context (llms-mini.txt)](https://yoavbendor.github.io/nanom/llms-mini.txt): skill + gotchas + compiled recipes + cheat sheet, no source (~15k tokens; for smaller models)
 - [Third-party notices](https://raw.githubusercontent.com/yoavbendor/nanom/main/THIRD-PARTY.md)
