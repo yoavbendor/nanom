@@ -288,6 +288,28 @@ void test_streaming_and_render() {
   }
 }
 
+// nm::render over segments must match error::render over the same bytes, flat, for every
+// error kind and for offsets inside, at the end of, and beyond the input.
+void test_render_matches_contiguous() {
+  const auto buf = golden(20);
+  const auto parts = split({buf.data(), buf.size()}, {7});
+  const nm::segments segs{std::span<const std::span<const std::byte>>(parts.data(), parts.size())};
+  const nm::input flat = nm::from(std::span<const std::byte>(buf));
+
+  for (nm::errk kind : {nm::errk::err, nm::errk::fail, nm::errk::incomplete}) {
+    for (std::uint32_t off : {0u, 6u, 7u, 8u, 15u, 19u, 20u, 25u}) {
+      nm::error e;
+      e.kind     = kind;
+      e.offset   = off;
+      e.expected = "a token";
+      e.needed   = kind == nm::errk::incomplete ? 3u : 0u;
+      CHECK(nm::render(e, segs) == e.render(flat));
+    }
+  }
+  nm::error empty;  // zero-length input: no hex window at all
+  CHECK(nm::render(empty, nm::segments{}) == empty.render(nm::from(std::span<const std::byte>{})));
+}
+
 }  // namespace
 
 int main() {
@@ -297,6 +319,7 @@ int main() {
   test_strct_overlay_parity();
   test_cursor_kit();
   test_streaming_and_render();
+  test_render_matches_contiguous();
   if (failures) {
     std::printf("%d failure(s)\n", failures);
     return 1;

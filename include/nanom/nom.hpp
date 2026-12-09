@@ -413,6 +413,44 @@ inline context_log& this_thread_context_log() {
 }
 }  // namespace detail
 
+namespace detail {
+/// The head of every rendered parse error: "parse <kind> at offset N [(need K more byte(s))]:
+/// expected X", then the context() lines. Shared by error::render and the segmented renderer.
+/// A template only because error is declared below; Err is always error.
+template <class Err>
+void append_error_head(std::string& out, const Err& e) {
+  out += "parse ";
+  out += e.kind == errk::incomplete ? "incomplete" : e.kind == errk::fail ? "failure" : "error";
+  out += " at offset " + std::to_string(e.offset);
+  if (e.needed) out += " (need " + std::to_string(e.needed) + " more byte(s))";
+  out += ": expected ";
+  out += e.expected;
+  e.append_context(out);
+}
+
+/// The hex window of a rendered error: up to 8 bytes either side of `offset` in an input of
+/// `total` bytes, with a caret under the failure byte. byte_at(i) fetches byte i (i < total).
+template <class ByteAt>
+void append_hex_window(std::string& out, std::size_t offset, std::size_t total, ByteAt byte_at) {
+  if (offset > total) out += " (offset beyond input, hex window clamped)";
+  if (total == 0) return;
+  const std::size_t off = std::min<std::size_t>(offset, total);  // clamp bogus offsets
+  const std::size_t lo  = off >= 8 ? off - 8 : 0;
+  const std::size_t hi  = std::min(off + 8, total);
+  static constexpr char hexd[] = "0123456789abcdef";
+  std::string line = "  ", caret = "  ";
+  for (std::size_t i = lo; i < hi; ++i) {
+    const auto b = std::uint8_t(byte_at(i));
+    line += hexd[b >> 4];
+    line += hexd[b & 15];
+    line += ' ';
+    caret += (i == off) ? "^^ " : "   ";
+  }
+  if (off == total) caret += "^^ (end of input)";
+  out += "\n" + line + "\n" + caret;
+}
+}  // namespace detail
+
 /// A parse error: trivially copyable, allocation-free until render(), 24 bytes.
 ///
 /// Small on purpose: result<T> is sized max(done<T>, error), and every
@@ -477,33 +515,10 @@ struct error {
   /// This is the only error function that allocates.
   std::string render(input whole) const {
     std::string out;
-    out += "parse ";
-    out += kind == errk::incomplete ? "incomplete" : kind == errk::fail ? "failure" : "error";
-    out += " at offset " + std::to_string(offset);
-    if (needed)
-      out += " (need " + std::to_string(needed) + " more byte(s))";
-    out += ": expected ";
-    out += expected;
-    append_context(out);
-    // hex window: up to 8 bytes before and after the failure point
+    detail::append_error_head(out, *this);
     const std::byte* base = whole.base();
     const std::size_t total = base ? std::size_t(whole.last - base) : 0;
-    const std::size_t off = std::min<std::size_t>(offset, total);  // clamp bogus offsets
-    if (offset > total)
-      out += " (offset beyond input, hex window clamped)";
-    if (total > 0) {
-      const std::size_t lo = off >= 8 ? off - 8 : 0;
-      const std::size_t hi = std::min(off + 8, total);
-      static constexpr char hexd[] = "0123456789abcdef";
-      std::string line = "  ", caret = "  ";
-      for (std::size_t i = lo; i < hi; ++i) {
-        const auto b = std::uint8_t(base[i]);
-        line += hexd[b >> 4]; line += hexd[b & 15]; line += ' ';
-        caret += (i == off) ? "^^ " : "   ";
-      }
-      if (off == total) caret += "^^ (end of input)";
-      out += "\n" + line + "\n" + caret;
-    }
+    detail::append_hex_window(out, offset, total, [base](std::size_t i) { return base[i]; });
     return out;
   }
 
