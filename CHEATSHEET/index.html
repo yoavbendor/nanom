@@ -2109,6 +2109,11 @@ lambdas — compose freely, <code>constexpr</code> all the way.</p>
 <td>keywords</td>
 </tr>
 <tr>
+<td>finite-only <code>float</code>/<code>double</code> (text)</td>
+<td><code>finite_float</code> / <code>finite_double</code> (<code>inf</code>, <code>nan</code> are errors)</td>
+<td>nanom only</td>
+</tr>
+<tr>
 <td><code>nom::character::complete::u32</code> (text int)</td>
 <td><code>dec&lt;uint32_t&gt;()</code></td>
 <td>clearer</td>
@@ -2174,7 +2179,8 @@ reports the error that got <strong>furthest</strong> (better than nom).
 <h2 id="combinator">combinator<a class="headerlink" href="#combinator" title="Permanent link">&para;</a></h2>
 <p><code>map</code> <code>map_res</code> <code>map_opt</code> <code>map_parser</code> <code>flat_map</code> <code>opt</code> <code>cond</code> <code>peek</code> <code>not_</code>
 <code>recognize</code> <code>consumed</code> <code>value</code> <code>verify</code> <code>success</code> <code>fail</code> <code>cut</code> <code>complete</code>
-<code>all_consuming</code> <code>into&lt;T&gt;</code> <code>eof</code> <code>rest</code> <code>rest_len</code> <code>context("label", p)</code></p>
+<code>all_consuming</code> <code>into&lt;T&gt;</code> <code>eof</code> <code>rest</code> <code>rest_len</code> <code>context("label", p)</code>
+<code>with_crc&lt;Crc&gt;(p, crc_p)</code> (a checked CRC trailer; not in nom) · whole buffer: <code>parse(p, buf)</code> / <code>try_parse(p, buf)</code></p>
 <h2 id="number">number<a class="headerlink" href="#number" title="Permanent link">&para;</a></h2>
 <p><code>be_u8..be_u64</code> (<code>+ be_u24, be_u48</code>), <code>le_*</code>, <code>be_i*</code>, <code>le_i*</code>,
 <code>be_f32/f64</code>, <code>le_f32/f64</code>, <code>ne_*</code> (native), <code>u8</code>, <code>i8</code>,

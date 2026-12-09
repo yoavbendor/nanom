@@ -7,5 +7,6 @@ var searchData=
   ['nanom_3a_3acustomwirecodec_4',['CustomWireCodec',['../conceptnanom_1_1CustomWireCodec.html',1,'nanom']]],
   ['nanom_3a_3adescribed_5',['Described',['../conceptnanom_1_1Described.html',1,'nanom']]],
   ['nanom_3a_3amessage_6',['Message',['../conceptnanom_1_1Message.html',1,'nanom']]],
-  ['nanom_3a_3aparser_7',['Parser',['../conceptnanom_1_1Parser.html',1,'nanom']]]
+  ['nanom_3a_3aparser_7',['Parser',['../conceptnanom_1_1Parser.html',1,'nanom']]],
+  ['nanom_3a_3apatchable_5fsink_8',['patchable_sink',['../conceptnanom_1_1patchable__sink.html',1,'nanom']]]
 ];

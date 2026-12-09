@@ -142,6 +142,8 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1craft_1_1craft__adaptor.html">nanom::craft::craft_adaptor&lt; F &gt;</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wrapping/framing pipe adaptor — strictly disjoint from <a class="el" href="structnanom_1_1parser__adaptor.html">nanom::parser_adaptor</a>.  <a href="structnanom_1_1craft_1_1craft__adaptor.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1craft_1_1detail_1_1crc__trailer__crafter.html">nanom::craft::detail::crc_trailer_crafter&lt; Body, PutFn, CrcFn &gt;</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
@@ -261,6 +263,23 @@ requires (!std::same_as&lt;std::decay_t&lt;Ctx&gt;, std::endian&gt; &amp;&amp; !
 <tr class="memitem:a4d804f7e559b528ac96f10d3bae15349" id="r_a4d804f7e559b528ac96f10d3bae15349"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a4d804f7e559b528ac96f10d3bae15349">nanom::craft::padded_to</a> (std::size_t alignment, std::byte pad=std::byte{0})</td></tr>
 <tr class="memdesc:a4d804f7e559b528ac96f10d3bae15349"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pad a body crafter to a multiple of <code>alignment</code>: <code>body | nc::padded_to(4)</code>  <br /></td></tr>
 <tr class="separator:a4d804f7e559b528ac96f10d3bae15349"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab03af49beec1695ccc1a404c0fbd1c7f" id="r_ab03af49beec1695ccc1a404c0fbd1c7f"><td class="memTemplParams" colspan="2">template&lt;Crafter Body, class PutFn , class CrcFn &gt; </td></tr>
+<tr class="memitem:ab03af49beec1695ccc1a404c0fbd1c7f"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1crc__trailer__crafter.html">detail::crc_trailer_crafter</a>&lt; std::decay_t&lt; Body &gt;, std::decay_t&lt; PutFn &gt;, std::decay_t&lt; CrcFn &gt; &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#ab03af49beec1695ccc1a404c0fbd1c7f">nanom::craft::with_crc</a> (Body &amp;&amp;body, PutFn &amp;&amp;put_crc, CrcFn &amp;&amp;crc_fn)</td></tr>
+<tr class="memdesc:ab03af49beec1695ccc1a404c0fbd1c7f"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code>body</code>, then a checksum of exactly the bytes body wrote, written by <code>put_crc</code> (a put_* function such as nc::put_le16 or nc::put_be32).  <br /></td></tr>
+<tr class="separator:ab03af49beec1695ccc1a404c0fbd1c7f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a88e6cf738f87a000fe954226b04ff685" id="r_a88e6cf738f87a000fe954226b04ff685"><td class="memTemplParams" colspan="2">template&lt;class Crc , Crafter Body, class PutFn &gt; </td></tr>
+<tr class="memitem:a88e6cf738f87a000fe954226b04ff685"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a88e6cf738f87a000fe954226b04ff685">nanom::craft::with_crc</a> (Body &amp;&amp;body, PutFn &amp;&amp;put_crc)</td></tr>
+<tr class="memdesc:a88e6cf738f87a000fe954226b04ff685"><td class="mdescLeft">&#160;</td><td class="mdescRight">with_crc&lt;Crc&gt;(body, put_crc) — the same with a CRC type: <code>nc::with_crc&lt;nm::crc32&gt;(body, nc::put_be32)</code>.  <br /></td></tr>
+<tr class="separator:a88e6cf738f87a000fe954226b04ff685"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7781d70bf746a044e22b54c36fccd6e9" id="r_a7781d70bf746a044e22b54c36fccd6e9"><td class="memTemplParams" colspan="2">template&lt;class PutFn , class CrcFn &gt; <br />
+requires (!Crafter&lt;PutFn&gt;)</td></tr>
+<tr class="memitem:a7781d70bf746a044e22b54c36fccd6e9"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a7781d70bf746a044e22b54c36fccd6e9">nanom::craft::with_crc</a> (PutFn put_crc, CrcFn crc_fn)</td></tr>
+<tr class="memdesc:a7781d70bf746a044e22b54c36fccd6e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pipe forms: <code>body | nc::with_crc&lt;nm::crc16_modbus&gt;(nc::put_le16)</code>, or with a function: <code>body | nc::with_crc(nc::put_le16, my_crc)</code>.  <br /></td></tr>
+<tr class="separator:a7781d70bf746a044e22b54c36fccd6e9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aec81c43fa81970a0581e0e213976cb91" id="r_aec81c43fa81970a0581e0e213976cb91"><td class="memTemplParams" colspan="2">template&lt;class Crc , class PutFn &gt; <br />
+requires (!Crafter&lt;PutFn&gt;)</td></tr>
+<tr class="memitem:aec81c43fa81970a0581e0e213976cb91"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#aec81c43fa81970a0581e0e213976cb91">nanom::craft::with_crc</a> (PutFn put_crc)</td></tr>
+<tr class="separator:aec81c43fa81970a0581e0e213976cb91"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>

@@ -100,6 +100,7 @@ $(document).ready(function(){initNavTree('sink_8hpp.html',''); initResizable(); 
 <div class="contents">
 <div class="textblock"><code>#include &quot;<a class="el" href="prelude_8hpp_source.html">prelude.hpp</a>&quot;</code><br />
 <code>#include &lt;cstring&gt;</code><br />
+<code>#include &lt;optional&gt;</code><br />
 <code>#include &lt;span&gt;</code><br />
 <code>#include &lt;string_view&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
@@ -130,6 +131,9 @@ Namespaces</h2></td></tr>
 Concepts</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1byte__sink.html">nanom::byte_sink</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Anything bytes can be written to: put() returns false when it cannot take them all (a full buffer, a failed stream); the encoder then stops and reports the error. <br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1patchable__sink.html">nanom::patchable_sink</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A sink whose bytes can be read back and patched by offset after they are written (vector_sink, span_sink): pos() is the offset of the next byte, reserve_at(n) skips n bytes to fill in later (std::nullopt if they do not fit), span_at(off, n) is the n bytes at off. <br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 </div><!-- contents -->

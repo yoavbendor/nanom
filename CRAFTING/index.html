@@ -1985,7 +1985,11 @@ checksum over the RFC 768 pseudo-header, SOME/IP length) with the body in view:<
 </tr>
 <tr>
 <td><code>parse_record&lt;T&gt;()</code></td>
-<td><code>emit_record</code>, <code>record_size</code></td>
+<td><code>emit_record</code>, <code>record_size</code>, <code>nc::put_record(v)</code> (a crafter)</td>
+</tr>
+<tr>
+<td><code>with_crc&lt;Crc&gt;(p, crc_p)</code></td>
+<td><code>c \| nc::with_crc&lt;Crc&gt;(nc::put_be32)</code></td>
 </tr>
 <tr>
 <td><code>nanom_shark</code>: pcap / pcapng, IPv4 / IPv6 defrag, SOME/IP-SD, gPTP, LLDP</td>

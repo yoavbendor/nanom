@@ -217,6 +217,23 @@ requires (!std::same_as&lt;std::decay_t&lt;Ctx&gt;, std::endian&gt; &amp;&amp; !
 <tr class="memitem:a4d804f7e559b528ac96f10d3bae15349" id="r_a4d804f7e559b528ac96f10d3bae15349"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a4d804f7e559b528ac96f10d3bae15349">padded_to</a> (std::size_t alignment, std::byte pad=std::byte{0})</td></tr>
 <tr class="memdesc:a4d804f7e559b528ac96f10d3bae15349"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pad a body crafter to a multiple of <code>alignment</code>: <code>body | nc::padded_to(4)</code>  <br /></td></tr>
 <tr class="separator:a4d804f7e559b528ac96f10d3bae15349"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab03af49beec1695ccc1a404c0fbd1c7f" id="r_ab03af49beec1695ccc1a404c0fbd1c7f"><td class="memTemplParams" colspan="2">template&lt;Crafter Body, class PutFn , class CrcFn &gt; </td></tr>
+<tr class="memitem:ab03af49beec1695ccc1a404c0fbd1c7f"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1crc__trailer__crafter.html">detail::crc_trailer_crafter</a>&lt; std::decay_t&lt; Body &gt;, std::decay_t&lt; PutFn &gt;, std::decay_t&lt; CrcFn &gt; &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#ab03af49beec1695ccc1a404c0fbd1c7f">with_crc</a> (Body &amp;&amp;body, PutFn &amp;&amp;put_crc, CrcFn &amp;&amp;crc_fn)</td></tr>
+<tr class="memdesc:ab03af49beec1695ccc1a404c0fbd1c7f"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code>body</code>, then a checksum of exactly the bytes body wrote, written by <code>put_crc</code> (a put_* function such as nc::put_le16 or nc::put_be32).  <br /></td></tr>
+<tr class="separator:ab03af49beec1695ccc1a404c0fbd1c7f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a88e6cf738f87a000fe954226b04ff685" id="r_a88e6cf738f87a000fe954226b04ff685"><td class="memTemplParams" colspan="2">template&lt;class Crc , Crafter Body, class PutFn &gt; </td></tr>
+<tr class="memitem:a88e6cf738f87a000fe954226b04ff685"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a88e6cf738f87a000fe954226b04ff685">with_crc</a> (Body &amp;&amp;body, PutFn &amp;&amp;put_crc)</td></tr>
+<tr class="memdesc:a88e6cf738f87a000fe954226b04ff685"><td class="mdescLeft">&#160;</td><td class="mdescRight">with_crc&lt;Crc&gt;(body, put_crc) — the same with a CRC type: <code>nc::with_crc&lt;nm::crc32&gt;(body, nc::put_be32)</code>.  <br /></td></tr>
+<tr class="separator:a88e6cf738f87a000fe954226b04ff685"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7781d70bf746a044e22b54c36fccd6e9" id="r_a7781d70bf746a044e22b54c36fccd6e9"><td class="memTemplParams" colspan="2">template&lt;class PutFn , class CrcFn &gt; <br />
+requires (!Crafter&lt;PutFn&gt;)</td></tr>
+<tr class="memitem:a7781d70bf746a044e22b54c36fccd6e9"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a7781d70bf746a044e22b54c36fccd6e9">with_crc</a> (PutFn put_crc, CrcFn crc_fn)</td></tr>
+<tr class="memdesc:a7781d70bf746a044e22b54c36fccd6e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pipe forms: <code>body | nc::with_crc&lt;nm::crc16_modbus&gt;(nc::put_le16)</code>, or with a function: <code>body | nc::with_crc(nc::put_le16, my_crc)</code>.  <br /></td></tr>
+<tr class="separator:a7781d70bf746a044e22b54c36fccd6e9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aec81c43fa81970a0581e0e213976cb91" id="r_aec81c43fa81970a0581e0e213976cb91"><td class="memTemplParams" colspan="2">template&lt;class Crc , class PutFn &gt; <br />
+requires (!Crafter&lt;PutFn&gt;)</td></tr>
+<tr class="memitem:aec81c43fa81970a0581e0e213976cb91"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#aec81c43fa81970a0581e0e213976cb91">with_crc</a> (PutFn put_crc)</td></tr>
+<tr class="separator:aec81c43fa81970a0581e0e213976cb91"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7cf152374152ea189df8f8f045f7f29d" id="r_a7cf152374152ea189df8f8f045f7f29d"><td class="memTemplParams" colspan="2">template&lt;std::size_t... W, class... T&gt; <br />
 requires (sizeof...(W) == sizeof...(T) &amp;&amp; sizeof...(W) &gt; 0)</td></tr>
 <tr class="memitem:a7cf152374152ea189df8f8f045f7f29d"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1put__bits__crafter.html">detail::put_bits_crafter</a>&lt; <a class="el" href="namespacenanom.html#aa6d0e66bd0d3ab9431dc56579fc7d9f1a99db8e5fd02c8b0b9b667b024077e00f">bit_order::msb0</a>, W... &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a7cf152374152ea189df8f8f045f7f29d">put_bits</a> (const T &amp;... v)</td></tr>
@@ -249,6 +266,13 @@ requires (sizeof...(W) == sizeof...(T) &amp;&amp; sizeof...(W) &gt; 0)</td></tr>
 <tr class="memitem:a14549122d2f49d55b85565e25baf550c"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a14549122d2f49d55b85565e25baf550c">put_variant</a> (const std::variant&lt; Ts... &gt; &amp;v, Fn fn)</td></tr>
 <tr class="memdesc:a14549122d2f49d55b85565e25baf550c"><td class="mdescLeft">&#160;</td><td class="mdescRight">The write side of alt: <code>fn</code> is called with the active alternative and may return a different crafter type for each, e.g.  <br /></td></tr>
 <tr class="separator:a14549122d2f49d55b85565e25baf550c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae6ea68804ab21e319ab9996b893e730d" id="r_ae6ea68804ab21e319ab9996b893e730d"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
+<tr class="memitem:ae6ea68804ab21e319ab9996b893e730d"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1record__crafter.html">detail::record_crafter</a>&lt; T &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#ae6ea68804ab21e319ab9996b893e730d">put_record</a> (const T &amp;rec <a class="el" href="prelude_8hpp.html#a26597fd54a24c7481cdd69ad838ed925">NANOM_LIFETIMEBOUND</a>, std::endian dflt=std::endian::native)</td></tr>
+<tr class="memdesc:ae6ea68804ab21e319ab9996b893e730d"><td class="mdescLeft">&#160;</td><td class="mdescRight">A declarative record (record_rules&lt;T&gt;) as a crafter, so it composes with <code>+</code>, framed_by, prefixed_with and with_crc.  <br /></td></tr>
+<tr class="separator:ae6ea68804ab21e319ab9996b893e730d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6074a3ebb036d9ffbdc7a38323cd9c8f" id="r_a6074a3ebb036d9ffbdc7a38323cd9c8f"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
+<tr class="memitem:a6074a3ebb036d9ffbdc7a38323cd9c8f"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a6074a3ebb036d9ffbdc7a38323cd9c8f">put_record</a> (const T &amp;&amp;, std::endian=std::endian::native)=delete</td></tr>
+<tr class="separator:a6074a3ebb036d9ffbdc7a38323cd9c8f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -1226,6 +1250,85 @@ template&lt;std::unsigned_integral T&gt; </div>
 
 </div>
 </div>
+<a id="a6074a3ebb036d9ffbdc7a38323cd9c8f" name="a6074a3ebb036d9ffbdc7a38323cd9c8f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6074a3ebb036d9ffbdc7a38323cd9c8f">&#9670;&#160;</a></span>put_record() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Described T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void nanom::craft::put_record </td>
+          <td>(</td>
+          <td class="paramtype">const T &amp;&amp;&#160;</td>
+          <td class="paramname">, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::endian&#160;</td>
+          <td class="paramname"> = <code>std::endian::native</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">delete</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ae6ea68804ab21e319ab9996b893e730d" name="ae6ea68804ab21e319ab9996b893e730d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae6ea68804ab21e319ab9996b893e730d">&#9670;&#160;</a></span>put_record() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Described T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1record__crafter.html">detail::record_crafter</a>&lt; T &gt; nanom::craft::put_record </td>
+          <td>(</td>
+          <td class="paramtype">const T &amp;rec&#160;</td>
+          <td class="paramname"><em>NANOM_LIFETIMEBOUND</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::endian&#160;</td>
+          <td class="paramname"><em>dflt</em> = <code>std::endian::native</code>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A declarative record (record_rules&lt;T&gt;) as a crafter, so it composes with <code>+</code>, framed_by, prefixed_with and with_crc. </p>
+<p>Keeps a reference: <code>rec</code> must outlive the crafter. </p>
+
+</div>
+</div>
 <a id="aec984bcbda6c748f46388e4b29e78419" name="aec984bcbda6c748f46388e4b29e78419"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aec984bcbda6c748f46388e4b29e78419">&#9670;&#160;</a></span>put_struct() <span class="overload">[1/2]</span></h2>
 
@@ -1456,6 +1559,163 @@ template&lt;Crafter C&gt; </div>
 </div><div class="memdoc">
 
 <p>Conditionally emit <code>inner</code> when <code>cond</code> is true, else 0 bytes. </p>
+
+</div>
+</div>
+<a id="a88e6cf738f87a000fe954226b04ff685" name="a88e6cf738f87a000fe954226b04ff685"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a88e6cf738f87a000fe954226b04ff685">&#9670;&#160;</a></span>with_crc() <span class="overload">[1/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class Crc , Crafter Body, class PutFn &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::craft::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">Body &amp;&amp;&#160;</td>
+          <td class="paramname"><em>body</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">PutFn &amp;&amp;&#160;</td>
+          <td class="paramname"><em>put_crc</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>with_crc&lt;Crc&gt;(body, put_crc) — the same with a CRC type: <code>nc::with_crc&lt;nm::crc32&gt;(body, nc::put_be32)</code>. </p>
+
+</div>
+</div>
+<a id="ab03af49beec1695ccc1a404c0fbd1c7f" name="ab03af49beec1695ccc1a404c0fbd1c7f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab03af49beec1695ccc1a404c0fbd1c7f">&#9670;&#160;</a></span>with_crc() <span class="overload">[2/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Crafter Body, class PutFn , class CrcFn &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1crc__trailer__crafter.html">detail::crc_trailer_crafter</a>&lt; std::decay_t&lt; Body &gt;, std::decay_t&lt; PutFn &gt;, std::decay_t&lt; CrcFn &gt; &gt; nanom::craft::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">Body &amp;&amp;&#160;</td>
+          <td class="paramname"><em>body</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">PutFn &amp;&amp;&#160;</td>
+          <td class="paramname"><em>put_crc</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">CrcFn &amp;&amp;&#160;</td>
+          <td class="paramname"><em>crc_fn</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p><code>body</code>, then a checksum of exactly the bytes body wrote, written by <code>put_crc</code> (a put_* function such as nc::put_le16 or nc::put_be32). </p>
+<p><code>crc_fn</code> takes std::span&lt;const std::byte&gt; (a lambda; for nanom's CRCs use the type form below, with_crc&lt;nm::crc32&gt;(body, put_crc)). The read side is nm::with_crc. </p>
+
+</div>
+</div>
+<a id="aec81c43fa81970a0581e0e213976cb91" name="aec81c43fa81970a0581e0e213976cb91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec81c43fa81970a0581e0e213976cb91">&#9670;&#160;</a></span>with_crc() <span class="overload">[3/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class Crc , class PutFn &gt; <br />
+requires (!Crafter&lt;PutFn&gt;)</div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::craft::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">PutFn&#160;</td>
+          <td class="paramname"><em>put_crc</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a7781d70bf746a044e22b54c36fccd6e9" name="a7781d70bf746a044e22b54c36fccd6e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7781d70bf746a044e22b54c36fccd6e9">&#9670;&#160;</a></span>with_crc() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class PutFn , class CrcFn &gt; <br />
+requires (!Crafter&lt;PutFn&gt;)</div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::craft::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">PutFn&#160;</td>
+          <td class="paramname"><em>put_crc</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">CrcFn&#160;</td>
+          <td class="paramname"><em>crc_fn</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Pipe forms: <code>body | nc::with_crc&lt;nm::crc16_modbus&gt;(nc::put_le16)</code>, or with a function: <code>body | nc::with_crc(nc::put_le16, my_crc)</code>. </p>
 
 </div>
 </div>

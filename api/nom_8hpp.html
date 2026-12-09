@@ -104,6 +104,7 @@ $(document).ready(function(){initNavTree('nom_8hpp.html',''); initResizable(); }
 <div class="contents">
 <div class="textblock"><code>#include &quot;<a class="el" href="prelude_8hpp_source.html">prelude.hpp</a>&quot;</code><br />
 <code>#include &lt;atomic&gt;</code><br />
+<code>#include &lt;cmath&gt;</code><br />
 </div>
 <p><a href="nom_8hpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -208,6 +209,9 @@ Functions</h2></td></tr>
 requires (sizeof(T) == 1)</td></tr>
 <tr class="memitem:a3fdc8fb9ad807594c82c8d06ff6eca75"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a3fdc8fb9ad807594c82c8d06ff6eca75">nanom::from</a> (const std::array&lt; T, N &gt; &amp;a <a class="el" href="prelude_8hpp.html#a26597fd54a24c7481cdd69ad838ed925">NANOM_LIFETIMEBOUND</a>)</td></tr>
 <tr class="separator:a3fdc8fb9ad807594c82c8d06ff6eca75"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad544d0df7b88ee6288957ec18def33aa" id="r_ad544d0df7b88ee6288957ec18def33aa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ad544d0df7b88ee6288957ec18def33aa">nanom::from</a> (std::span&lt; const std::uint8_t &gt; s <a class="el" href="prelude_8hpp.html#a26597fd54a24c7481cdd69ad838ed925">NANOM_LIFETIMEBOUND</a>)</td></tr>
+<tr class="memdesc:ad544d0df7b88ee6288957ec18def33aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">std::uint8_t spans (and so std::vector&lt;std::uint8_t&gt;, which converts to one): the same bytes as the std::byte overload.  <br /></td></tr>
+<tr class="separator:ad544d0df7b88ee6288957ec18def33aa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac0c6f76d8bf93df7e308825ed6dfbd77" id="r_ac0c6f76d8bf93df7e308825ed6dfbd77"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac0c6f76d8bf93df7e308825ed6dfbd77">nanom::streaming</a> (<a class="el" href="structnanom_1_1input.html">input</a> in)</td></tr>
 <tr class="memdesc:ac0c6f76d8bf93df7e308825ed6dfbd77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mark an input as a stream prefix: parsers that hit the end will report <code>incomplete</code> with the byte count still needed, so the caller can refill and retry (nom's streaming mode; default inputs behave like nom complete).  <br /></td></tr>
 <tr class="separator:ac0c6f76d8bf93df7e308825ed6dfbd77"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -408,6 +412,14 @@ requires (sizeof...(Ps) &gt;= 1)</td></tr>
 <tr class="memitem:af8a46604f59d4c5167208f644c79023d"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#af8a46604f59d4c5167208f644c79023d">nanom::consumed</a> (P p)</td></tr>
 <tr class="memdesc:af8a46604f59d4c5167208f644c79023d"><td class="mdescLeft">&#160;</td><td class="mdescRight">consumed(p) — both the raw bytes and the value, as a pair.  <br /></td></tr>
 <tr class="separator:af8a46604f59d4c5167208f644c79023d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae79e713ed357830e12f4492a527b5699" id="r_ae79e713ed357830e12f4492a527b5699"><td class="memTemplParams" colspan="2">template&lt;Parser P, Parser C, class F &gt; </td></tr>
+<tr class="memitem:ae79e713ed357830e12f4492a527b5699"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae79e713ed357830e12f4492a527b5699">nanom::with_crc</a> (P body, C crc_p, F crc_fn)</td></tr>
+<tr class="memdesc:ae79e713ed357830e12f4492a527b5699"><td class="mdescLeft">&#160;</td><td class="mdescRight">with_crc(body, crc_p, crc_fn) — body, then a stored checksum read by crc_p (e.g.  <br /></td></tr>
+<tr class="separator:ae79e713ed357830e12f4492a527b5699"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a36f5a3a48f9b7a633fe3d60ef2452dbb" id="r_a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="memTemplParams" colspan="2">template&lt;class Crc , Parser P, Parser C&gt; </td></tr>
+<tr class="memitem:a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a36f5a3a48f9b7a633fe3d60ef2452dbb">nanom::with_crc</a> (P body, C crc_p)</td></tr>
+<tr class="memdesc:a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="mdescLeft">&#160;</td><td class="mdescRight">with_crc&lt;Crc&gt;(body, crc_p) — the same with a CRC type: <code>nm::with_crc&lt;nm::crc32&gt;(body, nm::be_u32)</code>.  <br /></td></tr>
+<tr class="separator:a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae65908bb599aceaaace0a3bdc3addad2" id="r_ae65908bb599aceaaace0a3bdc3addad2"><td class="memTemplParams" colspan="2">template&lt;class V , Parser P&gt; </td></tr>
 <tr class="memitem:ae65908bb599aceaaace0a3bdc3addad2"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae65908bb599aceaaace0a3bdc3addad2">nanom::value</a> (V v, P p)</td></tr>
 <tr class="memdesc:ae65908bb599aceaaace0a3bdc3addad2"><td class="mdescLeft">&#160;</td><td class="mdescRight">value(v, p) — run p, discard its result, yield v.  <br /></td></tr>
@@ -434,6 +446,14 @@ requires (sizeof...(Ps) &gt;= 1)</td></tr>
 <tr class="memitem:a2f5df4f869231ff15df1dce4a62e6afb"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a2f5df4f869231ff15df1dce4a62e6afb">nanom::all_consuming</a> (P p)</td></tr>
 <tr class="memdesc:a2f5df4f869231ff15df1dce4a62e6afb"><td class="mdescLeft">&#160;</td><td class="mdescRight">all_consuming(p) — p must eat every remaining byte.  <br /></td></tr>
 <tr class="separator:a2f5df4f869231ff15df1dce4a62e6afb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1858d82ff03b51a066b01a79ba5055e8" id="r_a1858d82ff03b51a066b01a79ba5055e8"><td class="memTemplParams" colspan="2">template&lt;Parser P, class Buf &gt; </td></tr>
+<tr class="memitem:a1858d82ff03b51a066b01a79ba5055e8"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; <a class="el" href="namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e">parsed_t</a>&lt; P &gt;, <a class="el" href="structnanom_1_1error.html">error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a1858d82ff03b51a066b01a79ba5055e8">nanom::parse</a> (const P &amp;p, Buf &amp;&amp;buf)</td></tr>
+<tr class="memdesc:a1858d82ff03b51a066b01a79ba5055e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">parse(p, buf) — run p over ALL of buf (trailing bytes are an error) and return the value itself: <code>*r</code> is the parsed T, not a done&lt;T&gt;.  <br /></td></tr>
+<tr class="separator:a1858d82ff03b51a066b01a79ba5055e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac7c30bcae308dd9255acc2a62818a07d" id="r_ac7c30bcae308dd9255acc2a62818a07d"><td class="memTemplParams" colspan="2">template&lt;Parser P, class Buf &gt; </td></tr>
+<tr class="memitem:ac7c30bcae308dd9255acc2a62818a07d"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::optional&lt; <a class="el" href="namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e">parsed_t</a>&lt; P &gt; &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac7c30bcae308dd9255acc2a62818a07d">nanom::try_parse</a> (const P &amp;p, Buf &amp;&amp;buf)</td></tr>
+<tr class="memdesc:ac7c30bcae308dd9255acc2a62818a07d"><td class="mdescLeft">&#160;</td><td class="mdescRight">try_parse(p, buf) — parse(p, buf) as a std::optional (std::nullopt on any error).  <br /></td></tr>
+<tr class="separator:ac7c30bcae308dd9255acc2a62818a07d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9271de3c0d225032a65038a8bb839b93" id="r_a9271de3c0d225032a65038a8bb839b93"><td class="memTemplParams" colspan="2">template&lt;class T , Parser P&gt; </td></tr>
 <tr class="memitem:a9271de3c0d225032a65038a8bb839b93"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a9271de3c0d225032a65038a8bb839b93">nanom::into</a> (P p)</td></tr>
 <tr class="memdesc:a9271de3c0d225032a65038a8bb839b93"><td class="mdescLeft">&#160;</td><td class="mdescRight">into&lt;T&gt;(p) — value converted to T (nom's <code>into</code>).  <br /></td></tr>
@@ -488,6 +508,13 @@ requires (!Parser&lt;Pred&gt;)</td></tr>
 <tr class="separator:afd21edc63e244980a720319de71ca3c7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae2ad78e7dc2f7f435a73322fcb1bcb1c" id="r_ae2ad78e7dc2f7f435a73322fcb1bcb1c"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae2ad78e7dc2f7f435a73322fcb1bcb1c">nanom::consumed</a> ()</td></tr>
 <tr class="separator:ae2ad78e7dc2f7f435a73322fcb1bcb1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac9864b3c6283e07fac210002fb402703" id="r_ac9864b3c6283e07fac210002fb402703"><td class="memTemplParams" colspan="2">template&lt;Parser C, class F &gt; </td></tr>
+<tr class="memitem:ac9864b3c6283e07fac210002fb402703"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac9864b3c6283e07fac210002fb402703">nanom::with_crc</a> (C crc_p, F crc_fn)</td></tr>
+<tr class="memdesc:ac9864b3c6283e07fac210002fb402703"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pipe forms: <code>body | nm::with_crc&lt;nm::crc16_modbus&gt;(nm::le_u16)</code>, or with a function: <code>body | nm::with_crc(nm::le_u16, my_crc)</code>.  <br /></td></tr>
+<tr class="separator:ac9864b3c6283e07fac210002fb402703"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a81ade8d54f0898300bc0c7e94fa31d9b" id="r_a81ade8d54f0898300bc0c7e94fa31d9b"><td class="memTemplParams" colspan="2">template&lt;class Crc , Parser C&gt; </td></tr>
+<tr class="memitem:a81ade8d54f0898300bc0c7e94fa31d9b"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a81ade8d54f0898300bc0c7e94fa31d9b">nanom::with_crc</a> (C crc_p)</td></tr>
+<tr class="separator:a81ade8d54f0898300bc0c7e94fa31d9b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2914bb9ed4efa471200f28131c6024e5" id="r_a2914bb9ed4efa471200f28131c6024e5"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a2914bb9ed4efa471200f28131c6024e5">nanom::many0</a> ()</td></tr>
 <tr class="separator:a2914bb9ed4efa471200f28131c6024e5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2d07361e77d0c86b870d152d32c65d3d" id="r_a2d07361e77d0c86b870d152d32c65d3d"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a2d07361e77d0c86b870d152d32c65d3d">nanom::many1</a> ()</td></tr>
@@ -718,6 +745,12 @@ Variables</h2></td></tr>
 <tr class="separator:af94ead8ae2b3f3ed9c70d76e5fed1eaf"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:abe7881d609370cb82bcc15f22608a963" id="r_abe7881d609370cb82bcc15f22608a963"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#abe7881d609370cb82bcc15f22608a963">nanom::float_</a></td></tr>
 <tr class="separator:abe7881d609370cb82bcc15f22608a963"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac6897ed76befb60db6ab620612f90a0a" id="r_ac6897ed76befb60db6ab620612f90a0a"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac6897ed76befb60db6ab620612f90a0a">nanom::finite_double</a></td></tr>
+<tr class="memdesc:ac6897ed76befb60db6ab620612f90a0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like double_, but inf and nan are errors (reported at the start of the number, as a malformed one is).  <br /></td></tr>
+<tr class="separator:ac6897ed76befb60db6ab620612f90a0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a237231d73b0221d9ebdc94c411e5b831" id="r_a237231d73b0221d9ebdc94c411e5b831"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a237231d73b0221d9ebdc94c411e5b831">nanom::finite_float</a></td></tr>
+<tr class="memdesc:a237231d73b0221d9ebdc94c411e5b831"><td class="mdescLeft">&#160;</td><td class="mdescRight">like float_, but inf and nan are errors.  <br /></td></tr>
+<tr class="separator:a237231d73b0221d9ebdc94c411e5b831"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa243108f9ee9992c4d0873913915f576" id="r_aa243108f9ee9992c4d0873913915f576"><td class="memItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aa243108f9ee9992c4d0873913915f576">nanom::input_pledge_bytes</a></td></tr>
 <tr class="separator:aa243108f9ee9992c4d0873913915f576"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>

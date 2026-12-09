@@ -1943,8 +1943,8 @@ threads is the reason it maps to a GPU grid. See <code>include/nanom/bulk.hpp</c
 <p>The whole overlay/decode call tree is marked <code>NANOM_HD</code> (→ <code>__host__ __device__</code>
 under a CUDA/HIP compiler, nothing on a host build):</p>
 <ul>
-<li><code>input</code> accessors; <code>endian_scalar::get/set</code>; <code>read_bits</code>; <code>decode_field</code>;
-  <code>assign_field</code>; <code>field_bit_offsets</code>; <code>view&lt;T&gt;::get/raw/to_struct</code>.</li>
+<li><code>input</code> accessors; <code>endian_scalar::get/set</code>; <code>read_bits</code>; <code>decode_field_at</code>;
+  <code>assign_field_at</code>; <code>field_bit_offsets</code>; <code>view&lt;T&gt;::get/raw/to_struct</code>.</li>
 <li><code>nm::scatter_row</code> / <code>detail::scatter_one</code> and <code>nm::pkt_ref</code> in <code>bulk.hpp</code>.</li>
 </ul>
 <p>These are POD-in/POD-out, allocation-free, exception-free, and touch no globals.

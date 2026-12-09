@@ -14,6 +14,7 @@ var concepts =
       [ "Described", "conceptnanom_1_1Described.html", null ],
       [ "CustomWireCodec", "conceptnanom_1_1CustomWireCodec.html", null ],
       [ "byte_sink", "conceptnanom_1_1byte__sink.html", null ],
+      [ "patchable_sink", "conceptnanom_1_1patchable__sink.html", null ],
       [ "Message", "conceptnanom_1_1Message.html", null ]
     ] ]
 ];

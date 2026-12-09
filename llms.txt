@@ -17,8 +17,9 @@ drop-in / Compiler-Explorer convenience. All source is Apache-2.0 at https://git
 **Start here:** the full documentation site — getting-started, the nom→nanom cheat sheet, design notes,
 benchmarks, and a generated API reference, all as flat crawlable HTML — is at
 **https://yoavbendor.github.io/nanom/** (this file is its machine-readable index; a single fetch of
-https://yoavbendor.github.io/nanom/llms-full.txt inlines the gotchas, recipes and core prose *and* the amalgamated read-side
-`nanom-single.hpp` — opt-in headers like `craft.hpp`, `layout.hpp`, and `checksum.hpp` are linked below).
+https://yoavbendor.github.io/nanom/llms-full.txt inlines the skill, gotchas, recipes and core prose *and* the amalgamated
+`nanom-single.hpp`, read and write side; https://yoavbendor.github.io/nanom/llms-mini.txt is the skill, gotchas, compiled
+recipes and cheat sheet alone, about 15k tokens, for smaller models).
 
 ## Start here (tested, copy-ready)
 
@@ -36,7 +37,7 @@ https://yoavbendor.github.io/nanom/llms-full.txt inlines the gotchas, recipes an
   - Fixed-layout structs & in-place patching: `nanom/emit.hpp` (`to_bytes(v)`, `to_bytes_exact(v)`, `emit(v, span)`, `emit_frame(v, payload, sink)`, `overlay_mut<T>` / `mut_view` for in-place patching + `recompute()`, computed fields via `computed<T>` with `calc<"field">` and `checksum<"field">`, and `verify_computed<T>` on the read side).
   - Composable packet/frame crafting: `nanom/craft.hpp` (`namespace nc = nanom::craft`: disjoint `Crafter` concept; `put_u8`/`put_be16`…/`put_le64` (range-checked)/`put_uleb128`/`put_bytes`/`put_lit`/`put_pad`/`put_struct`; via `craft_values.hpp` `put_be_f32`…, `put_sleb128`/`put_zigzag`/`put_vlq`, `put_bits<W...>`, `put_dec`/`put_hex`/`put_float`, `put_cstr`, `each_counted`, `put_variant`; `cat`/`+`, `each`, `when`, `frame`/`framed_by`, `length_prefix`/`prefixed_with`, `align_to`/`padded_to`, `write`, `size_of`, `to_vector`; zero-temp-vector back-patching on `span_sink`/`vector_sink`).
   - Checksums & CRCs: `nanom/checksum.hpp` (standalone: `inet::checksum`/`inet::sum` RFC 1071, scatter/gather, `pseudo_header_v4/v6`, `update16`/`update32` RFC 1624 incremental update; AUTOSAR CRCs + `crc8_maxim`, `crc16_modbus`, `crc16_xmodem`, `crc32c`, and `crc_custom<T, Poly, Init, Reflected, XorOut>`, all `constexpr`).
-  - Declarative variable-length & conditional structs: `nanom/record.hpp` (`record_rules<T>`: `magic`, `sized_by`, `counted_by`, `present_if`, `variant_on` (tagged unions), `until` (terminators), `offset_of`; `parse_record<T>()` + `emit_record(val, sink)` + `record_size(val)` from one `NANOM_DESCRIBE` struct).
+  - Declarative variable-length & conditional structs: `nanom/record.hpp` (`record_rules<T>`: `magic`, `sized_by`, `counted_by`, `present_if`, `present_if_flag` (sets its flag bits on write), `variant_on` (tagged unions), `until` (terminators), `offset_of`; `parse_record<T>()` + `emit_record(val, sink)` / `nc::put_record(val)` + `record_size(val)` from one `NANOM_DESCRIBE` struct). A CRC trailer both ways: `nm::with_crc<nm::crc32>(p, nm::be_u32)` / `c | nc::with_crc<nm::crc32>(nc::put_be32)`.
   - Serial framing (UART/RS-485/SPI): `nanom/framing.hpp` (COBS, SLIP RFC 1055, HDLC `*_encode`/`*_decode` + streaming `*_frame()` parsers).
   - Custom wire field types: specialize `nanom::wire_codec<MyType>` (`wire_type`, `decode`, optional `encode` & `to_arrow`) in `reflect.hpp` for fixed-point, `float16`, validated enums, or scaled sensor types.
   - Zero-copy Arrow C Data / Stream export: `nanom/arrow.hpp` (`nanom::arrow::export_stream`, `export_chunk`, `export_schema` for `soa<T>`, plus `soa<T>::push_wire` / `push_wire_batch`).
@@ -119,5 +120,6 @@ Protocol and system programs:
 
 ## Optional
 
-- [Single-file core context (llms-full.txt)](https://yoavbendor.github.io/nanom/llms-full.txt): README + DESIGN + cheat sheet + the amalgamated read-side `nanom-single.hpp` in one fetch
+- [Single-file core context (llms-full.txt)](https://yoavbendor.github.io/nanom/llms-full.txt): skill + gotchas + recipes + README + DESIGN + cheat sheet + the amalgamated `nanom-single.hpp` (read and write side) in one fetch
+- [Compact context (llms-mini.txt)](https://yoavbendor.github.io/nanom/llms-mini.txt): skill + gotchas + compiled recipes + cheat sheet, no source (~15k tokens; for smaller models)
 - [Third-party notices](https://raw.githubusercontent.com/yoavbendor/nanom/main/THIRD-PARTY.md)

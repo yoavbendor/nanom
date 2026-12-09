@@ -111,6 +111,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa7f745f7be18dd47a01c455e1bf91a3e" id="r_aa7f745f7be18dd47a01c455e1bf91a3e"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1vector__sink.html#aa7f745f7be18dd47a01c455e1bf91a3e">reserve_slot</a> (std::size_t n)</td></tr>
 <tr class="memdesc:aa7f745f7be18dd47a01c455e1bf91a3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserve <code>n</code> zero-initialized bytes at the end of <code>*out</code> and return their starting offset (safe across subsequent vector reallocations, for back-patching headers or length prefixes).  <br /></td></tr>
 <tr class="separator:aa7f745f7be18dd47a01c455e1bf91a3e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a35643590cde1405c7f2757d59b67950a" id="r_a35643590cde1405c7f2757d59b67950a"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1vector__sink.html#a35643590cde1405c7f2757d59b67950a">pos</a> () const</td></tr>
+<tr class="separator:a35643590cde1405c7f2757d59b67950a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acd4be32d9462cc07e2c429a1ca77cf48" id="r_acd4be32d9462cc07e2c429a1ca77cf48"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1vector__sink.html#acd4be32d9462cc07e2c429a1ca77cf48">reserve_at</a> (std::size_t n)</td></tr>
+<tr class="separator:acd4be32d9462cc07e2c429a1ca77cf48"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a82ee1bbd35766cc242270e1c3b0f17fe" id="r_a82ee1bbd35766cc242270e1c3b0f17fe"><td class="memItemLeft" align="right" valign="top">std::span&lt; std::byte &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1vector__sink.html#a82ee1bbd35766cc242270e1c3b0f17fe">span_at</a> (std::size_t off, std::size_t n)</td></tr>
+<tr class="separator:a82ee1bbd35766cc242270e1c3b0f17fe"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
@@ -120,6 +126,31 @@ Public Attributes</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Appends to a vector (grows as needed). </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a35643590cde1405c7f2757d59b67950a" name="a35643590cde1405c7f2757d59b67950a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a35643590cde1405c7f2757d59b67950a">&#9670;&#160;</a></span>pos()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t nanom::vector_sink::pos </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a39b21e732052b02b72b0badbeb6e97c3" name="a39b21e732052b02b72b0badbeb6e97c3"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a39b21e732052b02b72b0badbeb6e97c3">&#9670;&#160;</a></span>put()</h2>
 
@@ -156,6 +187,32 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="acd4be32d9462cc07e2c429a1ca77cf48" name="acd4be32d9462cc07e2c429a1ca77cf48"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acd4be32d9462cc07e2c429a1ca77cf48">&#9670;&#160;</a></span>reserve_at()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; std::size_t &gt; nanom::vector_sink::reserve_at </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>n</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="aa7f745f7be18dd47a01c455e1bf91a3e" name="aa7f745f7be18dd47a01c455e1bf91a3e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa7f745f7be18dd47a01c455e1bf91a3e">&#9670;&#160;</a></span>reserve_slot()</h2>
 
@@ -181,6 +238,42 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Reserve <code>n</code> zero-initialized bytes at the end of <code>*out</code> and return their starting offset (safe across subsequent vector reallocations, for back-patching headers or length prefixes). </p>
+
+</div>
+</div>
+<a id="a82ee1bbd35766cc242270e1c3b0f17fe" name="a82ee1bbd35766cc242270e1c3b0f17fe"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82ee1bbd35766cc242270e1c3b0f17fe">&#9670;&#160;</a></span>span_at()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::span&lt; std::byte &gt; nanom::vector_sink::span_at </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>off</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>n</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
 
 </div>
 </div>

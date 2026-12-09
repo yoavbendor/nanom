@@ -1266,10 +1266,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#how-decode-works-decode_field-in-reflecthpp" class="md-nav__link">
+  <a href="#how-decode-works-decode_field_at-in-reflecthpp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How decode works (decode_field in reflect.hpp)
+        How decode works (decode_field_at in reflect.hpp)
       
     </span>
   </a>
@@ -1903,10 +1903,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#how-decode-works-decode_field-in-reflecthpp" class="md-nav__link">
+  <a href="#how-decode-works-decode_field_at-in-reflecthpp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How decode works (decode_field in reflect.hpp)
+        How decode works (decode_field_at in reflect.hpp)
       
     </span>
   </a>
@@ -2124,7 +2124,7 @@ buffer as a live <code>T</code> object and never casts wire bytes to <code>T*</c
 <p>This is the same safety model as Rust's <code>zerocopy</code> / <code>bytemuck</code>: read bytes, assemble
 a value, return it. Zero-copy means the <strong>view handle</strong> points at your buffer; field
 <strong>values</strong> are produced by explicit decode, not aliasing.</p>
-<h3 id="how-decode-works-decode_field-in-reflecthpp">How decode works (<code>decode_field</code> in <code>reflect.hpp</code>)<a class="headerlink" href="#how-decode-works-decode_field-in-reflecthpp" title="Permanent link">&para;</a></h3>
+<h3 id="how-decode-works-decode_field_at-in-reflecthpp">How decode works (<code>decode_field_at</code> in <code>reflect.hpp</code>)<a class="headerlink" href="#how-decode-works-decode_field_at-in-reflecthpp" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -2162,7 +2162,7 @@ a value, return it. Zero-copy means the <strong>view handle</strong> points at y
 </tbody>
 </table>
 <p><code>overlay&lt;T&gt;()</code> and <code>strct&lt;T&gt;()</code> share this decode engine. <code>strct</code> materializes a full
-<code>T</code> on the stack; <code>overlay</code> keeps the lazy <code>view&lt;T&gt;</code> and calls <code>decode_field</code> inside
+<code>T</code> on the stack; <code>overlay</code> keeps the lazy <code>view&lt;T&gt;</code> and calls <code>decode_field_at</code> inside
 <code>get&lt;"field"&gt;()</code>.</p>
 <p>Compile-time layout checks (<code>layout_ok&lt;T&gt;()</code>) require non-bit fields to start on byte
 boundaries and the total wire size to be a whole number of bytes.</p>
@@ -2178,7 +2178,7 @@ boundaries and the total wire size to be a whole number of bytes.</p>
 hand-tuned overlay on hot paths (often one load + <code>bswap</code> for 2/4/8-byte fields).
 Documenting the decode model does not change the implementation or its speed.</p>
 <p>Implementation reference: <a href="https://github.com/yoavbendor/nanom/blob/main/include/nanom/reflect.hpp"><code>include/nanom/reflect.hpp</code></a>
-(<code>decode_field</code>, <code>view&lt;T&gt;::get</code>, <code>overlay&lt;T&gt;()</code>).</p>
+(<code>decode_field_at</code>, <code>view&lt;T&gt;::get</code>, <code>overlay&lt;T&gt;()</code>).</p>
 <h2 id="generation-tracking-nanom_generation">Generation tracking (<code>NANOM_GENERATION</code>)<a class="headerlink" href="#generation-tracking-nanom_generation" title="Permanent link">&para;</a></h2>
 <p>Enabled by default. For strict perf/compat modes, users can opt out with
 <code>-DNANOM_GENERATION=0</code>.</p>

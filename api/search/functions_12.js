@@ -29,5 +29,6 @@ var searchData=
   ['train_26',['train',['../namespacenanom_1_1codec_1_1fsst.html#a10372f7aa1d2fb11fa2bafa13fe97874',1,'nanom::codec::fsst::train(std::size_t n, ValueAt &amp;&amp;value_at, encoder &amp;out)'],['../namespacenanom_1_1codec_1_1fsst.html#a3d09fe0364598592a23a638377a79c77',1,'nanom::codec::fsst::train(std::span&lt; const std::span&lt; const std::byte &gt; &gt; values, encoder &amp;out)']]],
   ['tree_27',['tree',['../classnanom_1_1layout_1_1plan.html#ab6efd393e98533c285f99c02763af5f5',1,'nanom::layout::plan']]],
   ['trie_5fchild_28',['trie_child',['../namespacenanom_1_1layout_1_1detail.html#a29c039afbdd91920c3f6456e3d53a821',1,'nanom::layout::detail']]],
-  ['type_5fname_29',['type_name',['../structnanom_1_1layout_1_1json.html#a54726c6b418f436ffc5d6689b984c85a',1,'nanom::layout::json']]]
+  ['try_5fparse_29',['try_parse',['../namespacenanom.html#ac7c30bcae308dd9255acc2a62818a07d',1,'nanom']]],
+  ['type_5fname_30',['type_name',['../structnanom_1_1layout_1_1json.html#a54726c6b418f436ffc5d6689b984c85a',1,'nanom::layout::json']]]
 ];

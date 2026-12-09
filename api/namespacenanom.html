@@ -320,6 +320,9 @@ Concepts</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1byte__sink.html">byte_sink</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Anything bytes can be written to: put() returns false when it cannot take them all (a full buffer, a failed stream); the encoder then stops and reports the error. <br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1patchable__sink.html">patchable_sink</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A sink whose bytes can be read back and patched by offset after they are written (vector_sink, span_sink): pos() is the offset of the next byte, reserve_at(n) skips n bytes to fill in later (std::nullopt if they do not fit), span_at(off, n) is the n bytes at off. <br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">concept &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="conceptnanom_1_1Message.html">Message</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A tagged message: a described struct whose every member is a nanom::field&lt;&gt;. <br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -612,6 +615,9 @@ requires (!detail::emit_can_fail_v&lt;T&gt;)</td></tr>
 requires (sizeof(T) == 1)</td></tr>
 <tr class="memitem:a3fdc8fb9ad807594c82c8d06ff6eca75"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a3fdc8fb9ad807594c82c8d06ff6eca75">from</a> (const std::array&lt; T, N &gt; &amp;a <a class="el" href="prelude_8hpp.html#a26597fd54a24c7481cdd69ad838ed925">NANOM_LIFETIMEBOUND</a>)</td></tr>
 <tr class="separator:a3fdc8fb9ad807594c82c8d06ff6eca75"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad544d0df7b88ee6288957ec18def33aa" id="r_ad544d0df7b88ee6288957ec18def33aa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ad544d0df7b88ee6288957ec18def33aa">from</a> (std::span&lt; const std::uint8_t &gt; s <a class="el" href="prelude_8hpp.html#a26597fd54a24c7481cdd69ad838ed925">NANOM_LIFETIMEBOUND</a>)</td></tr>
+<tr class="memdesc:ad544d0df7b88ee6288957ec18def33aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">std::uint8_t spans (and so std::vector&lt;std::uint8_t&gt;, which converts to one): the same bytes as the std::byte overload.  <br /></td></tr>
+<tr class="separator:ad544d0df7b88ee6288957ec18def33aa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac0c6f76d8bf93df7e308825ed6dfbd77" id="r_ac0c6f76d8bf93df7e308825ed6dfbd77"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1input.html">input</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac0c6f76d8bf93df7e308825ed6dfbd77">streaming</a> (<a class="el" href="structnanom_1_1input.html">input</a> in)</td></tr>
 <tr class="memdesc:ac0c6f76d8bf93df7e308825ed6dfbd77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mark an input as a stream prefix: parsers that hit the end will report <code>incomplete</code> with the byte count still needed, so the caller can refill and retry (nom's streaming mode; default inputs behave like nom complete).  <br /></td></tr>
 <tr class="separator:ac0c6f76d8bf93df7e308825ed6dfbd77"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -812,6 +818,14 @@ requires (sizeof...(Ps) &gt;= 1)</td></tr>
 <tr class="memitem:af8a46604f59d4c5167208f644c79023d"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#af8a46604f59d4c5167208f644c79023d">consumed</a> (P p)</td></tr>
 <tr class="memdesc:af8a46604f59d4c5167208f644c79023d"><td class="mdescLeft">&#160;</td><td class="mdescRight">consumed(p) — both the raw bytes and the value, as a pair.  <br /></td></tr>
 <tr class="separator:af8a46604f59d4c5167208f644c79023d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae79e713ed357830e12f4492a527b5699" id="r_ae79e713ed357830e12f4492a527b5699"><td class="memTemplParams" colspan="2">template&lt;Parser P, Parser C, class F &gt; </td></tr>
+<tr class="memitem:ae79e713ed357830e12f4492a527b5699"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae79e713ed357830e12f4492a527b5699">with_crc</a> (P body, C crc_p, F crc_fn)</td></tr>
+<tr class="memdesc:ae79e713ed357830e12f4492a527b5699"><td class="mdescLeft">&#160;</td><td class="mdescRight">with_crc(body, crc_p, crc_fn) — body, then a stored checksum read by crc_p (e.g.  <br /></td></tr>
+<tr class="separator:ae79e713ed357830e12f4492a527b5699"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a36f5a3a48f9b7a633fe3d60ef2452dbb" id="r_a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="memTemplParams" colspan="2">template&lt;class Crc , Parser P, Parser C&gt; </td></tr>
+<tr class="memitem:a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a36f5a3a48f9b7a633fe3d60ef2452dbb">with_crc</a> (P body, C crc_p)</td></tr>
+<tr class="memdesc:a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="mdescLeft">&#160;</td><td class="mdescRight">with_crc&lt;Crc&gt;(body, crc_p) — the same with a CRC type: <code>nm::with_crc&lt;nm::crc32&gt;(body, nm::be_u32)</code>.  <br /></td></tr>
+<tr class="separator:a36f5a3a48f9b7a633fe3d60ef2452dbb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae65908bb599aceaaace0a3bdc3addad2" id="r_ae65908bb599aceaaace0a3bdc3addad2"><td class="memTemplParams" colspan="2">template&lt;class V , Parser P&gt; </td></tr>
 <tr class="memitem:ae65908bb599aceaaace0a3bdc3addad2"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae65908bb599aceaaace0a3bdc3addad2">value</a> (V v, P p)</td></tr>
 <tr class="memdesc:ae65908bb599aceaaace0a3bdc3addad2"><td class="mdescLeft">&#160;</td><td class="mdescRight">value(v, p) — run p, discard its result, yield v.  <br /></td></tr>
@@ -838,6 +852,14 @@ requires (sizeof...(Ps) &gt;= 1)</td></tr>
 <tr class="memitem:a2f5df4f869231ff15df1dce4a62e6afb"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a2f5df4f869231ff15df1dce4a62e6afb">all_consuming</a> (P p)</td></tr>
 <tr class="memdesc:a2f5df4f869231ff15df1dce4a62e6afb"><td class="mdescLeft">&#160;</td><td class="mdescRight">all_consuming(p) — p must eat every remaining byte.  <br /></td></tr>
 <tr class="separator:a2f5df4f869231ff15df1dce4a62e6afb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1858d82ff03b51a066b01a79ba5055e8" id="r_a1858d82ff03b51a066b01a79ba5055e8"><td class="memTemplParams" colspan="2">template&lt;Parser P, class Buf &gt; </td></tr>
+<tr class="memitem:a1858d82ff03b51a066b01a79ba5055e8"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; <a class="el" href="namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e">parsed_t</a>&lt; P &gt;, <a class="el" href="structnanom_1_1error.html">error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a1858d82ff03b51a066b01a79ba5055e8">parse</a> (const P &amp;p, Buf &amp;&amp;buf)</td></tr>
+<tr class="memdesc:a1858d82ff03b51a066b01a79ba5055e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">parse(p, buf) — run p over ALL of buf (trailing bytes are an error) and return the value itself: <code>*r</code> is the parsed T, not a done&lt;T&gt;.  <br /></td></tr>
+<tr class="separator:a1858d82ff03b51a066b01a79ba5055e8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac7c30bcae308dd9255acc2a62818a07d" id="r_ac7c30bcae308dd9255acc2a62818a07d"><td class="memTemplParams" colspan="2">template&lt;Parser P, class Buf &gt; </td></tr>
+<tr class="memitem:ac7c30bcae308dd9255acc2a62818a07d"><td class="memTemplItemLeft" align="right" valign="top">constexpr std::optional&lt; <a class="el" href="namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e">parsed_t</a>&lt; P &gt; &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac7c30bcae308dd9255acc2a62818a07d">try_parse</a> (const P &amp;p, Buf &amp;&amp;buf)</td></tr>
+<tr class="memdesc:ac7c30bcae308dd9255acc2a62818a07d"><td class="mdescLeft">&#160;</td><td class="mdescRight">try_parse(p, buf) — parse(p, buf) as a std::optional (std::nullopt on any error).  <br /></td></tr>
+<tr class="separator:ac7c30bcae308dd9255acc2a62818a07d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9271de3c0d225032a65038a8bb839b93" id="r_a9271de3c0d225032a65038a8bb839b93"><td class="memTemplParams" colspan="2">template&lt;class T , Parser P&gt; </td></tr>
 <tr class="memitem:a9271de3c0d225032a65038a8bb839b93"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a9271de3c0d225032a65038a8bb839b93">into</a> (P p)</td></tr>
 <tr class="memdesc:a9271de3c0d225032a65038a8bb839b93"><td class="mdescLeft">&#160;</td><td class="mdescRight">into&lt;T&gt;(p) — value converted to T (nom's <code>into</code>).  <br /></td></tr>
@@ -892,6 +914,13 @@ requires (!Parser&lt;Pred&gt;)</td></tr>
 <tr class="separator:afd21edc63e244980a720319de71ca3c7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae2ad78e7dc2f7f435a73322fcb1bcb1c" id="r_ae2ad78e7dc2f7f435a73322fcb1bcb1c"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ae2ad78e7dc2f7f435a73322fcb1bcb1c">consumed</a> ()</td></tr>
 <tr class="separator:ae2ad78e7dc2f7f435a73322fcb1bcb1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac9864b3c6283e07fac210002fb402703" id="r_ac9864b3c6283e07fac210002fb402703"><td class="memTemplParams" colspan="2">template&lt;Parser C, class F &gt; </td></tr>
+<tr class="memitem:ac9864b3c6283e07fac210002fb402703"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac9864b3c6283e07fac210002fb402703">with_crc</a> (C crc_p, F crc_fn)</td></tr>
+<tr class="memdesc:ac9864b3c6283e07fac210002fb402703"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pipe forms: <code>body | nm::with_crc&lt;nm::crc16_modbus&gt;(nm::le_u16)</code>, or with a function: <code>body | nm::with_crc(nm::le_u16, my_crc)</code>.  <br /></td></tr>
+<tr class="separator:ac9864b3c6283e07fac210002fb402703"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a81ade8d54f0898300bc0c7e94fa31d9b" id="r_a81ade8d54f0898300bc0c7e94fa31d9b"><td class="memTemplParams" colspan="2">template&lt;class Crc , Parser C&gt; </td></tr>
+<tr class="memitem:a81ade8d54f0898300bc0c7e94fa31d9b"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a81ade8d54f0898300bc0c7e94fa31d9b">with_crc</a> (C crc_p)</td></tr>
+<tr class="separator:a81ade8d54f0898300bc0c7e94fa31d9b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2914bb9ed4efa471200f28131c6024e5" id="r_a2914bb9ed4efa471200f28131c6024e5"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a2914bb9ed4efa471200f28131c6024e5">many0</a> ()</td></tr>
 <tr class="separator:a2914bb9ed4efa471200f28131c6024e5"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a2d07361e77d0c86b870d152d32c65d3d" id="r_a2d07361e77d0c86b870d152d32c65d3d"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a2d07361e77d0c86b870d152d32c65d3d">many1</a> ()</td></tr>
@@ -1053,6 +1082,10 @@ requires (std::integral&lt;Tags&gt; &amp;&amp; ...)</td></tr>
 <tr class="memitem:aaf73cdc4581e97b57de54979289f92cd"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; std::size_t, <a class="el" href="structnanom_1_1encode__error.html">encode_error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aaf73cdc4581e97b57de54979289f92cd">emit_record</a> (const T &amp;val, S &amp;sink, std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:aaf73cdc4581e97b57de54979289f92cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write T into <code>sink</code>, filling in every magic, length, count, tag and offset field from the data, and checking that each optional part agrees with its present_if rule.  <br /></td></tr>
 <tr class="separator:aaf73cdc4581e97b57de54979289f92cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7843c928a792d5f0f33d8e06238aab7d" id="r_a7843c928a792d5f0f33d8e06238aab7d"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Field, <a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> FlagField&gt; </td></tr>
+<tr class="memitem:a7843c928a792d5f0f33d8e06238aab7d"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1present__if__rule.html">present_if_rule</a>&lt; Field, detail::flag_mask_pred&lt; FlagField &gt; &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a7843c928a792d5f0f33d8e06238aab7d">present_if_flag</a> (std::uint64_t mask)</td></tr>
+<tr class="memdesc:a7843c928a792d5f0f33d8e06238aab7d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gate <code>std::optional&lt;Sub&gt;</code> field <code>Field</code> on bits of the integer field <code>FlagField</code>: it is there when <code>(FlagField &amp; mask) != 0</code>, and emit_record sets or clears those bits from has_value() (unlike present_if(pred), where you keep the flag in step yourself).  <br /></td></tr>
+<tr class="separator:a7843c928a792d5f0f33d8e06238aab7d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a107e8e4230d2a43c9e21c0f06b809917" id="r_a107e8e4230d2a43c9e21c0f06b809917"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
 <tr class="memitem:a107e8e4230d2a43c9e21c0f06b809917"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; std::size_t, <a class="el" href="structnanom_1_1encode__error.html">encode_error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a107e8e4230d2a43c9e21c0f06b809917">record_size</a> (const T &amp;val, std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:a107e8e4230d2a43c9e21c0f06b809917"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exact encoded byte size of a declarative record (via <a class="el" href="structnanom_1_1counting__sink.html" title="Counts bytes without storing them (exact encoded size).">counting_sink</a>, nothing stored).  <br /></td></tr>
@@ -1132,7 +1165,7 @@ requires (!Described&lt;T&gt;)</td></tr>
 <tr class="separator:a295d93f03553120731573300a6caa7e1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a508d813dcf9b2960a248210f568082c1" id="r_a508d813dcf9b2960a248210f568082c1"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
 <tr class="memitem:a508d813dcf9b2960a248210f568082c1"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a508d813dcf9b2960a248210f568082c1">strct_seg</a> (std::endian dflt=std::endian::native)</td></tr>
-<tr class="memdesc:a508d813dcf9b2960a248210f568082c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">strct&lt;T&gt;'s segmented twin: identical decode (the same detail::assign_field walk <a class="el" href="reflect_8hpp.html">reflect.hpp</a>'s strct uses — decode_field/assign_field already take a raw pointer, so segmentation is solved entirely by WINDOWING one level above).  <br /></td></tr>
+<tr class="memdesc:a508d813dcf9b2960a248210f568082c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">strct&lt;T&gt;'s segmented twin: identical decode (the same detail::assign_field_at walk <a class="el" href="reflect_8hpp.html">reflect.hpp</a>'s strct uses — decode_field_at/assign_field_at already take a raw pointer, so segmentation is solved entirely by WINDOWING one level above).  <br /></td></tr>
 <tr class="separator:a508d813dcf9b2960a248210f568082c1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a51467750aec6d091de46b8e515bcf5d9" id="r_a51467750aec6d091de46b8e515bcf5d9"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="namespacenanom.html#a552de83d4e047718d5d2c94279bc73d1">seg_result</a>&lt; std::uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a51467750aec6d091de46b8e515bcf5d9">seg_u8</a> (<a class="el" href="structnanom_1_1seg__input.html">seg_input</a> in)</td></tr>
 <tr class="separator:a51467750aec6d091de46b8e515bcf5d9"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1330,6 +1363,12 @@ Variables</h2></td></tr>
 <tr class="separator:af94ead8ae2b3f3ed9c70d76e5fed1eaf"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:abe7881d609370cb82bcc15f22608a963" id="r_abe7881d609370cb82bcc15f22608a963"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#abe7881d609370cb82bcc15f22608a963">float_</a></td></tr>
 <tr class="separator:abe7881d609370cb82bcc15f22608a963"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac6897ed76befb60db6ab620612f90a0a" id="r_ac6897ed76befb60db6ab620612f90a0a"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#ac6897ed76befb60db6ab620612f90a0a">finite_double</a></td></tr>
+<tr class="memdesc:ac6897ed76befb60db6ab620612f90a0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like double_, but inf and nan are errors (reported at the start of the number, as a malformed one is).  <br /></td></tr>
+<tr class="separator:ac6897ed76befb60db6ab620612f90a0a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a237231d73b0221d9ebdc94c411e5b831" id="r_a237231d73b0221d9ebdc94c411e5b831"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a237231d73b0221d9ebdc94c411e5b831">finite_float</a></td></tr>
+<tr class="memdesc:a237231d73b0221d9ebdc94c411e5b831"><td class="mdescLeft">&#160;</td><td class="mdescRight">like float_, but inf and nan are errors.  <br /></td></tr>
+<tr class="separator:a237231d73b0221d9ebdc94c411e5b831"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa243108f9ee9992c4d0873913915f576" id="r_aa243108f9ee9992c4d0873913915f576"><td class="memItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aa243108f9ee9992c4d0873913915f576">input_pledge_bytes</a></td></tr>
 <tr class="separator:aa243108f9ee9992c4d0873913915f576"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad47fb5a1b8437c490c3a9b56faa24e8d" id="r_ad47fb5a1b8437c490c3a9b56faa24e8d"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
@@ -3982,7 +4021,7 @@ template&lt;class F &gt; </div>
 </div>
 </div>
 <a id="a6f10fa3e9cecc6db153a82f11da4c4b7" name="a6f10fa3e9cecc6db153a82f11da4c4b7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6f10fa3e9cecc6db153a82f11da4c4b7">&#9670;&#160;</a></span>from() <span class="overload">[1/5]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f10fa3e9cecc6db153a82f11da4c4b7">&#9670;&#160;</a></span>from() <span class="overload">[1/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -4011,7 +4050,7 @@ template&lt;class F &gt; </div>
 </div>
 </div>
 <a id="a3fdc8fb9ad807594c82c8d06ff6eca75" name="a3fdc8fb9ad807594c82c8d06ff6eca75"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3fdc8fb9ad807594c82c8d06ff6eca75">&#9670;&#160;</a></span>from() <span class="overload">[2/5]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a3fdc8fb9ad807594c82c8d06ff6eca75">&#9670;&#160;</a></span>from() <span class="overload">[2/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -4040,7 +4079,7 @@ requires (sizeof(T) == 1)</div>
 </div>
 </div>
 <a id="a49e16e11b85f08e72391b62952c25550" name="a49e16e11b85f08e72391b62952c25550"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a49e16e11b85f08e72391b62952c25550">&#9670;&#160;</a></span>from() <span class="overload">[3/5]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a49e16e11b85f08e72391b62952c25550">&#9670;&#160;</a></span>from() <span class="overload">[3/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -4079,7 +4118,7 @@ requires (sizeof(T) == 1)</div>
 </div>
 </div>
 <a id="a191a5d88536de51a7f7c6a1ef7b24ed0" name="a191a5d88536de51a7f7c6a1ef7b24ed0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a191a5d88536de51a7f7c6a1ef7b24ed0">&#9670;&#160;</a></span>from() <span class="overload">[4/5]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a191a5d88536de51a7f7c6a1ef7b24ed0">&#9670;&#160;</a></span>from() <span class="overload">[4/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -4104,8 +4143,37 @@ requires (sizeof(T) == 1)</div>
 
 </div>
 </div>
+<a id="ad544d0df7b88ee6288957ec18def33aa" name="ad544d0df7b88ee6288957ec18def33aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad544d0df7b88ee6288957ec18def33aa">&#9670;&#160;</a></span>from() <span class="overload">[5/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structnanom_1_1input.html">input</a> nanom::from </td>
+          <td>(</td>
+          <td class="paramtype">std::span&lt; const std::uint8_t &gt; s&#160;</td>
+          <td class="paramname"><em>NANOM_LIFETIMEBOUND</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>std::uint8_t spans (and so std::vector&lt;std::uint8_t&gt;, which converts to one): the same bytes as the std::byte overload. </p>
+<p>Not constexpr: it reinterpret_casts (as from(std::string_view) does). Written as a pointer+size pair, not std::as_bytes, so the lifetime attribute sees the buffer and not a temporary span. </p>
+
+</div>
+</div>
 <a id="a2ea5127471c97a142c6e068678dcad66" name="a2ea5127471c97a142c6e068678dcad66"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2ea5127471c97a142c6e068678dcad66">&#9670;&#160;</a></span>from() <span class="overload">[5/5]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ea5127471c97a142c6e068678dcad66">&#9670;&#160;</a></span>from() <span class="overload">[6/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -5579,7 +5647,7 @@ template&lt;Described T&gt; </div>
 </div><div class="memdoc">
 
 <p>overlay&lt;T&gt;'s segmented twin: ZERO-COPY OR ERROR, never a hidden copy. </p>
-<p>When the struct's window lies inside the current part, the returned view&lt;T&gt; points straight at segment memory (arena/gen threaded through when generation tracking is on). When it straddles a boundary, a view would have to point at a temporary — dishonest — so this fails with a recoverable error instead; parse straddling structs by value with <a class="el" href="namespacenanom.html#a508d813dcf9b2960a248210f568082c1" title="strct&lt;T&gt;&#39;s segmented twin: identical decode (the same detail::assign_field walk reflect....">strct_seg&lt;T&gt;()</a>. </p>
+<p>When the struct's window lies inside the current part, the returned view&lt;T&gt; points straight at segment memory (arena/gen threaded through when generation tracking is on). When it straddles a boundary, a view would have to point at a temporary — dishonest — so this fails with a recoverable error instead; parse straddling structs by value with <a class="el" href="namespacenanom.html#a508d813dcf9b2960a248210f568082c1" title="strct&lt;T&gt;&#39;s segmented twin: identical decode (the same detail::assign_field_at walk reflect....">strct_seg&lt;T&gt;()</a>. </p>
 
 </div>
 </div>
@@ -5620,6 +5688,47 @@ template&lt;Parser A, Parser B&gt; </div>
 </div><div class="memdoc">
 
 <p>pair(a, b) — two values as std::pair. </p>
+
+</div>
+</div>
+<a id="a1858d82ff03b51a066b01a79ba5055e8" name="a1858d82ff03b51a066b01a79ba5055e8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1858d82ff03b51a066b01a79ba5055e8">&#9670;&#160;</a></span>parse()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Parser P, class Buf &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; <a class="el" href="namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e">parsed_t</a>&lt; P &gt;, <a class="el" href="structnanom_1_1error.html">error</a> &gt; nanom::parse </td>
+          <td>(</td>
+          <td class="paramtype">const P &amp;&#160;</td>
+          <td class="paramname"><em>p</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Buf &amp;&amp;&#160;</td>
+          <td class="paramname"><em>buf</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>parse(p, buf) — run p over ALL of buf (trailing bytes are an error) and return the value itself: <code>*r</code> is the parsed T, not a done&lt;T&gt;. </p>
+<p>buf is anything nm::from takes. On failure, <code>r.error().render(nm::from(buf))</code> shows where. The value may point into buf (nm::bytes, std::string_view), so buf must outlive it: a temporary container is a compile error. </p>
 
 </div>
 </div>
@@ -5854,6 +5963,37 @@ template&lt;<a class="el" href="structnanom_1_1fixed__string.html">fixed_string<
 </div><div class="memdoc">
 
 <p>Gate <code>std::optional&lt;Sub&gt;</code> field <code>Field</code> on predicate <code>pred(const T&amp;) -&gt; bool</code>. </p>
+
+</div>
+</div>
+<a id="a7843c928a792d5f0f33d8e06238aab7d" name="a7843c928a792d5f0f33d8e06238aab7d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7843c928a792d5f0f33d8e06238aab7d">&#9670;&#160;</a></span>present_if_flag()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;<a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Field, <a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> FlagField&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr <a class="el" href="structnanom_1_1present__if__rule.html">present_if_rule</a>&lt; Field, detail::flag_mask_pred&lt; FlagField &gt; &gt; nanom::present_if_flag </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t&#160;</td>
+          <td class="paramname"><em>mask</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Gate <code>std::optional&lt;Sub&gt;</code> field <code>Field</code> on bits of the integer field <code>FlagField</code>: it is there when <code>(FlagField &amp; mask) != 0</code>, and emit_record sets or clears those bits from has_value() (unlike present_if(pred), where you keep the flag in step yourself). </p>
+<p>FlagField must come before Field. </p>
 
 </div>
 </div>
@@ -7126,7 +7266,7 @@ template&lt;Described T&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>strct&lt;T&gt;'s segmented twin: identical decode (the same detail::assign_field walk <a class="el" href="reflect_8hpp.html">reflect.hpp</a>'s strct uses — decode_field/assign_field already take a raw pointer, so segmentation is solved entirely by WINDOWING one level above). </p>
+<p>strct&lt;T&gt;'s segmented twin: identical decode (the same detail::assign_field_at walk <a class="el" href="reflect_8hpp.html">reflect.hpp</a>'s strct uses — decode_field_at/assign_field_at already take a raw pointer, so segmentation is solved entirely by WINDOWING one level above). </p>
 <p>Within-part parses are zero-copy reads off segment memory; a straddling parse gathers wire_size_v&lt;T&gt; bytes onto the stack first. </p>
 
 </div>
@@ -7975,6 +8115,46 @@ template&lt;Parser P&gt; </div>
 
 </div>
 </div>
+<a id="ac7c30bcae308dd9255acc2a62818a07d" name="ac7c30bcae308dd9255acc2a62818a07d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac7c30bcae308dd9255acc2a62818a07d">&#9670;&#160;</a></span>try_parse()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Parser P, class Buf &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr std::optional&lt; <a class="el" href="namespacenanom.html#a7a915789805c4fc1defb00bc1a1c846e">parsed_t</a>&lt; P &gt; &gt; nanom::try_parse </td>
+          <td>(</td>
+          <td class="paramtype">const P &amp;&#160;</td>
+          <td class="paramname"><em>p</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">Buf &amp;&amp;&#160;</td>
+          <td class="paramname"><em>buf</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>try_parse(p, buf) — parse(p, buf) as a std::optional (std::nullopt on any error). </p>
+
+</div>
+</div>
 <a id="add1c41f255362975061f662cd7db2395" name="add1c41f255362975061f662cd7db2395"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#add1c41f255362975061f662cd7db2395">&#9670;&#160;</a></span>uint_()</h2>
 
@@ -8379,6 +8559,161 @@ template&lt;std::unsigned_integral U = std::uint32_t&gt; </div>
 
 </div>
 </div>
+<a id="a81ade8d54f0898300bc0c7e94fa31d9b" name="a81ade8d54f0898300bc0c7e94fa31d9b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a81ade8d54f0898300bc0c7e94fa31d9b">&#9670;&#160;</a></span>with_crc() <span class="overload">[1/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class Crc , Parser C&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">C&#160;</td>
+          <td class="paramname"><em>crc_p</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="ac9864b3c6283e07fac210002fb402703" name="ac9864b3c6283e07fac210002fb402703"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9864b3c6283e07fac210002fb402703">&#9670;&#160;</a></span>with_crc() <span class="overload">[2/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Parser C, class F &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">C&#160;</td>
+          <td class="paramname"><em>crc_p</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">F&#160;</td>
+          <td class="paramname"><em>crc_fn</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Pipe forms: <code>body | nm::with_crc&lt;nm::crc16_modbus&gt;(nm::le_u16)</code>, or with a function: <code>body | nm::with_crc(nm::le_u16, my_crc)</code>. </p>
+
+</div>
+</div>
+<a id="a36f5a3a48f9b7a633fe3d60ef2452dbb" name="a36f5a3a48f9b7a633fe3d60ef2452dbb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a36f5a3a48f9b7a633fe3d60ef2452dbb">&#9670;&#160;</a></span>with_crc() <span class="overload">[3/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class Crc , Parser P, Parser C&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">P&#160;</td>
+          <td class="paramname"><em>body</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">C&#160;</td>
+          <td class="paramname"><em>crc_p</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>with_crc&lt;Crc&gt;(body, crc_p) — the same with a CRC type: <code>nm::with_crc&lt;nm::crc32&gt;(body, nm::be_u32)</code>. </p>
+
+</div>
+</div>
+<a id="ae79e713ed357830e12f4492a527b5699" name="ae79e713ed357830e12f4492a527b5699"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae79e713ed357830e12f4492a527b5699">&#9670;&#160;</a></span>with_crc() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;Parser P, Parser C, class F &gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::with_crc </td>
+          <td>(</td>
+          <td class="paramtype">P&#160;</td>
+          <td class="paramname"><em>body</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">C&#160;</td>
+          <td class="paramname"><em>crc_p</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">F&#160;</td>
+          <td class="paramname"><em>crc_fn</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>with_crc(body, crc_p, crc_fn) — body, then a stored checksum read by crc_p (e.g. </p>
+<p>nm::le_u16, nm::be_u32); an error unless crc_fn(the bytes body consumed) equals it. Yields body's value, so no pair to unpack. crc_fn takes std::span&lt;const std::byte&gt; (a lambda; for nanom's CRCs use the type form below, with_crc&lt;nm::crc32&gt;(body, crc_p)). The write side is nc::with_crc. </p>
+
+</div>
+</div>
 <a id="ad1df5426a88bbe6fbea6e58876b7ce04" name="ad1df5426a88bbe6fbea6e58876b7ce04"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad1df5426a88bbe6fbea6e58876b7ce04">&#9670;&#160;</a></span>zigzag_decode()</h2>
 
@@ -8580,7 +8915,7 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{char(in[0]), in.advance(1)};</div>
 <div class="line">}</div>
 <div class="ttc" id="anamespacenanom_html_a91c7985d0464f531b30c781da779abe9"><div class="ttname"><a href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">nanom::done</a></div><div class="ttdeci">done(T, input) -&gt; done&lt; T &gt;</div></div>
-<div class="ttc" id="anamespacenanom_html_a9641ef1c751b997f3fd186f0b5ad34e8"><div class="ttname"><a href="namespacenanom.html#a9641ef1c751b997f3fd186f0b5ad34e8">nanom::make_incomplete</a></div><div class="ttdeci">unexpected&lt; error &gt; make_incomplete(input at, std::size_t needed)</div><div class="ttdoc">Ran out of input: incomplete on streaming inputs (caller refills and retries), a plain backtrackable ...</div><div class="ttdef"><b>Definition</b> nom.hpp:553</div></div>
+<div class="ttc" id="anamespacenanom_html_a9641ef1c751b997f3fd186f0b5ad34e8"><div class="ttname"><a href="namespacenanom.html#a9641ef1c751b997f3fd186f0b5ad34e8">nanom::make_incomplete</a></div><div class="ttdeci">unexpected&lt; error &gt; make_incomplete(input at, std::size_t needed)</div><div class="ttdoc">Ran out of input: incomplete on streaming inputs (caller refills and retries), a plain backtrackable ...</div><div class="ttdef"><b>Definition</b> nom.hpp:580</div></div>
 </div><!-- fragment -->
 <p>anychar — any single char. </p>
 
@@ -8610,7 +8945,7 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(r.error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{std::bit_cast&lt;float&gt;(r-&gt;value), r-&gt;rest};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_a240215857a8180d01e7a8461dc51da46"><div class="ttname"><a href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">nanom::unexp</a></div><div class="ttdeci">unexpected&lt; error &gt; unexp(error e)</div><div class="ttdoc">Wrap an error for propagation between differently-typed results.</div><div class="ttdef"><b>Definition</b> nom.hpp:525</div></div>
+<div class="ttc" id="anamespacenanom_html_a240215857a8180d01e7a8461dc51da46"><div class="ttname"><a href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">nanom::unexp</a></div><div class="ttdeci">unexpected&lt; error &gt; unexp(error e)</div><div class="ttdoc">Wrap an error for propagation between differently-typed results.</div><div class="ttdef"><b>Definition</b> nom.hpp:552</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -8885,8 +9220,8 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(r.error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{<a class="code hl_function" href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">as_str</a>(r-&gt;value), r-&gt;rest};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_a737be5dc10ad953cf9c9a61d2aff1e75"><div class="ttname"><a href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">nanom::as_str</a></div><div class="ttdeci">std::string_view as_str(bytes b NANOM_LIFETIMEBOUND)</div><div class="ttdoc">View a span of raw bytes as text (zero-copy).</div><div class="ttdef"><b>Definition</b> nom.hpp:343</div></div>
-<div class="ttc" id="anamespacenanom_html_a7ca0909310aae808c07aaf0cebe3f2c2"><div class="ttname"><a href="namespacenanom.html#a7ca0909310aae808c07aaf0cebe3f2c2">nanom::tag</a></div><div class="ttdeci">constexpr auto tag()</div><div class="ttdoc">tag&lt;&quot;GET&quot;&gt;() — zero-overhead, stateless (sizeof == 1), constexpr compile-time tag.</div><div class="ttdef"><b>Definition</b> nom.hpp:645</div></div>
+<div class="ttc" id="anamespacenanom_html_a737be5dc10ad953cf9c9a61d2aff1e75"><div class="ttname"><a href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">nanom::as_str</a></div><div class="ttdeci">std::string_view as_str(bytes b NANOM_LIFETIMEBOUND)</div><div class="ttdoc">View a span of raw bytes as text (zero-copy).</div><div class="ttdef"><b>Definition</b> nom.hpp:351</div></div>
+<div class="ttc" id="anamespacenanom_html_a7ca0909310aae808c07aaf0cebe3f2c2"><div class="ttname"><a href="namespacenanom.html#a7ca0909310aae808c07aaf0cebe3f2c2">nanom::tag</a></div><div class="ttdeci">constexpr auto tag()</div><div class="ttdoc">tag&lt;&quot;GET&quot;&gt;() — zero-overhead, stateless (sizeof == 1), constexpr compile-time tag.</div><div class="ttdef"><b>Definition</b> nom.hpp:672</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -8991,7 +9326,7 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!in.empty()) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;end of input&quot;</span>);</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{unit{}, in};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_a2226dbc1b8e47adc0f180242f80587e6"><div class="ttname"><a href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">nanom::make_err</a></div><div class="ttdeci">unexpected&lt; error &gt; make_err(input at, const char *expected)</div><div class="ttdoc">Build a recoverable error at the current position.</div><div class="ttdef"><b>Definition</b> nom.hpp:546</div></div>
+<div class="ttc" id="anamespacenanom_html_a2226dbc1b8e47adc0f180242f80587e6"><div class="ttname"><a href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">nanom::make_err</a></div><div class="ttdeci">unexpected&lt; error &gt; make_err(input at, const char *expected)</div><div class="ttdoc">Build a recoverable error at the current position.</div><div class="ttdef"><b>Definition</b> nom.hpp:573</div></div>
 </div><!-- fragment -->
 <p>eof — succeeds (with unit) only if all input is consumed. </p>
 
@@ -9078,6 +9413,69 @@ template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">
 
 </div>
 </div>
+<a id="ac6897ed76befb60db6ab620612f90a0a" name="ac6897ed76befb60db6ab620612f90a0a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6897ed76befb60db6ab620612f90a0a">&#9670;&#160;</a></span>finite_double</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::finite_double</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<b>Initial value:</b><div class="fragment"><div class="line">= [](input in) -&gt; result&lt;double&gt; {</div>
+<div class="line">  <span class="keyword">auto</span> r = <a class="code hl_variable" href="namespacenanom.html#af94ead8ae2b3f3ed9c70d76e5fed1eaf">double_</a>(in);</div>
+<div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> r;</div>
+<div class="line">  <span class="keywordflow">if</span> (!std::isfinite(r-&gt;value)) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;a finite number&quot;</span>);</div>
+<div class="line">  <span class="keywordflow">return</span> r;</div>
+<div class="line">}</div>
+<div class="ttc" id="anamespacenanom_html_af94ead8ae2b3f3ed9c70d76e5fed1eaf"><div class="ttname"><a href="namespacenanom.html#af94ead8ae2b3f3ed9c70d76e5fed1eaf">nanom::double_</a></div><div class="ttdeci">constexpr auto double_</div><div class="ttdoc">float_ / double_ — text floating point (&quot;3.14&quot;, &quot;-1e9&quot;). (nom: float/double)</div><div class="ttdef"><b>Definition</b> nom.hpp:2316</div></div>
+</div><!-- fragment -->
+<p>Like double_, but inf and nan are errors (reported at the start of the number, as a malformed one is). </p>
+
+</div>
+</div>
+<a id="a237231d73b0221d9ebdc94c411e5b831" name="a237231d73b0221d9ebdc94c411e5b831"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a237231d73b0221d9ebdc94c411e5b831">&#9670;&#160;</a></span>finite_float</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr auto nanom::finite_float</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<b>Initial value:</b><div class="fragment"><div class="line">= [](input in) -&gt; result&lt;float&gt; {</div>
+<div class="line">  <span class="keyword">auto</span> r = <a class="code hl_variable" href="namespacenanom.html#abe7881d609370cb82bcc15f22608a963">float_</a>(in);</div>
+<div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> r;</div>
+<div class="line">  <span class="keywordflow">if</span> (!std::isfinite(r-&gt;value)) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;a finite number&quot;</span>);</div>
+<div class="line">  <span class="keywordflow">return</span> r;</div>
+<div class="line">}</div>
+<div class="ttc" id="anamespacenanom_html_abe7881d609370cb82bcc15f22608a963"><div class="ttname"><a href="namespacenanom.html#abe7881d609370cb82bcc15f22608a963">nanom::float_</a></div><div class="ttdeci">constexpr auto float_</div><div class="ttdef"><b>Definition</b> nom.hpp:2326</div></div>
+</div><!-- fragment -->
+<p>like float_, but inf and nan are errors. </p>
+<p>A value too large for float (e.g. "1e39") is also an error, since float_ would round it to inf. </p>
+
+</div>
+</div>
 <a id="abe7881d609370cb82bcc15f22608a963" name="abe7881d609370cb82bcc15f22608a963"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abe7881d609370cb82bcc15f22608a963">&#9670;&#160;</a></span>float_</h2>
 
@@ -9102,7 +9500,6 @@ template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">
 <div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(r.error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{float(r-&gt;value), r-&gt;rest};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_af94ead8ae2b3f3ed9c70d76e5fed1eaf"><div class="ttname"><a href="namespacenanom.html#af94ead8ae2b3f3ed9c70d76e5fed1eaf">nanom::double_</a></div><div class="ttdeci">constexpr auto double_</div><div class="ttdoc">float_ / double_ — text floating point (&quot;3.14&quot;, &quot;-1e9&quot;). (nom: float/double)</div><div class="ttdef"><b>Definition</b> nom.hpp:2219</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -9803,7 +10200,7 @@ template&lt;class T &gt; </div>
 <div class="line">  }</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;line ending&quot;</span>);</div>
 <div class="line">}</div>
-<div class="ttc" id="astructnanom_1_1done_html"><div class="ttname"><a href="structnanom_1_1done.html">nanom::done</a></div><div class="ttdoc">Successful parse: the produced value plus the un-consumed rest.</div><div class="ttdef"><b>Definition</b> nom.hpp:533</div></div>
+<div class="ttc" id="astructnanom_1_1done_html"><div class="ttname"><a href="structnanom_1_1done.html">nanom::done</a></div><div class="ttdoc">Successful parse: the produced value plus the un-consumed rest.</div><div class="ttdef"><b>Definition</b> nom.hpp:560</div></div>
 </div><!-- fragment -->
 <p>"\n" or "\r\n" </p>
 
@@ -10062,7 +10459,7 @@ template&lt;class T &gt; </div>
 <div class="line">                             0, detail::nmax, <span class="stringliteral">&quot;&quot;</span>);</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1expected.html">result&lt;std::string_view&gt;</a>{<a class="code hl_struct" href="structnanom_1_1done.html">done</a>{<a class="code hl_function" href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">as_str</a>(r-&gt;value), r-&gt;rest}};</div>
 <div class="line">}</div>
-<div class="ttc" id="aclassnanom_1_1expected_html"><div class="ttname"><a href="classnanom_1_1expected.html">nanom::expected</a></div><div class="ttdoc">Just enough of std::expected for nanom's needs.</div><div class="ttdef"><b>Definition</b> nom.hpp:65</div></div>
+<div class="ttc" id="aclassnanom_1_1expected_html"><div class="ttname"><a href="classnanom_1_1expected.html">nanom::expected</a></div><div class="ttdoc">Just enough of std::expected for nanom's needs.</div><div class="ttdef"><b>Definition</b> nom.hpp:66</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -10346,7 +10743,7 @@ template&lt;class T &gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!detail::tc::skip_struct(c, p, in.last, 0)) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(c.to_error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_struct" href="structnanom_1_1done.html">done</a>{<a class="code hl_struct" href="structnanom_1_1unit.html">unit</a>{}, in.advance(std::size_t(p - in.first))};</div>
 <div class="line">}</div>
-<div class="ttc" id="astructnanom_1_1unit_html"><div class="ttname"><a href="structnanom_1_1unit.html">nanom::unit</a></div><div class="ttdoc">value of parsers that produce nothing (eof, not_, tag ok…)</div><div class="ttdef"><b>Definition</b> nom.hpp:543</div></div>
+<div class="ttc" id="astructnanom_1_1unit_html"><div class="ttname"><a href="structnanom_1_1unit.html">nanom::unit</a></div><div class="ttdoc">value of parsers that produce nothing (eof, not_, tag ok…)</div><div class="ttdef"><b>Definition</b> nom.hpp:570</div></div>
 </div><!-- fragment -->
 <p>Skip one Thrift compact struct without decoding it (validates structure and limits). </p>
 

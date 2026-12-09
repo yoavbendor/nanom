@@ -122,7 +122,7 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a8bec458f7ae3a098d5df309b120b556c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aba21f26786d510995392b97f26865029" id="r_aba21f26786d510995392b97f26865029"><td class="memTemplParams" colspan="2">template&lt;class Ctx  = emit_ctx&gt; </td></tr>
 <tr class="memitem:aba21f26786d510995392b97f26865029"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="classnanom_1_1expected.html">expected</a>&lt; <a class="el" href="structnanom_1_1unit.html">unit</a>, <a class="el" href="structnanom_1_1encode__error.html">encode_error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="structnanom_1_1mut__view.html#aba21f26786d510995392b97f26865029">recompute</a> (const Ctx &amp;ctx=Ctx{}) const</td></tr>
-<tr class="memdesc:aba21f26786d510995392b97f26865029"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-run computed&lt;T&gt; calc and checksum fields directly on the buffer in place.  <br /></td></tr>
+<tr class="memdesc:aba21f26786d510995392b97f26865029"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-run computed&lt;T&gt; calc and checksum fields directly on the buffer in place, in the same order as emit_struct: decode, apply calc&lt;&gt; fields, write them back, then apply checksum&lt;&gt; fields.  <br /></td></tr>
 <tr class="separator:aba21f26786d510995392b97f26865029"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -250,7 +250,8 @@ template&lt;class Ctx  = emit_ctx&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Re-run computed&lt;T&gt; calc and checksum fields directly on the buffer in place. </p>
+<p>Re-run computed&lt;T&gt; calc and checksum fields directly on the buffer in place, in the same order as emit_struct: decode, apply calc&lt;&gt; fields, write them back, then apply checksum&lt;&gt; fields. </p>
+<p>Calc fields named in a <a class="el" href="namespacenanom.html#a5298d0462d56efefa930eb5d8d56f8a6">keep&lt;...&gt;()</a> ctx keep the value already in the buffer; the previous recompute overwrote them, so a keep&lt;&gt; call now changes what it writes. </p>
 
 </div>
 </div>

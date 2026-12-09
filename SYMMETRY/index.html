@@ -1863,13 +1863,13 @@ ctest and a CI step) fails if a read header has no row here, or if a test named 
 </tr>
 <tr>
 <td><code>nanom/record.hpp</code>: magic, optional, length- and count-prefixed fields, tagged unions, terminators, offsets</td>
-<td><code>emit_record</code>, <code>record_size</code></td>
+<td><code>emit_record</code>, <code>record_size</code>, <code>nc::put_record</code> (a crafter); <code>present_if_flag</code> sets its flag bits on write</td>
 <td><code>nanom_extensions_tests</code>, <code>nanom_record_tests</code>, <code>recipes</code></td>
 <td><strong>two-way</strong></td>
 </tr>
 <tr>
-<td><code>nanom/checksum.hpp</code>: CRCs, Internet checksum</td>
-<td>the same functions; <code>computed&lt;T&gt;</code> fills fields, <code>nm::keep&lt;"f"&gt;()</code> writes wrong ones on purpose</td>
+<td><code>nanom/checksum.hpp</code>: CRCs, Internet checksum; a CRC trailer read with <code>nm::with_crc</code></td>
+<td>the same functions; <code>nc::with_crc</code> writes the trailer; <code>computed&lt;T&gt;</code> fills fields, <code>nm::keep&lt;"f"&gt;()</code> writes wrong ones on purpose</td>
 <td><code>nanom_checksum_tests</code>, <code>nanom_craft_values_tests</code></td>
 <td><strong>two-way</strong></td>
 </tr>

@@ -7,7 +7,7 @@ var searchData=
   ['name_5fseparator_4',['name_separator',['../structnanom_1_1arrow_1_1export__options.html#a8e818224527e9354cc86b4cce90f98af',1,'nanom::arrow::export_options']]],
   ['named_5',['named',['../structnanom_1_1layout_1_1enum__dictionary.html#ab5f1d78fb7c1c4ecde013baadc6d1c0d',1,'nanom::layout::enum_dictionary']]],
   ['names_6',['names',['../structnanom_1_1arrow_1_1detail_1_1stream__state.html#a2ed41673ef1338598467f55787c0aa0a',1,'nanom::arrow::detail::stream_state']]],
-  ['nanos_7',['nanos',['../structnanom__formats_1_1parquet_1_1TimeUnit.html#a77285f315ca4ad17fc7dfdc8c2366294',1,'nanom_formats::parquet::TimeUnit::NANOS'],['../structnanom__formats_1_1lance_1_1Timestamp.html#abddfc5a94c184bb916afd59ea9dc1b74',1,'nanom_formats::lance::Timestamp::nanos']]],
+  ['nanos_7',['nanos',['../structnanom__formats_1_1lance_1_1Timestamp.html#abddfc5a94c184bb916afd59ea9dc1b74',1,'nanom_formats::lance::Timestamp::nanos'],['../structnanom__formats_1_1parquet_1_1TimeUnit.html#a77285f315ca4ad17fc7dfdc8c2366294',1,'nanom_formats::parquet::TimeUnit::NANOS']]],
   ['nctx_8',['nctx',['../structnanom_1_1error.html#acb2f34756505b5ce93689f109787ea1b',1,'nanom::error']]],
   ['ne_5fu16_9',['ne_u16',['../namespacenanom.html#a45c100c7af7079e36d24f6005cffc9e8',1,'nanom']]],
   ['ne_5fu32_10',['ne_u32',['../namespacenanom.html#a1e806b259292d86dd1bc618166c5c13c',1,'nanom']]],

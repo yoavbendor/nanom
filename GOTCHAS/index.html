@@ -1935,6 +1935,8 @@
 <p>The mistakes people (and AI assistants) make first, with the fix. Read this before writing your first
 nanom parser; it is also the first section of <code>llms-full.txt</code>.</p>
 <h2 id="names">Names<a class="headerlink" href="#names" title="Permanent link">&para;</a></h2>
+<p><strong>Every file that uses the short names must declare <code>namespace nm = nanom; namespace nc = nanom::craft;</code>
+after the includes; nanom does not define them for you.</strong></p>
 <table>
 <thead>
 <tr>
@@ -2002,9 +2004,13 @@ nanom parser; it is also the first section of <code>llms-full.txt</code>.</p>
 </ul>
 <h2 id="values">Values<a class="headerlink" href="#values" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong><code>nm::bytes</code> is not a <code>std::span</code></strong> (it carries a stale-buffer check). It has <code>data()</code>, <code>size()</code>,
-  <code>subspan()</code>, <code>operator[]</code> and iterators. For std APIs or <code>nc::put_bytes</code>, use
-  <code>std::span&lt;const std::byte&gt;(b.data(), b.size())</code>; for text, <code>nm::as_str(b)</code>.</li>
+<li><strong><code>nm::bytes</code> is not a <code>std::span</code></strong> (it carries a stale-buffer check), but it converts implicitly to
+  <code>std::span&lt;const std::byte&gt;</code>: pass it directly to checksums, <code>nc::put_bytes</code> and <code>nm::from</code>. It has
+  <code>data()</code>, <code>size()</code>, <code>subspan()</code>, <code>operator[]</code> and iterators; for text, <code>nm::as_str(b)</code>.</li>
+<li><strong><code>p(in)</code> yields <code>done{value, rest}</code></strong>: the value is <code>r-&gt;value</code>, not <code>*r</code>. For a whole buffer use
+  <code>nm::parse(p, buf)</code>, where <code>*r</code> is the value and trailing bytes are an error.</li>
+<li><strong><code>nm::crc32::compute</code> is an overload set</strong>, so it cannot be passed as a function argument: write
+  <code>nm::with_crc&lt;nm::crc32&gt;(...)</code>, or wrap it, <code>[](std::span&lt;const std::byte&gt; b) { return nm::crc32::compute(b); }</code>.</li>
 <li><strong><code>nm::bytes[i]</code> is a <code>std::uint8_t</code></strong>, not a <code>std::byte</code>: compare it with <code>0x89</code> directly, no
   <code>std::to_integer</code>. To match a fixed signature, don't loop at all: <code>nm::tag("\x89PNG\r\n\x1a\n")</code>.
   Its iterators, though, yield <code>std::byte</code>: copy with <code>std::vector&lt;std::byte&gt;(b.begin(), b.end())</code>.</li>
@@ -2014,7 +2020,8 @@ nanom parser; it is also the first section of <code>llms-full.txt</code>.</p>
 <li><strong>Bit fields are msb0 (network order) by default.</strong> For lsb0 hardware registers:
   <code>nm::ubits&lt;4, nm::bit_order::lsb0&gt;</code>.</li>
 <li><strong><code>nm::double_</code> follows <code>std::from_chars</code>:</strong> no leading <code>+</code>, and <code>inf</code> / <code>nan</code> are accepted;
-  wrap it in <code>nm::verify</code> (or check the text first) when the format forbids them.</li>
+  wrap it in <code>nm::verify</code> (or check the text first) when the format forbids them. <code>nm::finite_double</code>
+  (and <code>nm::finite_float</code>) reject them.</li>
 <li><strong><code>strct&lt;T&gt;(std::endian::big)</code></strong> sets the order of <em>plain</em> integer fields only; <code>be&lt;&gt;</code>/<code>le&lt;&gt;</code> fields
   keep their own.</li>
 </ul>

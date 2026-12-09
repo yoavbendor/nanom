@@ -9,7 +9,7 @@ var searchData=
   ['delta_5fbyte_5farray_6',['DELTA_BYTE_ARRAY',['../namespacenanom__formats_1_1parquet.html#a205ebef161a1b60010c1ad4b75001082ab5c8ad3f7a947c7b156712053c6c868b',1,'nanom_formats::parquet']]],
   ['delta_5flength_5fbyte_5farray_7',['DELTA_LENGTH_BYTE_ARRAY',['../namespacenanom__formats_1_1parquet.html#a205ebef161a1b60010c1ad4b75001082ae194c40a4072ed26ccd805d105d0c088',1,'nanom_formats::parquet']]],
   ['descending_8',['DESCENDING',['../namespacenanom__formats_1_1parquet.html#ae4c09b9d9b760c87e2c20dc70a91e048acff818f0ae4cef845577e39283886a53',1,'nanom_formats::parquet']]],
-  ['dictionary_9',['dictionary',['../namespacenanom_1_1layout.html#ad332b72896059b59129872c5cf84b153aabc20d7bde1df257f890e152af2e3470',1,'nanom::layout::dictionary'],['../namespacenanom__formats_1_1lance.html#acf5cce9692bb05f0855181bbb0aac20aa941b306e67df7bda6303f69eef2899fe',1,'nanom_formats::lance::DICTIONARY']]],
+  ['dictionary_9',['dictionary',['../namespacenanom__formats_1_1lance.html#acf5cce9692bb05f0855181bbb0aac20aa941b306e67df7bda6303f69eef2899fe',1,'nanom_formats::lance::DICTIONARY'],['../namespacenanom_1_1layout.html#ad332b72896059b59129872c5cf84b153aabc20d7bde1df257f890e152af2e3470',1,'nanom::layout::dictionary']]],
   ['dictionary_5fpage_10',['DICTIONARY_PAGE',['../namespacenanom__formats_1_1parquet.html#a9fca980f9629ee33908fc982d19c1e09ad543b82ed80e12fe36d776cdf7f1d6fa',1,'nanom_formats::parquet']]],
   ['double_11',['DOUBLE',['../namespacenanom__formats_1_1parquet.html#aa277df5ed436c32c39b20a08200c5552afd3e4ece78a7d422280d5ed379482229',1,'nanom_formats::parquet']]]
 ];

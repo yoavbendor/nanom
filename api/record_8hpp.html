@@ -98,7 +98,8 @@ $(document).ready(function(){initNavTree('record_8hpp.html',''); initResizable()
   <div class="headertitle"><div class="title">record.hpp File Reference</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><code>#include &quot;<a class="el" href="emit_8hpp_source.html">emit.hpp</a>&quot;</code><br />
+<div class="textblock"><code>#include &quot;<a class="el" href="craft_8hpp_source.html">craft.hpp</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="emit_8hpp_source.html">emit.hpp</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="reflect_8hpp_source.html">reflect.hpp</a>&quot;</code><br />
 <code>#include &lt;algorithm&gt;</code><br />
 <code>#include &lt;array&gt;</code><br />
@@ -136,10 +137,16 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1record__rules.html">nanom::record_rules&lt; T &gt;</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Specialize with <code>static constexpr auto rules = std::tuple{ ... };</code>.  <a href="structnanom_1_1record__rules.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1craft_1_1detail_1_1record__crafter.html">nanom::craft::detail::record_crafter&lt; T &gt;</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:namespacenanom" id="r_namespacenanom"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom.html">nanom</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:namespacenanom_1_1craft" id="r_namespacenanom_1_1craft"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html">nanom::craft</a></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:namespacenanom_1_1craft_1_1detail" id="r_namespacenanom_1_1craft_1_1detail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft_1_1detail.html">nanom::craft::detail</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
@@ -193,10 +200,21 @@ requires (std::integral&lt;Tags&gt; &amp;&amp; ...)</td></tr>
 <tr class="memitem:aaf73cdc4581e97b57de54979289f92cd"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; std::size_t, <a class="el" href="structnanom_1_1encode__error.html">encode_error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#aaf73cdc4581e97b57de54979289f92cd">nanom::emit_record</a> (const T &amp;val, S &amp;sink, std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:aaf73cdc4581e97b57de54979289f92cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write T into <code>sink</code>, filling in every magic, length, count, tag and offset field from the data, and checking that each optional part agrees with its present_if rule.  <br /></td></tr>
 <tr class="separator:aaf73cdc4581e97b57de54979289f92cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7843c928a792d5f0f33d8e06238aab7d" id="r_a7843c928a792d5f0f33d8e06238aab7d"><td class="memTemplParams" colspan="2">template&lt;<a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> Field, <a class="el" href="structnanom_1_1fixed__string.html">fixed_string</a> FlagField&gt; </td></tr>
+<tr class="memitem:a7843c928a792d5f0f33d8e06238aab7d"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1present__if__rule.html">present_if_rule</a>&lt; Field, detail::flag_mask_pred&lt; FlagField &gt; &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a7843c928a792d5f0f33d8e06238aab7d">nanom::present_if_flag</a> (std::uint64_t mask)</td></tr>
+<tr class="memdesc:a7843c928a792d5f0f33d8e06238aab7d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gate <code>std::optional&lt;Sub&gt;</code> field <code>Field</code> on bits of the integer field <code>FlagField</code>: it is there when <code>(FlagField &amp; mask) != 0</code>, and emit_record sets or clears those bits from has_value() (unlike present_if(pred), where you keep the flag in step yourself).  <br /></td></tr>
+<tr class="separator:a7843c928a792d5f0f33d8e06238aab7d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a107e8e4230d2a43c9e21c0f06b809917" id="r_a107e8e4230d2a43c9e21c0f06b809917"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
 <tr class="memitem:a107e8e4230d2a43c9e21c0f06b809917"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classnanom_1_1expected.html">expected</a>&lt; std::size_t, <a class="el" href="structnanom_1_1encode__error.html">encode_error</a> &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom.html#a107e8e4230d2a43c9e21c0f06b809917">nanom::record_size</a> (const T &amp;val, std::endian dflt=std::endian::native)</td></tr>
 <tr class="memdesc:a107e8e4230d2a43c9e21c0f06b809917"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exact encoded byte size of a declarative record (via <a class="el" href="structnanom_1_1counting__sink.html" title="Counts bytes without storing them (exact encoded size).">counting_sink</a>, nothing stored).  <br /></td></tr>
 <tr class="separator:a107e8e4230d2a43c9e21c0f06b809917"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae6ea68804ab21e319ab9996b893e730d" id="r_ae6ea68804ab21e319ab9996b893e730d"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
+<tr class="memitem:ae6ea68804ab21e319ab9996b893e730d"><td class="memTemplItemLeft" align="right" valign="top">constexpr <a class="el" href="structnanom_1_1craft_1_1detail_1_1record__crafter.html">detail::record_crafter</a>&lt; T &gt;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#ae6ea68804ab21e319ab9996b893e730d">nanom::craft::put_record</a> (const T &amp;rec <a class="el" href="prelude_8hpp.html#a26597fd54a24c7481cdd69ad838ed925">NANOM_LIFETIMEBOUND</a>, std::endian dflt=std::endian::native)</td></tr>
+<tr class="memdesc:ae6ea68804ab21e319ab9996b893e730d"><td class="mdescLeft">&#160;</td><td class="mdescRight">A declarative record (record_rules&lt;T&gt;) as a crafter, so it composes with <code>+</code>, framed_by, prefixed_with and with_crc.  <br /></td></tr>
+<tr class="separator:ae6ea68804ab21e319ab9996b893e730d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6074a3ebb036d9ffbdc7a38323cd9c8f" id="r_a6074a3ebb036d9ffbdc7a38323cd9c8f"><td class="memTemplParams" colspan="2">template&lt;Described T&gt; </td></tr>
+<tr class="memitem:a6074a3ebb036d9ffbdc7a38323cd9c8f"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacenanom_1_1craft.html#a6074a3ebb036d9ffbdc7a38323cd9c8f">nanom::craft::put_record</a> (const T &amp;&amp;, std::endian=std::endian::native)=delete</td></tr>
+<tr class="separator:a6074a3ebb036d9ffbdc7a38323cd9c8f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 </div><!-- contents -->
 </div><!-- doc-content -->

@@ -32,7 +32,8 @@ var searchData=
   ['crafter_5ftag_29',['crafter_tag',['../structnanom_1_1craft_1_1crafter__tag.html',1,'nanom::craft']]],
   ['crc_30',['crc',['../classnanom_1_1crc.html',1,'nanom']]],
   ['crc_5fparams_31',['crc_params',['../structnanom_1_1crc__params.html',1,'nanom']]],
-  ['cstr_5fcrafter_32',['cstr_crafter',['../structnanom_1_1craft_1_1detail_1_1cstr__crafter.html',1,'nanom::craft::detail']]],
-  ['csv_5fwriter_33',['csv_writer',['../classnanom_1_1layout_1_1csv__writer.html',1,'nanom::layout']]],
-  ['cursor_34',['cursor',['../structnanom_1_1cursor.html',1,'nanom']]]
+  ['crc_5ftrailer_5fcrafter_32',['crc_trailer_crafter',['../structnanom_1_1craft_1_1detail_1_1crc__trailer__crafter.html',1,'nanom::craft::detail']]],
+  ['cstr_5fcrafter_33',['cstr_crafter',['../structnanom_1_1craft_1_1detail_1_1cstr__crafter.html',1,'nanom::craft::detail']]],
+  ['csv_5fwriter_34',['csv_writer',['../classnanom_1_1layout_1_1csv__writer.html',1,'nanom::layout']]],
+  ['cursor_35',['cursor',['../structnanom_1_1cursor.html',1,'nanom']]]
 ];

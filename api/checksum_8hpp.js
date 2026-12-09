@@ -20,6 +20,7 @@ var checksum_8hpp =
     [ "checksum", "checksum_8hpp.html#afe8af09cf799b994e5ab5c6f7f4a7ab2", null ],
     [ "checksum", "checksum_8hpp.html#a1da38d0e6b066dec84933ead18e199d4", null ],
     [ "checksum", "checksum_8hpp.html#af2d0c69af35a7a8b0b4c09e8adcb1420", null ],
+    [ "checksum", "checksum_8hpp.html#abbd39e6cfbd125348d0cd82b43603cd4", null ],
     [ "checksum", "checksum_8hpp.html#a6e278904553f59bb6abf55166a107f54", null ],
     [ "fold64", "checksum_8hpp.html#ab518a51e3c61dc088386502b4a7f033b", null ],
     [ "pseudo_header_v4", "checksum_8hpp.html#a39edd24d2329c1b710e48e8e15df3f56", null ],
@@ -32,5 +33,6 @@ var checksum_8hpp =
     [ "update32", "checksum_8hpp.html#a57eb207d1c2e8ad4c237f35968e6d717", null ],
     [ "verify", "checksum_8hpp.html#a69dacbcfb5b948555a5c471abcc653e0", null ],
     [ "verify", "checksum_8hpp.html#a172711378d7066172aff7e36c5d97bda", null ],
+    [ "verify", "checksum_8hpp.html#a119557e288e5da5614564fe1685783ca", null ],
     [ "kShortRun", "checksum_8hpp.html#ac4e516b3a5e9d8ea729ee3d89fb364a1", null ]
 ];

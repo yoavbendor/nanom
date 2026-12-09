@@ -104,7 +104,7 @@ $(document).ready(function(){initNavTree('conceptnanom_1_1byte__sink.html',''); 
 <div class="line"><span class="keyword">concept </span><a class="code hl_concept" href="conceptnanom_1_1byte__sink.html">nanom::byte_sink</a> =  <span class="keyword">requires</span>(S&amp; s, <span class="keyword">const</span> std::byte* p, std::size_t n) {</div>
 <div class="line">  { s.put(p, n) } -&gt; std::convertible_to&lt;bool&gt;;</div>
 <div class="line">}</div>
-<div class="ttc" id="aconceptnanom_1_1byte__sink_html"><div class="ttname"><a href="conceptnanom_1_1byte__sink.html">nanom::byte_sink</a></div><div class="ttdoc">Anything bytes can be written to: put() returns false when it cannot take them all (a full buffer,...</div><div class="ttdef"><b>Definition</b> sink.hpp:23</div></div>
+<div class="ttc" id="aconceptnanom_1_1byte__sink_html"><div class="ttname"><a href="conceptnanom_1_1byte__sink.html">nanom::byte_sink</a></div><div class="ttdoc">Anything bytes can be written to: put() returns false when it cannot take them all (a full buffer,...</div><div class="ttdef"><b>Definition</b> sink.hpp:24</div></div>
 </div><!-- fragment --><a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Anything bytes can be written to: put() returns false when it cannot take them all (a full buffer, a failed stream); the encoder then stops and reports the error. </p>
 </div></div><!-- contents -->

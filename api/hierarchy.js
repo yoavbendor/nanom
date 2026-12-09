@@ -51,6 +51,7 @@ var hierarchy =
       [ "nanom::craft::detail::align_crafter< Body >", "structnanom_1_1craft_1_1detail_1_1align__crafter.html", null ],
       [ "nanom::craft::detail::cat_crafter< Cs >", "structnanom_1_1craft_1_1detail_1_1cat__crafter.html", null ],
       [ "nanom::craft::detail::counted_crafter< Prefix, Body >", "structnanom_1_1craft_1_1detail_1_1counted__crafter.html", null ],
+      [ "nanom::craft::detail::crc_trailer_crafter< Body, PutFn, CrcFn >", "structnanom_1_1craft_1_1detail_1_1crc__trailer__crafter.html", null ],
       [ "nanom::craft::detail::cstr_crafter", "structnanom_1_1craft_1_1detail_1_1cstr__crafter.html", null ],
       [ "nanom::craft::detail::each_crafter< RangeRef, Fn >", "structnanom_1_1craft_1_1detail_1_1each__crafter.html", null ],
       [ "nanom::craft::detail::frame_crafter< H, Ctx, Body >", "structnanom_1_1craft_1_1detail_1_1frame__crafter.html", null ],
@@ -61,6 +62,7 @@ var hierarchy =
       [ "nanom::craft::detail::put_struct_crafter< H, Ctx >", "structnanom_1_1craft_1_1detail_1_1put__struct__crafter.html", null ],
       [ "nanom::craft::detail::put_uint_crafter< Bytes, Order >", "structnanom_1_1craft_1_1detail_1_1put__uint__crafter.html", null ],
       [ "nanom::craft::detail::put_uleb128_crafter", "structnanom_1_1craft_1_1detail_1_1put__uleb128__crafter.html", null ],
+      [ "nanom::craft::detail::record_crafter< T >", "structnanom_1_1craft_1_1detail_1_1record__crafter.html", null ],
       [ "nanom::craft::detail::small_bytes_crafter", "structnanom_1_1craft_1_1detail_1_1small__bytes__crafter.html", null ],
       [ "nanom::craft::detail::variant_crafter< Cs >", "structnanom_1_1craft_1_1detail_1_1variant__crafter.html", null ],
       [ "nanom::craft::detail::when_crafter< C >", "structnanom_1_1craft_1_1detail_1_1when__crafter.html", null ]

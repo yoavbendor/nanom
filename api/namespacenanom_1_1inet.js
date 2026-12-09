@@ -12,6 +12,7 @@ var namespacenanom_1_1inet =
     [ "checksum", "namespacenanom_1_1inet.html#afe8af09cf799b994e5ab5c6f7f4a7ab2", null ],
     [ "checksum", "namespacenanom_1_1inet.html#a1da38d0e6b066dec84933ead18e199d4", null ],
     [ "checksum", "namespacenanom_1_1inet.html#af2d0c69af35a7a8b0b4c09e8adcb1420", null ],
+    [ "checksum", "namespacenanom_1_1inet.html#abbd39e6cfbd125348d0cd82b43603cd4", null ],
     [ "checksum", "namespacenanom_1_1inet.html#a6e278904553f59bb6abf55166a107f54", null ],
     [ "pseudo_header_v4", "namespacenanom_1_1inet.html#a39edd24d2329c1b710e48e8e15df3f56", null ],
     [ "pseudo_header_v6", "namespacenanom_1_1inet.html#a58197d7f36a4ecfcf5db2e5d220cf04f", null ],
@@ -19,5 +20,6 @@ var namespacenanom_1_1inet =
     [ "update16", "namespacenanom_1_1inet.html#a021b311e02e01dcffcdac0ad1871fdd4", null ],
     [ "update32", "namespacenanom_1_1inet.html#a57eb207d1c2e8ad4c237f35968e6d717", null ],
     [ "verify", "namespacenanom_1_1inet.html#a69dacbcfb5b948555a5c471abcc653e0", null ],
-    [ "verify", "namespacenanom_1_1inet.html#a172711378d7066172aff7e36c5d97bda", null ]
+    [ "verify", "namespacenanom_1_1inet.html#a172711378d7066172aff7e36c5d97bda", null ],
+    [ "verify", "namespacenanom_1_1inet.html#a119557e288e5da5614564fe1685783ca", null ]
 ];

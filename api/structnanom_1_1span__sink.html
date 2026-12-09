@@ -113,6 +113,12 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:a39978961c1becffdcf30b19299797846"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a21dee503b8d3f04b287cc397744decd2" id="r_a21dee503b8d3f04b287cc397744decd2"><td class="memItemLeft" align="right" valign="top">std::span&lt; std::byte &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#a21dee503b8d3f04b287cc397744decd2">written</a> () const</td></tr>
 <tr class="separator:a21dee503b8d3f04b287cc397744decd2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:acbc86525e72616fe364850b53b8ceb80" id="r_acbc86525e72616fe364850b53b8ceb80"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#acbc86525e72616fe364850b53b8ceb80">pos</a> () const</td></tr>
+<tr class="separator:acbc86525e72616fe364850b53b8ceb80"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4210e385d4a3abc48bdc87f278aa13e2" id="r_a4210e385d4a3abc48bdc87f278aa13e2"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::size_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#a4210e385d4a3abc48bdc87f278aa13e2">reserve_at</a> (std::size_t n)</td></tr>
+<tr class="separator:a4210e385d4a3abc48bdc87f278aa13e2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5db5766692365ddbe8801c85c450f221" id="r_a5db5766692365ddbe8801c85c450f221"><td class="memItemLeft" align="right" valign="top">std::span&lt; std::byte &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structnanom_1_1span__sink.html#a5db5766692365ddbe8801c85c450f221">span_at</a> (std::size_t off, std::size_t n) const</td></tr>
+<tr class="separator:a5db5766692365ddbe8801c85c450f221"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
@@ -124,6 +130,31 @@ Public Attributes</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Writes into a fixed buffer; refuses (writing nothing) what does not fit. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="acbc86525e72616fe364850b53b8ceb80" name="acbc86525e72616fe364850b53b8ceb80"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acbc86525e72616fe364850b53b8ceb80">&#9670;&#160;</a></span>pos()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t nanom::span_sink::pos </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
 <a id="a9029cc40d4ee2cfcf5dd02268a8f3692" name="a9029cc40d4ee2cfcf5dd02268a8f3692"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9029cc40d4ee2cfcf5dd02268a8f3692">&#9670;&#160;</a></span>put()</h2>
 
@@ -185,6 +216,68 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Reserve <code>n</code> bytes in-place and return a mutable span over them for back-patching (returns std::nullopt without advancing <code>used</code> if fewer than <code>n</code> bytes remain). </p>
+
+</div>
+</div>
+<a id="a4210e385d4a3abc48bdc87f278aa13e2" name="a4210e385d4a3abc48bdc87f278aa13e2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4210e385d4a3abc48bdc87f278aa13e2">&#9670;&#160;</a></span>reserve_at()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; std::size_t &gt; nanom::span_sink::reserve_at </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>n</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a5db5766692365ddbe8801c85c450f221" name="a5db5766692365ddbe8801c85c450f221"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5db5766692365ddbe8801c85c450f221">&#9670;&#160;</a></span>span_at()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::span&lt; std::byte &gt; nanom::span_sink::span_at </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>off</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t&#160;</td>
+          <td class="paramname"><em>n</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
 
 </div>
 </div>
