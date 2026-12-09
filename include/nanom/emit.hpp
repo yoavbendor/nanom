@@ -218,11 +218,10 @@ NANOM_ALWAYS_INLINE constexpr void zero_field_bitfields(std::byte* p) {
   } else if constexpr (Described<F>) {
     if constexpr (has_bitfields_v<F>()) zero_struct_bitfields<F, BitOff>(p);
   } else if constexpr (is_std_array_v<F>) {
-    if constexpr (has_bitfields_v<typename F::value_type>()) {
-      constexpr std::size_t eb = wire<typename F::value_type>::bits;
-      [&]<std::size_t... J>(std::index_sequence<J...>) {
-        (zero_field_bitfields<typename F::value_type, BitOff + J * eb>(p), ...);
-      }(std::make_index_sequence<std::tuple_size_v<F>>{});
+    if constexpr (has_bitfields_v<typename F::value_type>()) {  // one instance for every element
+      constexpr std::size_t eb = wire<typename F::value_type>::bits / 8;
+      for (std::size_t i = 0; i < std::tuple_size_v<F>; ++i)
+        zero_field_bitfields<typename F::value_type, 0>(p + BitOff / 8 + i * eb);
     }
   }
 }
@@ -284,12 +283,13 @@ NANOM_ALWAYS_INLINE constexpr void write_bits_at(std::byte* p, std::uint64_t raw
   }
 }
 
-template <class F>
-constexpr const char* emit_field(const F& v, std::byte* p, std::size_t bitoff, std::endian dflt);
-
 template <Described T, std::size_t BaseBitOff, bool AssumeZero>
 NANOM_ALWAYS_INLINE constexpr bool emit_fields_at(const T& v, std::byte* p, std::endian dflt,
                                                   const char*& err, std::string_view& bad_field);
+
+template <class F, std::size_t BitOff, bool AssumeZero>
+NANOM_ALWAYS_INLINE constexpr const char* emit_array_at(const F& v, std::byte* p, std::endian dflt,
+                                                        std::string_view& bad_field);
 
 /// Write one field value at compile-time bit offset BitOff (inverse of assign_field_at).
 template <class F, std::size_t BitOff, bool AssumeZero = false>
@@ -342,11 +342,7 @@ NANOM_ALWAYS_INLINE constexpr const char* emit_field_at(const F& v, std::byte* p
     }
     return nullptr;
   } else if constexpr (is_std_array_v<F>) {
-    using E = typename F::value_type;
-    constexpr std::size_t eb = wire<E>::bits;
-    for (std::size_t i = 0; i < v.size(); ++i)
-      if (const char* e = emit_field<E>(v[i], p, BitOff + i * eb, dflt)) [[unlikely]] return e;
-    return nullptr;
+    return emit_array_at<F, BitOff, AssumeZero>(v, p, dflt, bad_field);
   } else if constexpr (std::integral<F> || std::floating_point<F>) {
     using U = uint_for_bytes<sizeof(F)>;
     store_uint(p + BitOff / 8, std::bit_cast<U>(v), sizeof(F), dflt);
@@ -358,71 +354,19 @@ NANOM_ALWAYS_INLINE constexpr const char* emit_field_at(const F& v, std::byte* p
   }
 }
 
-/// Write one field value at runtime bitoff (used for non-byte std::array elements).
-template <class F>
-constexpr const char* emit_field(const F& v, std::byte* p, std::size_t bitoff, std::endian dflt) {
-  if constexpr (CustomWireCodec<F>) {
-    using C = wire_codec<std::remove_cvref_t<F>>;
-    using W = typename C::wire_type;
-    auto enc = C::encode(v);
-    if constexpr (is_codec_expected<std::remove_cvref_t<decltype(enc)>>::value) {
-      if (!enc) [[unlikely]] return enc.error();
-      W w = W(*enc);
-      return emit_field<W>(w, p, bitoff, dflt);
-    } else {
-      W w = W(enc);
-      return emit_field<W>(w, p, bitoff, dflt);
-    }
-  } else if constexpr (requires { v.raw; typename F::value_type; F::order; }) {  // be / le: wire bytes
-    if consteval {
-      for (std::size_t i = 0; i < v.raw.size(); ++i) p[bitoff / 8 + i] = v.raw[i];
-    } else {
-      std::memcpy(p + bitoff / 8, v.raw.data(), v.raw.size());
-    }
-    return nullptr;
-  } else if constexpr (requires { F::order; F::bits; }) {  // ubits / ibits
-    using VT = typename F::value_type;
-    constexpr unsigned N = F::bits;
-    std::uint64_t raw;
-    if constexpr (std::is_signed_v<VT>) {
-      const std::int64_t s = std::int64_t(v.v);
-      raw = std::uint64_t(s);
-      if constexpr (N < 64) {
-        constexpr std::int64_t lo = -(std::int64_t(1) << (N - 1)),
-                               hi = (std::int64_t(1) << (N - 1)) - 1;
-        if (s < lo || s > hi) [[unlikely]] return "a value outside its signed bit field";
-        raw &= (std::uint64_t(1) << N) - 1;
-      }
-    } else {
-      raw = std::uint64_t(v.v);
-      if constexpr (N < 64)
-        if ((raw >> N) != 0) [[unlikely]] return "a value wider than its bit field";
-    }
-    write_bits(p, bitoff, N, raw, F::order);
-    return nullptr;
-  } else if constexpr (is_byte_array_v<F>) {
-    if consteval {
-      for (std::size_t i = 0; i < v.size(); ++i) p[bitoff / 8 + i] = std::byte(v[i]);
-    } else {
-      std::memcpy(p + bitoff / 8, v.data(), v.size());
-    }
-    return nullptr;
-  } else if constexpr (is_std_array_v<F>) {
-    using E = typename F::value_type;
-    constexpr std::size_t eb = wire<E>::bits;
-    for (std::size_t i = 0; i < v.size(); ++i)
-      if (const char* e = emit_field<E>(v[i], p, bitoff + i * eb, dflt)) [[unlikely]] return e;
-    return nullptr;
-  } else if constexpr (std::integral<F> || std::floating_point<F>) {
-    using U = uint_for_bytes<sizeof(F)>;
-    store_uint(p + bitoff / 8, std::bit_cast<U>(v), sizeof(F), dflt);
-    return nullptr;
-  } else {  // nested described struct
-    const char* err = nullptr;
-    std::string_view unused_bad;
-    if (!emit_fields_at<F, 0, false>(v, p + bitoff / 8, dflt, err, unused_bad)) [[unlikely]] return err;
-    return nullptr;
-  }
+/// std::array field at byte-aligned BitOff: each element is written through emit_field_at at its
+/// byte offset (elements are never bit fields, and each is a whole number of bytes).
+template <class F, std::size_t BitOff, bool AssumeZero>
+NANOM_ALWAYS_INLINE constexpr const char* emit_array_at(const F& v, std::byte* p, std::endian dflt,
+                                                        std::string_view& bad_field) {
+  using E = typename F::value_type;
+  constexpr std::size_t eb = wire<E>::bits;
+  static_assert(eb % 8 == 0, "nanom: array elements must be a whole number of bytes");
+  for (std::size_t i = 0; i < v.size(); ++i)
+    if (const char* e = emit_field_at<E, 0, AssumeZero>(v[i], p + BitOff / 8 + i * (eb / 8), dflt,
+                                                         bad_field)) [[unlikely]]
+      return e;
+  return nullptr;
 }
 
 template <class Fld, std::size_t BitOff, bool AssumeZero, class T>
@@ -531,6 +475,35 @@ NANOM_ALWAYS_INLINE constexpr std::string_view apply_calcs(T& v, const Ctx& ctx)
               if constexpr (is_calc<S>::value && !kept_v<Ctx, S::name>) {
                 if (bad.empty() &&
                     !set_computed(field_ref<T, S::name>(v), invoke_calc(spec.fn, std::as_const(v), ctx)))
+                  bad = S::name.sv();
+              }
+            }(),
+            ...);
+      },
+      computed<T>::fields);
+  return bad;
+}
+
+/// recompute step 2: write the calc<> fields of v that are not kept by keep<...>() back into the
+/// encoding at p, so checksums are computed over the new values. Returns the first field that
+/// does not fit, or "".
+template <class T, class Ctx>
+NANOM_ALWAYS_INLINE constexpr std::string_view store_calcs(T& v, std::byte* p, std::endian dflt, const Ctx& ctx) {
+  (void)ctx;
+  constexpr auto offs = field_bit_offsets<T>();
+  std::string_view bad;
+  std::apply(
+      [&](const auto&... spec) {
+        (
+            [&] {
+              using S = std::remove_cvref_t<decltype(spec)>;
+              if constexpr (is_calc<S>::value && !kept_v<Ctx, S::name>) {
+                if (!bad.empty()) return;
+                constexpr std::size_t I = field_index<T, S::name>();
+                static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
+                using F = field_type_at<T, I>;
+                std::string_view unused;
+                if (emit_field_at<F, offs[I], false>(field_ref<T, S::name>(v), p, dflt, unused))
                   bad = S::name.sv();
               }
             }(),
@@ -850,7 +823,10 @@ struct mut_view {
     }
   }
 
-  /// Re-run computed<T> calc and checksum fields directly on the buffer in place.
+  /// Re-run computed<T> calc and checksum fields directly on the buffer in place, in the same
+  /// order as emit_struct: decode, apply calc<> fields, write them back, then apply checksum<>
+  /// fields. Calc fields named in a keep<...>() ctx keep the value already in the buffer; the
+  /// previous recompute overwrote them, so a keep<> call now changes what it writes.
   template <class Ctx = emit_ctx>
   constexpr expected<unit, encode_error> recompute(const Ctx& ctx = Ctx{}) const {
     detail::guard_view_pointer(p);
@@ -858,63 +834,14 @@ struct mut_view {
       (void)ctx;
       return unit{};
     } else {
-      constexpr std::size_t size = wire_size_v<T>;
-      constexpr auto offs = detail::field_bit_offsets<T>();
-      const auto& specs = computed<T>::fields;
-      constexpr bool has_calc = []<class... Ss>(std::tuple<Ss...>) {
-        return (detail::is_calc<Ss>::value || ...);
-      }(specs);
-      std::string_view bad;
-      if constexpr (has_calc) {
-        T v = detail::decode_struct_at<T, 0>(p, dflt);
-        std::apply(
-            [&](const auto&... spec) {
-              (
-                  [&] {
-                    using S = std::remove_cvref_t<decltype(spec)>;
-                    if constexpr (detail::is_calc<S>::value) {
-                      if (!bad.empty()) return;
-                      constexpr std::size_t I = detail::field_index<T, S::name>();
-                      static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
-                      using F = detail::field_type_at<T, I>;
-                      auto& fld = detail::field_ref<T, S::name>(v);
-                      std::string_view unused;
-                      if (!detail::set_computed(fld, detail::invoke_calc(spec.fn, std::as_const(v), ctx)) ||
-                          detail::emit_field_at<F, offs[I], false>(fld, p, dflt, unused))
-                        bad = S::name.sv();
-                    }
-                  }(),
-                  ...);
-            },
-            specs);
-        if (!bad.empty()) [[unlikely]]
-          return unexpected<encode_error>(
-              encode_error{"a computed value that does not fit its field", describe<T>::name(), bad});
-      }
-      std::apply(
-          [&](const auto&... spec) {
-            (
-                [&] {
-                  using S = std::remove_cvref_t<decltype(spec)>;
-                  if constexpr (detail::is_checksum<S>::value) {
-                    if (!bad.empty()) return;
-                    constexpr std::size_t I = detail::field_index<T, S::name>();
-                    static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
-                    using F = detail::field_type_at<T, I>;
-                    F fld{};
-                    std::string_view unused;
-                    (void)detail::emit_field_at<F, offs[I], false>(fld, p, dflt, unused);
-                    if (!detail::set_computed(fld, detail::invoke_checksum(spec.fn, std::span<const std::byte>(p, size), ctx)) ||
-                        detail::emit_field_at<F, offs[I], false>(fld, p, dflt, unused))
-                      bad = S::name.sv();
-                  }
-                }(),
-                ...);
-          },
-          specs);
-      if (!bad.empty()) [[unlikely]]
-        return unexpected<encode_error>(
-            encode_error{"a computed value that does not fit its field", describe<T>::name(), bad});
+      constexpr const char* too_wide = "a computed value that does not fit its field";
+      T v = detail::decode_struct_at<T, 0>(p, dflt);
+      if (auto bad = detail::apply_calcs(v, ctx); !bad.empty()) [[unlikely]]
+        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+      if (auto bad = detail::store_calcs(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
+        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+      if (auto bad = detail::apply_checksums(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
+        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
       return unit{};
     }
   }
