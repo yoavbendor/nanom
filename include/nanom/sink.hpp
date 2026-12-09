@@ -75,7 +75,7 @@ struct span_sink {
     used += n;
     return used - n;
   }
-  std::span<std::byte> span_at(std::size_t off, std::size_t n) const { return out.subspan(off, n); }
+  std::span<std::byte> span_at(std::size_t off, std::size_t n) const { return {out.data() + off, n}; }
 };
 
 /// A sink whose bytes can be read back and patched by offset after they are written (vector_sink,
