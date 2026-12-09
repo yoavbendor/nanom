@@ -55,6 +55,14 @@ The score per task: did attempt 1 compile, did attempt 1 pass, and which attempt
 recorded: whether the solution used nanom at all (`uses_nanom`), and the warning count. Compiler:
 `$CXX` or `g++-13`, `-std=c++23 -Wall -Wextra`.
 
+The `idiom` column is a rough automatic guess at how much of a solution is nanom, taken from the
+last attempt that passed (attempt 1 if none did). It counts nanom identifiers (`nm::`, `nc::`,
+`nanom::`) and lines of hand byte handling (shifts, byte masks, `std::byte` casts; the regexes are
+listed in `eval/run.py`), and reports one of `nanom`, `mixed`, `checksum-only` or `none`, with the
+hand-byte line count in parentheses. It is a heuristic and can disagree with a reader: the hand
+judgement in the run's `NOTES.md` stays the reference, and the summary line `checksum-only or none`
+counts the same thing across a run.
+
 ## What to do with the results
 
 The first compile error a model hits is the most useful data here: each one is either a missing
