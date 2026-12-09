@@ -52,6 +52,19 @@ struct signed_bits {
 };
 NANOM_DESCRIBE(signed_bits, a, b, c, d);
 
+// a described element type inside a std::array that sits at a non-zero byte offset
+struct hop_rec {
+  nm::be<uint16_t> port;
+  uint8_t          ttl;
+};
+NANOM_DESCRIBE(hop_rec, port, ttl);
+struct hop_msg {
+  nm::be<uint16_t>            tag;   // array starts at byte 2
+  std::array<hop_rec, 3>      hops;  // 3 x 3 bytes
+  uint8_t                     end;
+};
+NANOM_DESCRIBE(hop_msg, tag, hops, end);
+
 // ---------------------------------------------------------------- tests
 static void test_primitives() {
   auto r = nm::tag("GET")(in("GET /"));
@@ -342,6 +355,40 @@ static void test_strct() {
 
   auto inc = nm::strct<vlan_tag>()(nm::streaming(nm::from(vt, 2)));
   CHECK(!inc && inc.error().kind == nm::errk::incomplete && inc.error().needed == 2);
+}
+
+// std::array<described, N> at a non-zero byte offset: every element must decode from its own
+// 3 bytes (guards the offset arithmetic of the array branch, strct and overlay alike)
+static void test_array_of_described_at_offset() {
+  static_assert(nm::wire_size_v<hop_msg> == 12);
+  const uint8_t hm[] = {0xBE, 0xEF,                          // tag
+                        0x01, 0xBB, 0x11,                    // hops[0]: port 0x01bb, ttl 0x11
+                        0x02, 0x00, 0x22,                    // hops[1]: port 0x0200, ttl 0x22
+                        0x03, 0xCC, 0x33,                    // hops[2]: port 0x03cc, ttl 0x33
+                        0x7A};                               // end
+  const uint16_t want_port[3] = {0x01bb, 0x0200, 0x03cc};
+  const uint8_t want_ttl[3] = {0x11, 0x22, 0x33};
+
+  auto r = nm::strct<hop_msg>()(nm::from(hm, sizeof hm));
+  CHECK(r && r->rest.size() == 0);
+  if (r) {
+    CHECK(uint16_t(r->value.tag) == 0xBEEF && r->value.end == 0x7A);
+    for (std::size_t i = 0; i < 3; ++i) {
+      CHECK(uint16_t(r->value.hops[i].port) == want_port[i]);
+      CHECK(r->value.hops[i].ttl == want_ttl[i]);
+    }
+  }
+
+  auto ov = nm::overlay<hop_msg>()(nm::from(hm, sizeof hm));
+  CHECK(ov && ov->value.raw().size() == 12);
+  if (ov) {
+    const hop_msg m = ov->value.to_struct();
+    for (std::size_t i = 0; i < 3; ++i) {
+      CHECK(uint16_t(m.hops[i].port) == want_port[i]);
+      CHECK(m.hops[i].ttl == want_ttl[i]);
+    }
+    CHECK(m.end == 0x7A);
+  }
 }
 
 static void test_view() {
@@ -787,6 +834,7 @@ int main() {
   test_finite_numbers();
   test_bits();
   test_strct();
+  test_array_of_described_at_offset();
   test_view();
   test_schema();
   test_soa();

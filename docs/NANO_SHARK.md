@@ -323,7 +323,7 @@ contiguous block.
   deref, exactly like the contiguous cursor.
 - `strct_seg<T>()` / the cursor kit (`seg_u8`, `seg_be16`, `seg_be32`, …) — parse structs and scalars
   over `seg_input`. `strct_seg` reuses the **same** field-decode code as `strct` (nanom's
-  `decode_field`/`assign_field` already take a raw pointer); a `gather<N>` primitive supplies that
+  `decode_field_at`/`assign_field_at` already take a raw pointer); a `gather<N>` primitive supplies that
   pointer — pointing straight into segment memory when the `N`-byte window lies inside one part, or into
   a bounded stack buffer only when it straddles a seam.
 - `overlay_seg<T>()` — **zero-copy or a recoverable error, never a hidden copy**: it yields a `view<T>`

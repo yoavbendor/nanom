@@ -113,10 +113,6 @@
    "lines": 48,
    "cc": 16
   },
-  "nanom/reflect.hpp::decode_field": {
-   "lines": 81,
-   "cc": 24
-  },
   "nanom/reflect.hpp::decode_field_at": {
    "lines": 78,
    "cc": 24
