@@ -247,6 +247,18 @@ static void test_numbers() {
   CHECK(nm::be_u32(nm::from(b, 2)).error().kind == nm::errk::err);
 }
 
+// std::uint8_t buffers (a std::vector or std::array of bytes) parse like std::byte ones.
+static void test_uint8_buffers() {
+  std::vector<uint8_t> v{0x12, 0x34, 0x56, 0x78};
+  nm::input iv = nm::from(v);
+  CHECK(nm::be_u16(iv)->value == 0x1234);
+  CHECK(nm::be_u32(nm::from(v))->value == 0x12345678u);
+  std::array<uint8_t, 4> a{0x00, 0x01, 0x00, 0x02};
+  CHECK(nm::be_u16(nm::from(a))->value == 0x0001);
+  std::vector<std::byte> vb{std::byte{0x12}, std::byte{0x34}};
+  CHECK(nm::be_u16(nm::from(vb))->value == 0x1234);
+}
+
 static void test_bits() {
   // 0b1010'1100, 0b0101'0011
   const uint8_t bb[] = {0xac, 0x53};
@@ -754,6 +766,7 @@ int main() {
   test_multi();
   test_modifiers();
   test_numbers();
+  test_uint8_buffers();
   test_bits();
   test_strct();
   test_view();

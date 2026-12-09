@@ -331,6 +331,13 @@ constexpr input from(std::span<const std::byte> s NANOM_LIFETIMEBOUND) {
   return input(bytes(s.data(), s.size()));
 }
 #endif
+/// std::uint8_t spans (and so std::vector<std::uint8_t>, which converts to one): the same bytes
+/// as the std::byte overload. Not constexpr: it reinterpret_casts (as from(std::string_view) does).
+/// Written as a pointer+size pair, not std::as_bytes, so the lifetime attribute sees the buffer
+/// and not a temporary span.
+inline input from(std::span<const std::uint8_t> s NANOM_LIFETIMEBOUND) {
+  return input(bytes(reinterpret_cast<const std::byte*>(s.data()), s.size()));
+}
 
 /// Mark an input as a stream prefix: parsers that hit the end will report
 /// `incomplete` with the byte count still needed, so the caller can refill
@@ -353,6 +360,10 @@ inline std::string_view as_str(bytes b NANOM_LIFETIMEBOUND) {
 // a named variable first, then parse it.
 input from(std::string&&)       = delete;
 input from(const std::string&&) = delete;
+// The same for the byte containers the span overloads accept: a temporary vector would bind its
+// span to storage destroyed at the end of the full expression.
+input from(std::vector<std::uint8_t>&&) = delete;
+input from(std::vector<std::byte>&&)    = delete;
 #endif
 
 // ---------------------------------------------------------------------------

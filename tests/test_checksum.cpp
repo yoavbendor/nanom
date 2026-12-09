@@ -334,9 +334,33 @@ static void test_emit_integration(std::mt19937_64& rng) {
   }
 }
 
+// std::uint8_t buffers, including a std::vector<std::uint8_t> (which needs the non-template overloads),
+// give the same answers as the same bytes as std::byte.
+static void test_uint8_buffers() {
+  // textbook IPv4 header with its checksum field zeroed (stored value 0xb861), then filled in
+  std::vector<u8> v{0x45, 0x00, 0x00, 0x73, 0x00, 0x00, 0x40, 0x00, 0x40, 0x11, 0x00, 0x00, 0xc0, 0xa8, 0x00, 0x01, 0xc0, 0xa8, 0x00, 0xc7};
+  const bspan vb(reinterpret_cast<const std::byte*>(v.data()), v.size());
+  CHECK(nm::inet::checksum(v) == 0xb861);
+  CHECK(nm::inet::checksum(v) == nm::inet::checksum(vb));
+  v[10] = 0xb8;
+  v[11] = 0x61;
+  CHECK(nm::inet::verify(v) == nm::inet::verify(vb));
+  CHECK(nm::inet::verify(v));
+  CHECK(nm::crc32::compute(v) == nm::crc32::compute(vb));
+  const std::vector<u8> check{'1', '2', '3', '4', '5', '6', '7', '8', '9'};
+  CHECK(nm::crc32::compute(check) == 0xCBF43926u);
+  CHECK(nm::crc16_arc::compute(check) == 0xBB3D);
+  nm::crc32 streamed;
+  streamed.update(std::span<const u8>(check).first(4)).update(std::span<const u8>(check).subspan(4));
+  CHECK(streamed.value() == 0xCBF43926u);
+  const std::array<u8, 4> a{0x12, 0x34, 0x56, 0x78};
+  CHECK(nm::inet::sum{}.add(a).folded() == nm::inet::sum{}.add(std::span<const std::byte>(reinterpret_cast<const std::byte*>(a.data()), 4)).folded());
+}
+
 int main() {
   std::mt19937_64 rng(1624);
   test_inet(rng);
+  test_uint8_buffers();
   test_crc<nm::crc8_sae_j1850>("crc8_sae_j1850", rng);
   test_crc<nm::crc8_h2f>("crc8_h2f", rng);
   test_crc<nm::crc16_ccitt_false>("crc16_ccitt_false", rng);
