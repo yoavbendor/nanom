@@ -484,30 +484,34 @@ NANOM_ALWAYS_INLINE constexpr std::string_view apply_calcs(T& v, const Ctx& ctx)
   return bad;
 }
 
+/// store_calcs for one computed<T> spec S: writes the field back into p if S is a calc<> that the
+/// ctx does not keep. Returns false (and sets bad) if the value does not fit.
+template <class T, class S, class Ctx>
+NANOM_ALWAYS_INLINE constexpr bool store_one_calc(T& v, std::byte* p, std::endian dflt, std::string_view& bad) {
+  if constexpr (is_calc<S>::value && !kept_v<Ctx, S::name>) {
+    constexpr std::size_t I = field_index<T, S::name>();
+    static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
+    using F = field_type_at<T, I>;
+    constexpr std::size_t off = field_bit_offsets<T>()[I];
+    std::string_view unused;
+    if (emit_field_at<F, off, false>(field_ref<T, S::name>(v), p, dflt, unused)) {
+      bad = S::name.sv();
+      return false;
+    }
+  }
+  return true;
+}
+
 /// recompute step 2: write the calc<> fields of v that are not kept by keep<...>() back into the
 /// encoding at p, so checksums are computed over the new values. Returns the first field that
-/// does not fit, or "".
+/// does not fit, or "". (A named helper, not a nested lambda: clang 18 crashes on that form here.)
 template <class T, class Ctx>
 NANOM_ALWAYS_INLINE constexpr std::string_view store_calcs(T& v, std::byte* p, std::endian dflt, const Ctx& ctx) {
   (void)ctx;
-  constexpr auto offs = field_bit_offsets<T>();
   std::string_view bad;
   std::apply(
       [&](const auto&... spec) {
-        (
-            [&] {
-              using S = std::remove_cvref_t<decltype(spec)>;
-              if constexpr (is_calc<S>::value && !kept_v<Ctx, S::name>) {
-                if (!bad.empty()) return;
-                constexpr std::size_t I = field_index<T, S::name>();
-                static_assert(I != std::size_t(-1), "nanom: computed<T> names a field T does not have");
-                using F = field_type_at<T, I>;
-                std::string_view unused;
-                if (emit_field_at<F, offs[I], false>(field_ref<T, S::name>(v), p, dflt, unused))
-                  bad = S::name.sv();
-              }
-            }(),
-            ...);
+        (void)(store_one_calc<T, std::remove_cvref_t<decltype(spec)>, Ctx>(v, p, dflt, bad) && ...);
       },
       computed<T>::fields);
   return bad;
