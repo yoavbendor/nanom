@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796757190704,
+  "lastUpdate": 1796815559406,
   "repoUrl": "https://github.com/yoavbendor/nanom",
   "entries": {
     "nanom decode benchmarks": [
@@ -1495,6 +1495,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "bulk bulk-parallel",
             "value": 11.5,
+            "unit": "ns/pkt"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "119924118+yoavbendor@users.noreply.github.com",
+            "name": "yoavbendor",
+            "username": "yoavbendor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fbd5e4009adbfc9619217fd2aab2fc96ec63a27f",
+          "message": "Merge pull request #42 from yoavbendor/claude/sweet-clarke-wgur05\n\nSmall-model friendliness and core code diet (Haiku eval 9/10 → 10/10)",
+          "timestamp": "2026-12-09T13:20:43+02:00",
+          "tree_id": "3869af7010427fba096b26fce89b2d3c619655ec",
+          "url": "https://github.com/yoavbendor/nanom/commit/fbd5e4009adbfc9619217fd2aab2fc96ec63a27f"
+        },
+        "date": 1796815558668,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "decode nanom-overlay",
+            "value": 20.8,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "decode nanom-strct",
+            "value": 44.9,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-serial",
+            "value": 22.6,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-parallel",
+            "value": 15.1,
             "unit": "ns/pkt"
           }
         ]
