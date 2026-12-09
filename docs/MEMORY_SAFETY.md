@@ -35,7 +35,7 @@ This is the same safety model as Rust's `zerocopy` / `bytemuck`: read bytes, ass
 a value, return it. Zero-copy means the **view handle** points at your buffer; field
 **values** are produced by explicit decode, not aliasing.
 
-### How decode works (`decode_field` in `reflect.hpp`)
+### How decode works (`decode_field_at` in `reflect.hpp`)
 
 | Field kind | Mechanism | UB avoided |
 |------------|-----------|------------|
@@ -46,7 +46,7 @@ a value, return it. Zero-copy means the **view handle** points at your buffer; f
 | `std::array` of 1-byte elements | Zero-copy `span` into the buffer (element pointer, not struct pointer) | Caller lifetime contract |
 
 `overlay<T>()` and `strct<T>()` share this decode engine. `strct` materializes a full
-`T` on the stack; `overlay` keeps the lazy `view<T>` and calls `decode_field` inside
+`T` on the stack; `overlay` keeps the lazy `view<T>` and calls `decode_field_at` inside
 `get<"field">()`.
 
 Compile-time layout checks (`layout_ok<T>()`) require non-bit fields to start on byte
@@ -66,7 +66,7 @@ hand-tuned overlay on hot paths (often one load + `bswap` for 2/4/8-byte fields)
 Documenting the decode model does not change the implementation or its speed.
 
 Implementation reference: [`include/nanom/reflect.hpp`](https://github.com/yoavbendor/nanom/blob/main/include/nanom/reflect.hpp)
-(`decode_field`, `view<T>::get`, `overlay<T>()`).
+(`decode_field_at`, `view<T>::get`, `overlay<T>()`).
 
 ## Generation tracking (`NANOM_GENERATION`)
 

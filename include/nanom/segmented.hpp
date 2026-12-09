@@ -439,8 +439,8 @@ inline std::string render(const error& e, const segments& whole) {
 // struct parsing over segments — strct_seg<T>() / overlay_seg<T>()
 // ---------------------------------------------------------------------------
 
-/// strct<T>'s segmented twin: identical decode (the same detail::assign_field walk reflect.hpp's
-/// strct uses — decode_field/assign_field already take a raw pointer, so segmentation is solved
+/// strct<T>'s segmented twin: identical decode (the same detail::assign_field_at walk reflect.hpp's
+/// strct uses — decode_field_at/assign_field_at already take a raw pointer, so segmentation is solved
 /// entirely by WINDOWING one level above). Within-part parses are zero-copy reads off segment
 /// memory; a straddling parse gathers wire_size_v<T> bytes onto the stack first.
 template <Described T>
