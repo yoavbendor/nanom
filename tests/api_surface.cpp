@@ -205,6 +205,7 @@ API("variable-length integers", parser_of<decltype(nm::uleb128()), std::uint64_t
 API("text numbers", parser_of<decltype(nm::dec<std::uint32_t>()), std::uint32_t> &&
         parser_of<decltype(nm::hex<std::uint32_t>()), std::uint32_t> && parser_of<decltype(nm::float_), float> &&
         parser_of<decltype(nm::double_), double>);
+API("finite text numbers", parser_of<decltype(nm::finite_float), float> && parser_of<decltype(nm::finite_double), double>);
 // bits
 API("bits / bseq / take_bits / tag_bits / bool_bit / bit_order", nm::Parser<decltype(nm::bits(nm::bseq(nm::take_bits<std::uint8_t>(4), nm::take_bits<std::uint8_t>(4, nm::bit_order::lsb0))))> &&
         nm::Parser<decltype(nm::bits(nm::tag_bits(0xA, 4)))> && nm::Parser<decltype(nm::bits(nm::bool_bit()))>);

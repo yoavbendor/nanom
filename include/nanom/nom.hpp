@@ -29,6 +29,7 @@
 #include "prelude.hpp"
 
 #include <atomic>
+#include <cmath>
 
 #if NANOM_GENERATION
 #include "generation.hpp"
@@ -2241,6 +2242,22 @@ inline constexpr auto float_ = [](input in) -> result<float> {
   auto r = double_(in);
   if (!r) return unexp(r.error());
   return done{float(r->value), r->rest};
+};
+/// Like double_, but inf and nan are errors (reported at the start of the number, as a malformed
+/// one is).
+inline constexpr auto finite_double = [](input in) -> result<double> {
+  auto r = double_(in);
+  if (!r) return r;
+  if (!std::isfinite(r->value)) return make_err(in, "a finite number");
+  return r;
+};
+/// like float_, but inf and nan are errors. A value too large for float (e.g. "1e39") is also an
+/// error, since float_ would round it to inf.
+inline constexpr auto finite_float = [](input in) -> result<float> {
+  auto r = float_(in);
+  if (!r) return r;
+  if (!std::isfinite(r->value)) return make_err(in, "a finite number");
+  return r;
 };
 
 // ---------------------------------------------------------------------------

@@ -104,8 +104,9 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
   after the includes; nanom does not define them for you.**
 - `seq` not `tuple`; `chr` not `char`; `not_`; `float_`; error kinds are `errk::err`, `errk::fail`,
   `errk::incomplete`.
-- `nm::from` does not take C arrays or `std::vector<uint8_t>` directly: use
-  `std::as_bytes(std::span(v))` or a `std::array`. Never `nm::from(std::string(...))` (dangles).
+- `nm::from` takes `std::vector<std::uint8_t>`, `std::array`, and spans of `std::byte` or `std::uint8_t`,
+  but not C arrays. Never a temporary container, e.g. `nm::from(std::vector<std::uint8_t>{...})` or
+  `nm::from(std::string(...))`: the cursor dangles. Name the buffer first.
 - `nm::bytes` converts implicitly to `std::span<const std::byte>`, so it passes directly to checksums,
   `nc::put_bytes`, `nm::from`. To copy into a vector: `std::vector<std::byte>(b.begin(), b.end())`.
   For text, `nm::as_str(b)`. `b[i]` is a `std::uint8_t`, not a `std::byte`.
