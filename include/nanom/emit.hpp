@@ -835,11 +835,17 @@ struct mut_view {
       return unit{};
     } else {
       constexpr const char* too_wide = "a computed value that does not fit its field";
-      T v = detail::decode_struct_at<T, 0>(p, dflt);
-      if (auto bad = detail::apply_calcs(v, ctx); !bad.empty()) [[unlikely]]
-        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
-      if (auto bad = detail::store_calcs(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
-        return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+      constexpr bool has_calc = []<class... Ss>(std::tuple<Ss...>) {
+        return (detail::is_calc<Ss>::value || ...);
+      }(computed<T>::fields);
+      T v{};  // checksums only: nothing reads v but the checksum fields they set
+      if constexpr (has_calc) {
+        v = detail::decode_struct_at<T, 0>(p, dflt);
+        if (auto bad = detail::apply_calcs(v, ctx); !bad.empty()) [[unlikely]]
+          return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+        if (auto bad = detail::store_calcs(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
+          return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
+      }
       if (auto bad = detail::apply_checksums(v, p, dflt, ctx); !bad.empty()) [[unlikely]]
         return unexpected<encode_error>(encode_error{too_wide, describe<T>::name(), bad});
       return unit{};
