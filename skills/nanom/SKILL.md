@@ -61,7 +61,7 @@ struct hdr { nm::be<std::uint16_t> type; nm::ubits<4> ver; nm::ubits<12> len; };
 NANOM_DESCRIBE(hdr, type, ver, len);
 
 // parse: result is {value, rest} or an error; render() shows offset, context and a hex caret
-nm::input in = nm::from(std::as_bytes(std::span(buf)));     // buf: std::vector<std::uint8_t>
+nm::input in = nm::from(buf);                  // buf: a named std::vector<std::uint8_t>
 auto r = nm::context("hdr", nm::strct<hdr>())(in);
 if (!r) { std::puts(r.error().render(in).c_str()); return; }
 auto payload = nm::take(r->value.len)(r->rest);             // zero-copy nm::bytes
@@ -75,12 +75,13 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 - Whole buffer: `auto r = nm::parse(p, buf);` → `expected<T, error>`, `*r` is the value, trailing
   bytes are an error; `nm::try_parse(p, buf)` → `std::optional<T>`. (Calling `p(in)` yourself gives
   `done{value, rest}`: `r->value`.)
-- Input: `nm::from(std::array<uint8_t,N>)`, `from(std::span<const std::byte>)`, `from(std::string_view)`;
+- Input: `nm::from(v)` for a named `std::vector<uint8_t>` / `std::array`, `from(std::span<const std::byte>)`,
+  `from(std::string_view)`;
   `nm::streaming(in)` when more data may arrive (`errk::incomplete`, `error().needed`).
 - Bytes: `tag("..")`, `take(n)`, `take_while(pred)`, `take_until("..")`, `rest`, `eof`.
 - Numbers: `u8`, `be_u16..be_u64`, `le_*`, `be_i*`, `be_f32/f64`, `uleb128<T>()`, `sleb128<T>()`,
   `vlq<T>(max_bytes)` (big-endian 7-bit groups, MIDI); text: `dec<T>()`, `hex<T>()`, `float_`,
-  `double_` (`std::from_chars` rules: no leading `+`, accepts `inf`/`nan`).
+  `double_` (`std::from_chars` rules: no leading `+`, accepts `inf`/`nan`), `finite_double` (rejects them).
 - Sequence / branch / repeat: `seq` (→ `std::tuple`), `pair`, `preceded`, `terminated`, `delimited`,
   `alt` (common type), `many0`, `many1`, `count(p, n)`, `separated_list0/1`, `length_data(np)`,
   `length_value(np, p)`, `length_count(np, p)`, `fold_many0`.

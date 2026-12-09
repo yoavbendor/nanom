@@ -577,7 +577,7 @@ static void test_record_crc() {
 
 // [snippet:csv]
 // rows of numbers: "1,-2.5\n3e2,0.25\n" (the last '\n' optional); nothing else is accepted
-auto number   = nm::verify(nm::double_, [](double d) { return std::isfinite(d); });   // from_chars takes inf/nan
+auto number   = nm::finite_double;                       // double_ would also take inf / nan
 auto csv_rows = nm::all_consuming(nm::terminated(
     nm::separated_list1(nm::chr('\n'), nm::separated_list1(nm::chr(','), number)), nm::opt(nm::chr('\n'))));
 // csv_rows(nm::from(text)) -> std::vector<std::vector<double>>
