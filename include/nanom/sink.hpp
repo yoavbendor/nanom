@@ -7,6 +7,7 @@
 #include "prelude.hpp"
 
 #include <cstring>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -42,6 +43,10 @@ struct vector_sink {
     out->resize(off + n, std::byte{0});
     return off;
   }
+  // patchable_sink: offsets stay valid across reallocation, spans only until the next write.
+  std::size_t pos() const { return out->size(); }
+  std::optional<std::size_t> reserve_at(std::size_t n) { return reserve_slot(n); }
+  std::span<std::byte> span_at(std::size_t off, std::size_t n) { return {out->data() + off, n}; }
 };
 
 /// Writes into a fixed buffer; refuses (writing nothing) what does not fit.
@@ -63,6 +68,25 @@ struct span_sink {
     return slot;
   }
   std::span<std::byte> written() const { return out.first(used); }
+  // patchable_sink
+  std::size_t pos() const { return used; }
+  std::optional<std::size_t> reserve_at(std::size_t n) {
+    if (n > out.size() - used) return std::nullopt;
+    used += n;
+    return used - n;
+  }
+  std::span<std::byte> span_at(std::size_t off, std::size_t n) const { return out.subspan(off, n); }
+};
+
+/// A sink whose bytes can be read back and patched by offset after they are written (vector_sink,
+/// span_sink): pos() is the offset of the next byte, reserve_at(n) skips n bytes to fill in later
+/// (std::nullopt if they do not fit), span_at(off, n) is the n bytes at off. Crafters that need a
+/// length or a checksum of what follows (framed_by, prefixed_with, with_crc) use it to avoid a copy.
+template <class S>
+concept patchable_sink = byte_sink<S> && requires(S& s, std::size_t off, std::size_t n) {
+  { s.pos() } -> std::convertible_to<std::size_t>;
+  { s.reserve_at(n) } -> std::same_as<std::optional<std::size_t>>;
+  { s.span_at(off, n) } -> std::same_as<std::span<std::byte>>;
 };
 
 /// Counts bytes without storing them (exact encoded size).

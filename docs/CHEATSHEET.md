@@ -70,6 +70,7 @@ reports the error that got **furthest** (better than nom).
 `map` `map_res` `map_opt` `map_parser` `flat_map` `opt` `cond` `peek` `not_`
 `recognize` `consumed` `value` `verify` `success` `fail` `cut` `complete`
 `all_consuming` `into<T>` `eof` `rest` `rest_len` `context("label", p)`
+`with_crc<Crc>(p, crc_p)` (a checked CRC trailer; not in nom) · whole buffer: `parse(p, buf)` / `try_parse(p, buf)`
 
 ## number
 

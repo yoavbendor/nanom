@@ -38,13 +38,13 @@ checkout they are in `docs/RECIPES.md`; online at the URL under "Where to look".
 |---|---|---|
 | a fixed header, bit fields | described struct + `nm::strct<T>()`; `nc::put_struct` | Describe once |
 | type/length/value items | `length_data`, `many0`; `prefixed_with` | TLV lists |
-| a CRC after a payload | `verify(pair(recognize(p), be_u32), ...)` | CRC trailer |
+| a CRC after a payload | `nm::with_crc<nm::crc32>(p, nm::be_u32)`; `c \| nc::with_crc<nm::crc32>(nc::put_be32)` | CRC trailer |
 | chunks with a CRC each (PNG) | `flat_map` + `verify` + `many0` + `all_consuming` | Chunk stream |
 | length/checksum fields to fill in | `nm::computed<T>` + `nc::framed_by` | Computed fields |
 | a deliberately wrong field | `nm::keep<"field">()`, `overlay_mut<T>(...)->set<"f">(x)` | Bad packets |
 | IPv4 / UDP (options, lengths, checksums, a broken copy) | described headers, `computed<T>`, `framed_by`, a custom context for the pseudo-header | IPv4 and UDP |
-| magic, optional fields, counts | `nm::record_rules<T>` + `parse_record` / `emit_record` | Records |
-| a record, then a CRC over it | `verify(pair(consumed(parse_record<T>()), le_u16), ...)`; emit + `put_le16(crc)` | Record + CRC |
+| magic, optional fields, counts | `nm::record_rules<T>` (`present_if_flag` for flag bits) + `parse_record` / `nc::put_record` | Records |
+| a record, then a CRC over it | `nm::with_crc<Crc>(parse_record<T>(), le_u16)`; `nc::put_record(v) \| nc::with_crc<Crc>(nc::put_le16)` | Record + CRC |
 | varints (LEB128, MIDI VLQ) | `uleb128<T>()`, `vlq<T>()`; `put_uleb128`, `put_vlq` | Varints |
 | text (key=value, numbers) | `separated_list1`, `dec<T>()`, `double_` | Text |
 | CSV rows | `separated_list1` inside `separated_list1`, `terminated(..., opt(chr('\n')))`, `all_consuming` | CSV |
@@ -72,6 +72,9 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
 
 ## Most-used API
 
+- Whole buffer: `auto r = nm::parse(p, buf);` → `expected<T, error>`, `*r` is the value, trailing
+  bytes are an error; `nm::try_parse(p, buf)` → `std::optional<T>`. (Calling `p(in)` yourself gives
+  `done{value, rest}`: `r->value`.)
 - Input: `nm::from(std::array<uint8_t,N>)`, `from(std::span<const std::byte>)`, `from(std::string_view)`;
   `nm::streaming(in)` when more data may arrive (`errk::incomplete`, `error().needed`).
 - Bytes: `tag("..")`, `take(n)`, `take_while(pred)`, `take_until("..")`, `rest`, `eof`.
@@ -86,11 +89,13 @@ auto out = nc::to_vector(nc::put_struct(hdr{0x0800, 1, 3}) + nc::put_lit("abc"))
   (bytes + value), `all_consuming`.
 - Write side: `nc::put_*`, `+`, `nc::each(range, fn)`, `nc::when(cond, c)`, `nc::padded_to(n)`,
   `nc::write(c, sink)`, `nc::size_of(c)`, `nm::emit_record(v, sink)`, `nm::to_bytes(v)`,
-  `nm::overlay_mut<T>(span)->set<"field">(x)` (patch in place, e.g. a deliberately bad checksum).
+  `nm::overlay_mut<T>(span)->set<"field">(x)` (patch in place, e.g. a deliberately bad checksum),
+  `nc::put_record(v)` (a record as a crafter), `c | nc::with_crc<nm::crc32>(nc::put_be32)` (CRC trailer).
 - Checksums (`<nanom/checksum.hpp>`, all take `std::span<const std::byte>`): every CRC preset is
   called the same way, `nm::crc32::compute(span)` / `nm::crc16_modbus::compute(span)` /
   `crc32c`, `crc16_ccitt_false`, ..., `crc_custom<T, Poly, Init, Reflected, XorOut>`; streaming:
-  `nm::crc32{}.update(a).update(b).value()`. Internet checksum: `nm::inet::checksum(span)`,
+  `nm::crc32{}.update(a).update(b).value()`. `compute` is overloaded, so it cannot be passed as a
+  function: give `with_crc` the type (`with_crc<nm::crc16_modbus>`) or a lambda. Internet checksum: `nm::inet::checksum(span)`,
   `nm::inet::verify(span)` (true over a valid header), `nm::inet::pseudo_header_v4(src, dst, proto, len)`
   and `nm::inet::udp_checksum({pseudo, udp_hdr, payload})` (maps 0 to 0xFFFF).
 - Your own parser when nothing fits (BCD, big-endian varints, ...): any lambda

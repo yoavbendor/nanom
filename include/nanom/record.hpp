@@ -19,13 +19,14 @@
 //   template <> struct nm::record_rules<sensor_pkt> {
 //     static constexpr auto rules = std::tuple{
 //       nm::magic<"sync">(std::array<std::uint8_t, 2>{0xAA, 0x55}),
-//       nm::present_if<"ext">([](const sensor_pkt& p) { return (p.flags & 1u) != 0; }),
+//       nm::present_if_flag<"ext", "flags">(0x01),      // emit sets / clears bit 0 from ext
 //       nm::sized_by<"payload", "payload_len">(),
 //     };
 //   };
 //
 //   auto r  = nm::parse_record<sensor_pkt>()(in);   // a nanom::Parser, streaming-safe
-//   auto n  = nm::emit_record(pkt, sink);           // fills magic, length, count, tag, offset fields
+//   auto n  = nm::emit_record(pkt, sink);           // fills magic, flag, length, count, tag, offset fields
+//   auto c  = nc::put_record(pkt);                  // the same as a crafter: + framed_by with_crc ...
 //   auto sz = nm::record_size(pkt);                 // exact encoded size
 //
 // The rules (each names a field, then the integer field it is tied to, which must come earlier):
@@ -36,6 +37,7 @@
 //   counted_by<"f", "count">()       std::vector f has count elements
 //   until<"f">("\0") / until<"f">()  a byte payload or a list runs to a terminator / to the end
 //   present_if<"f">(pred)            std::optional f is there when pred(record) is true
+//   present_if_flag<"f", "flags">(m) std::optional f is there when (flags & m) != 0; emit sets the bits
 //   variant_on<"f", "tag">(t0, t1..) std::variant f holds alternative i when tag == ti; a last
 //                                    byte-payload alternative takes any other tag (unknown kinds)
 //   offset_of<"f", "off">([from, to]) f starts off bytes after the start of the record
@@ -45,6 +47,7 @@
 #ifndef NANOM_RECORD_HPP_INCLUDED
 #define NANOM_RECORD_HPP_INCLUDED
 
+#include "craft.hpp"
 #include "emit.hpp"
 #include "reflect.hpp"
 
@@ -239,6 +242,10 @@ template <class R> struct is_offset_of_rule : std::false_type {};
 template <fixed_string F, fixed_string O, class A, class B>
 struct is_offset_of_rule<offset_of_rule<F, O, A, B>> : std::true_type {};
 
+template <fixed_string FlagField> struct flag_mask_pred;
+template <class P> struct is_flag_mask_pred : std::false_type {};
+template <fixed_string F> struct is_flag_mask_pred<flag_mask_pred<F>> : std::true_type {};
+
 template <class T> using rules_t = std::remove_cvref_t<decltype(record_rules<T>::rules)>;
 inline constexpr std::size_t no_rule = std::size_t(-1);
 
@@ -281,6 +288,9 @@ consteval void validate_one_rule() {
   if constexpr (is_counted_by_rule<R>::value) before.template operator()<R::count_field>();
   if constexpr (is_variant_on_rule<R>::value) before.template operator()<R::tag_field>();
   if constexpr (is_offset_of_rule<R>::value) before.template operator()<R::off_field>();
+  if constexpr (is_present_if_rule<R>::value) {
+    if constexpr (is_flag_mask_pred<decltype(R::pred)>::value) before.template operator()<decltype(R::pred)::flag_field>();
+  }
 }
 
 template <Described T>
@@ -317,6 +327,16 @@ constexpr bool write_uint_field(T& obj, std::size_t val) {
   });
   return ok;
 }
+
+
+/// present_if_flag's predicate: the optional field is there when (flag field & mask) != 0.
+template <fixed_string FlagField>
+struct flag_mask_pred {
+  static constexpr auto flag_field = FlagField;
+  std::uint64_t mask;
+  template <Described T>
+  constexpr bool operator()(const T& rec) const { return (read_uint_field<T, FlagField>(rec) & mask) != 0; }
+};
 
 // ---- one element: a fixed-size value, a fixed described struct, or a record ------------------
 
@@ -790,6 +810,14 @@ void fill_rule(const R& r, T& work, std::endian dflt, std::optional<encode_error
     const std::size_t i = get_field<T, R::field>(work).index();
     if (i < r.tags.size())  // a byte-payload alternative keeps the tag it was given
       set_uint.template operator()<R::tag_field>(std::size_t(r.tags[i]), "variant_on tag does not fit tag field");
+  } else if constexpr (is_present_if_rule<R>::value) {
+    if constexpr (is_flag_mask_pred<decltype(r.pred)>::value) {  // present_if_flag: set or clear the bits
+      constexpr auto Flag = decltype(r.pred)::flag_field;
+      const std::uint64_t old = read_uint_field<T, Flag>(work);
+      const bool has = get_field<T, R::field>(work).has_value();
+      set_uint.template operator()<Flag>(std::size_t(has ? (old | r.pred.mask) : (old & ~r.pred.mask)),
+                                         "present_if_flag mask does not fit flag field");
+    }
   }
 }
 
@@ -844,6 +872,14 @@ expected<std::size_t, encode_error> emit_record(const T& val, S& sink, std::endi
   return detail::emit_record_to(val, sink, dflt);
 }
 
+/// Gate `std::optional<Sub>` field `Field` on bits of the integer field `FlagField`: it is there when
+/// `(FlagField & mask) != 0`, and emit_record sets or clears those bits from has_value() (unlike
+/// present_if(pred), where you keep the flag in step yourself). FlagField must come before Field.
+template <fixed_string Field, fixed_string FlagField>
+constexpr present_if_rule<Field, detail::flag_mask_pred<FlagField>> present_if_flag(std::uint64_t mask) {
+  return {{mask}};
+}
+
 /// Exact encoded byte size of a declarative record (via counting_sink, nothing stored).
 template <Described T>
 expected<std::size_t, encode_error> record_size(const T& val, std::endian dflt = std::endian::native) {
@@ -852,5 +888,30 @@ expected<std::size_t, encode_error> record_size(const T& val, std::endian dflt =
 }
 
 }  // namespace nanom
+
+namespace nanom::craft {
+namespace detail {
+template <Described T>
+struct record_crafter : crafter_tag {
+  const T*    val;
+  std::endian dflt;
+
+  template <byte_sink S>
+  expected<std::size_t, encode_error> write(S& sink) const {
+    return ::nanom::emit_record(*val, sink, dflt);
+  }
+};
+}  // namespace detail
+
+/// A declarative record (record_rules<T>) as a crafter, so it composes with `+`, framed_by,
+/// prefixed_with and with_crc. Keeps a reference: `rec` must outlive the crafter.
+template <Described T>
+constexpr detail::record_crafter<T> put_record(const T& rec NANOM_LIFETIMEBOUND,
+                                               std::endian dflt = std::endian::native) {
+  return {{}, &rec, dflt};
+}
+template <Described T>
+void put_record(const T&&, std::endian = std::endian::native) = delete;  // would dangle
+}  // namespace nanom::craft
 
 #endif  // NANOM_RECORD_HPP_INCLUDED

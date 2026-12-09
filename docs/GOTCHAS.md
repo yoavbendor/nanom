@@ -38,6 +38,10 @@ after the includes; nanom does not define them for you.**
 - **`nm::bytes` is not a `std::span`** (it carries a stale-buffer check), but it converts implicitly to
   `std::span<const std::byte>`: pass it directly to checksums, `nc::put_bytes` and `nm::from`. It has
   `data()`, `size()`, `subspan()`, `operator[]` and iterators; for text, `nm::as_str(b)`.
+- **`p(in)` yields `done{value, rest}`**: the value is `r->value`, not `*r`. For a whole buffer use
+  `nm::parse(p, buf)`, where `*r` is the value and trailing bytes are an error.
+- **`nm::crc32::compute` is an overload set**, so it cannot be passed as a function argument: write
+  `nm::with_crc<nm::crc32>(...)`, or wrap it, `[](std::span<const std::byte> b) { return nm::crc32::compute(b); }`.
 - **`nm::bytes[i]` is a `std::uint8_t`**, not a `std::byte`: compare it with `0x89` directly, no
   `std::to_integer`. To match a fixed signature, don't loop at all: `nm::tag("\x89PNG\r\n\x1a\n")`.
   Its iterators, though, yield `std::byte`: copy with `std::vector<std::byte>(b.begin(), b.end())`.

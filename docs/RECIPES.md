@@ -122,16 +122,11 @@ for bytes in pieces, `nm::crc32{}.update(a).update(b).value()`.
 <!-- snippet: tests/recipes.cpp#crc_trailer -->
 ```cpp
 // payload_len(be16) payload crc32(be32) — the CRC covers the length and the payload
-auto checked_frame = nm::verify(
-    nm::pair(nm::recognize(nm::length_data(nm::be_u16)), nm::be_u32),
-    [](const auto& p) {
-      std::span<const std::byte> covered(p.first.data(), p.first.size());
-      return p.second == nm::crc32::compute(covered);
-    });
+auto checked_frame = nm::with_crc<nm::crc32>(nm::length_data(nm::be_u16), nm::be_u32);  // yields the payload
 
 auto craft_checked(std::span<const std::byte> payload) {
-  auto body = nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16));
-  return nc::to_vector(nc::put_bytes(*body) + nc::put_be32(nm::crc32::compute(*body)));
+  return nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16) |
+                       nc::with_crc<nm::crc32>(nc::put_be32));
 }
 ```
 
@@ -314,7 +309,7 @@ NANOM_DESCRIBE(ext_info, timestamp);
 
 struct sensor_pkt {                       // a variable-length record, described once
   std::array<std::uint8_t, 2>   sync;     // always AA 55
-  std::uint8_t                  flags;    // bit 0: ext present
+  std::uint8_t                  flags;    // bit 0: ext present (set for you)
   nm::be<std::uint16_t>         payload_len;
   std::uint8_t                  count;
   std::optional<ext_info>       ext;
@@ -326,18 +321,14 @@ NANOM_DESCRIBE(sensor_pkt, sync, flags, payload_len, count, ext, payload, sample
 template <> struct nm::record_rules<sensor_pkt> {
   static constexpr auto rules = std::tuple{
       nm::magic<"sync">(std::array<std::uint8_t, 2>{0xAA, 0x55}),
-      nm::present_if<"ext">([](const sensor_pkt& p) { return (p.flags & 1u) != 0; }),
+      nm::present_if_flag<"ext", "flags">(0x01),
       nm::sized_by<"payload", "payload_len">(),
       nm::counted_by<"samples", "count">()};
 };
 
-// both directions from the same description; magic, payload_len and count are filled in for you
+// both directions from the same description; sync, flags, payload_len and count are filled in for you
 auto sensor_parser = nm::parse_record<sensor_pkt>();
-auto craft_sensor(const sensor_pkt& p) {
-  std::vector<std::byte> out;
-  nm::vector_sink sink{&out};
-  return nm::emit_record(p, sink) ? std::optional(out) : std::nullopt;
-}
+auto craft_sensor(const sensor_pkt& p) { return nc::to_vector(nc::put_record(p)); }
 ```
 
 Tagged unions, terminated strings and lists, nested records and offsets are rules too:
@@ -377,44 +368,37 @@ template <> struct nm::record_rules<framed_msg> {
 
 ## Record with a CRC trailer
 
-A CRC over a record is not a record rule. Wrap the record parser in `consumed(p)`, which yields
-the bytes `p` read along with its value, and check the CRC over those bytes with `verify`. To
-write, emit the record, then append the CRC of what was emitted.
+A CRC over a record is not a record rule: wrap the record in `with_crc`. `nm::with_crc<Crc>(p, crc_p)`
+runs `p`, reads the stored CRC with `crc_p`, checks it over exactly the bytes `p` read and yields
+`p`'s value. On the write side, `nc::put_record(v)` makes the record a crafter and
+`| nc::with_crc<Crc>(nc::put_le16)` appends the CRC of what it wrote. `present_if_flag` keeps the
+flag bit in step with the optional field for you.
 
 <!-- snippet: tests/recipes.cpp#record_crc -->
 ```cpp
 // sync AA 55, then a record, then CRC-16/MODBUS over the record, little-endian
 struct telemetry {
   std::uint8_t node;
-  std::uint8_t flags;                               // bit 0: timestamp present (keep it in step)
+  std::uint8_t flags;                               // bit 0: timestamp present (set for you)
   std::optional<nm::be<std::uint32_t>> timestamp;
-  std::uint8_t count;
+  std::uint8_t count;                               // set for you
   std::vector<nm::be<std::int16_t>> samples;
 };
 NANOM_DESCRIBE(telemetry, node, flags, timestamp, count, samples);
 template <> struct nm::record_rules<telemetry> {
   static constexpr auto rules = std::tuple{
-      nm::present_if<"timestamp">([](const telemetry& r) { return (r.flags & 1u) != 0; }),
+      nm::present_if_flag<"timestamp", "flags">(0x01),
       nm::counted_by<"samples", "count">()};
 };
 
-// consumed(p) yields {the bytes p read, its value}: the CRC is checked over exactly those bytes
-auto telemetry_frame = nm::map(
-    nm::verify(nm::preceded(nm::tag("\xAA\x55"),
-                            nm::pair(nm::consumed(nm::parse_record<telemetry>(std::endian::big)), nm::le_u16)),
-               [](const auto& p) {
-                 const nm::bytes covered = p.first.first;
-                 return p.second == nm::crc16_modbus::compute(std::span<const std::byte>(covered.data(), covered.size()));
-               }),
-    [](const auto& p) { return p.first.second; });
+// with_crc: the record, then a CRC checked over exactly the bytes the record took
+auto telemetry_frame = nm::preceded(
+    nm::tag("\xAA\x55"),
+    nm::with_crc<nm::crc16_modbus>(nm::parse_record<telemetry>(std::endian::big), nm::le_u16));
 
-std::optional<std::vector<std::byte>> craft_telemetry(const telemetry& r) {
-  std::vector<std::byte> body;                      // count is filled in by emit_record
-  nm::vector_sink sink{&body};
-  if (!nm::emit_record(r, sink, std::endian::big)) return std::nullopt;
-  auto out = nc::to_vector(nc::put_lit("\xAA\x55") + nc::put_bytes(body) +
-                           nc::put_le16(nm::crc16_modbus::compute(body)));
-  return out ? std::optional(*out) : std::nullopt;
+auto craft_telemetry(const telemetry& r) {          // the same shape on the write side
+  return nc::to_vector(nc::put_lit("\xAA\x55") +
+                       (nc::put_record(r, std::endian::big) | nc::with_crc<nm::crc16_modbus>(nc::put_le16)));
 }
 ```
 

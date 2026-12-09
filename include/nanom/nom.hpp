@@ -1540,6 +1540,37 @@ constexpr auto consumed(P p) {
     return done{std::pair{in.attested_span(n), std::move(r->value)}, r->rest};
   };
 }
+/// with_crc(body, crc_p, crc_fn) — body, then a stored checksum read by crc_p (e.g. nm::le_u16,
+/// nm::be_u32); an error unless crc_fn(the bytes body consumed) equals it. Yields body's value, so
+/// no pair to unpack. crc_fn takes std::span<const std::byte> (a lambda; for nanom's CRCs use the
+/// type form below, with_crc<nm::crc32>(body, crc_p)). The write side is nc::with_crc.
+template <Parser P, Parser C, class F>
+constexpr auto with_crc(P body, C crc_p, F crc_fn) {
+  static_assert(std::invocable<const F&, std::span<const std::byte>>,
+                "nanom::with_crc: crc_fn must take std::span<const std::byte> (e.g. nm::crc32::compute)");
+  return [body, crc_p, crc_fn](input in) -> result<parsed_t<P>> {
+    auto b = body(in);
+    if (!b) return unexp(b.error());
+    auto c = crc_p(b->rest);
+    if (!c) return unexp(c.error());
+    const std::size_t n = std::size_t(b->rest.first - in.first);
+    if (std::uint64_t(crc_fn(std::span<const std::byte>(in.attested_span(n)))) != std::uint64_t(c->value))
+      return make_err(b->rest, "with_crc: checksum");
+    return done{std::move(b->value), c->rest};
+  };
+}
+namespace detail {
+/// A CRC type (nm::crc32, nm::crc16_modbus, ...: anything with a static compute(span)) as a function.
+template <class Crc>
+struct crc_compute_fn {
+  constexpr auto operator()(std::span<const std::byte> b) const noexcept { return Crc::compute(b); }
+};
+}  // namespace detail
+/// with_crc<Crc>(body, crc_p) — the same with a CRC type: `nm::with_crc<nm::crc32>(body, nm::be_u32)`.
+template <class Crc, Parser P, Parser C>
+constexpr auto with_crc(P body, C crc_p) {
+  return with_crc(std::move(body), std::move(crc_p), detail::crc_compute_fn<Crc>{});
+}
 /// value(v, p) — run p, discard its result, yield v.
 template <class V, Parser P>
 constexpr auto value(V v, P p) {
@@ -1604,6 +1635,35 @@ constexpr auto all_consuming(P p) {
     if (!r->rest.empty()) return make_err(r->rest, "all_consuming: trailing bytes");
     return r;
   };
+}
+
+namespace detail {
+template <class T> inline constexpr bool owns_bytes_v = false;
+template <class T, class A> inline constexpr bool owns_bytes_v<std::vector<T, A>> = true;
+template <class C, class Tr, class A> inline constexpr bool owns_bytes_v<std::basic_string<C, Tr, A>> = true;
+template <class T, std::size_t N> inline constexpr bool owns_bytes_v<std::array<T, N>> = true;
+}  // namespace detail
+
+/// parse(p, buf) — run p over ALL of buf (trailing bytes are an error) and return the value itself:
+/// `*r` is the parsed T, not a done<T>. buf is anything nm::from takes. On failure,
+/// `r.error().render(nm::from(buf))` shows where. The value may point into buf (nm::bytes,
+/// std::string_view), so buf must outlive it: a temporary container is a compile error.
+template <Parser P, class Buf>
+constexpr expected<parsed_t<P>, error> parse(const P& p, Buf&& buf) {
+  static_assert(std::is_lvalue_reference_v<Buf> || !detail::owns_bytes_v<std::remove_cvref_t<Buf>>,
+                "nanom::parse: the buffer is a temporary, and the parsed value may point into it; "
+                "store the buffer in a named variable first");
+  auto r = all_consuming(p)(from(buf));
+  if (!r) return unexpected<error>(r.error());
+  return std::move(r->value);
+}
+
+/// try_parse(p, buf) — parse(p, buf) as a std::optional (std::nullopt on any error).
+template <Parser P, class Buf>
+constexpr std::optional<parsed_t<P>> try_parse(const P& p, Buf&& buf) {
+  auto r = ::nanom::parse(p, std::forward<Buf>(buf));
+  if (!r) return std::nullopt;
+  return std::move(*r);
 }
 /// into<T>(p) — value converted to T (nom's `into`).
 template <class T, Parser P>
@@ -1702,6 +1762,16 @@ constexpr auto recognize() {
 }
 constexpr auto consumed() {
   return parser_adaptor{[](Parser auto p) { return consumed(std::move(p)); }};
+}
+/// Pipe forms: `body | nm::with_crc<nm::crc16_modbus>(nm::le_u16)`, or with a function:
+/// `body | nm::with_crc(nm::le_u16, my_crc)`.
+template <Parser C, class F>
+constexpr auto with_crc(C crc_p, F crc_fn) {
+  return parser_adaptor{[crc_p, crc_fn](Parser auto p) { return with_crc(std::move(p), crc_p, crc_fn); }};
+}
+template <class Crc, Parser C>
+constexpr auto with_crc(C crc_p) {
+  return with_crc(std::move(crc_p), detail::crc_compute_fn<Crc>{});
 }
 constexpr auto many0() {
   return parser_adaptor{[](Parser auto p) { return many0(std::move(p)); }};

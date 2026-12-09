@@ -135,24 +135,21 @@ static void test_dispatch() {
 
 // [snippet:crc_trailer]
 // payload_len(be16) payload crc32(be32) — the CRC covers the length and the payload
-auto checked_frame = nm::verify(
-    nm::pair(nm::recognize(nm::length_data(nm::be_u16)), nm::be_u32),
-    [](const auto& p) {
-      std::span<const std::byte> covered(p.first.data(), p.first.size());
-      return p.second == nm::crc32::compute(covered);
-    });
+auto checked_frame = nm::with_crc<nm::crc32>(nm::length_data(nm::be_u16), nm::be_u32);  // yields the payload
 
 auto craft_checked(std::span<const std::byte> payload) {
-  auto body = nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16));
-  return nc::to_vector(nc::put_bytes(*body) + nc::put_be32(nm::crc32::compute(*body)));
+  return nc::to_vector(nc::put_bytes(payload) | nc::prefixed_with(nc::put_be16) |
+                       nc::with_crc<nm::crc32>(nc::put_be32));
 }
 // [/snippet:crc_trailer]
 
+static std::vector<std::byte> hex_bytes(std::string_view h);
 static void test_crc_trailer() {
   const std::byte payload[] = {std::byte{'a'}, std::byte{'b'}, std::byte{'c'}};
   auto frame = craft_checked(payload);
   CHECK(frame && frame->size() == 2 + 3 + 4);
   CHECK(checked_frame(nm::from(*frame)));
+  CHECK(*frame == hex_bytes("00036162631ef2c023"));   // crc32("\x00\x03abc") as zlib computes it
   (*frame)[3] ^= std::byte{1};  // corrupt one payload byte
   CHECK(!checked_frame(nm::from(*frame)));
 }
@@ -262,7 +259,7 @@ NANOM_DESCRIBE(ext_info, timestamp);
 
 struct sensor_pkt {                       // a variable-length record, described once
   std::array<std::uint8_t, 2>   sync;     // always AA 55
-  std::uint8_t                  flags;    // bit 0: ext present
+  std::uint8_t                  flags;    // bit 0: ext present (set for you)
   nm::be<std::uint16_t>         payload_len;
   std::uint8_t                  count;
   std::optional<ext_info>       ext;
@@ -274,24 +271,19 @@ NANOM_DESCRIBE(sensor_pkt, sync, flags, payload_len, count, ext, payload, sample
 template <> struct nm::record_rules<sensor_pkt> {
   static constexpr auto rules = std::tuple{
       nm::magic<"sync">(std::array<std::uint8_t, 2>{0xAA, 0x55}),
-      nm::present_if<"ext">([](const sensor_pkt& p) { return (p.flags & 1u) != 0; }),
+      nm::present_if_flag<"ext", "flags">(0x01),
       nm::sized_by<"payload", "payload_len">(),
       nm::counted_by<"samples", "count">()};
 };
 
-// both directions from the same description; magic, payload_len and count are filled in for you
+// both directions from the same description; sync, flags, payload_len and count are filled in for you
 auto sensor_parser = nm::parse_record<sensor_pkt>();
-auto craft_sensor(const sensor_pkt& p) {
-  std::vector<std::byte> out;
-  nm::vector_sink sink{&out};
-  return nm::emit_record(p, sink) ? std::optional(out) : std::nullopt;
-}
+auto craft_sensor(const sensor_pkt& p) { return nc::to_vector(nc::put_record(p)); }
 // [/snippet:record]
 
 static void test_record() {
   sensor_pkt p{};
-  p.flags = 1;
-  p.ext = ext_info{1234};
+  p.ext = ext_info{1234};                 // flags bit 0 follows ext
   p.payload = {std::byte{9}, std::byte{8}};
   p.samples = {nm::be<std::uint16_t>{7}, nm::be<std::uint16_t>{300}};
   auto wire = craft_sensor(p);
@@ -510,35 +502,26 @@ static void test_ipv4_udp() {
 // sync AA 55, then a record, then CRC-16/MODBUS over the record, little-endian
 struct telemetry {
   std::uint8_t node;
-  std::uint8_t flags;                               // bit 0: timestamp present (keep it in step)
+  std::uint8_t flags;                               // bit 0: timestamp present (set for you)
   std::optional<nm::be<std::uint32_t>> timestamp;
-  std::uint8_t count;
+  std::uint8_t count;                               // set for you
   std::vector<nm::be<std::int16_t>> samples;
 };
 NANOM_DESCRIBE(telemetry, node, flags, timestamp, count, samples);
 template <> struct nm::record_rules<telemetry> {
   static constexpr auto rules = std::tuple{
-      nm::present_if<"timestamp">([](const telemetry& r) { return (r.flags & 1u) != 0; }),
+      nm::present_if_flag<"timestamp", "flags">(0x01),
       nm::counted_by<"samples", "count">()};
 };
 
-// consumed(p) yields {the bytes p read, its value}: the CRC is checked over exactly those bytes
-auto telemetry_frame = nm::map(
-    nm::verify(nm::preceded(nm::tag("\xAA\x55"),
-                            nm::pair(nm::consumed(nm::parse_record<telemetry>(std::endian::big)), nm::le_u16)),
-               [](const auto& p) {
-                 const nm::bytes covered = p.first.first;
-                 return p.second == nm::crc16_modbus::compute(std::span<const std::byte>(covered.data(), covered.size()));
-               }),
-    [](const auto& p) { return p.first.second; });
+// with_crc: the record, then a CRC checked over exactly the bytes the record took
+auto telemetry_frame = nm::preceded(
+    nm::tag("\xAA\x55"),
+    nm::with_crc<nm::crc16_modbus>(nm::parse_record<telemetry>(std::endian::big), nm::le_u16));
 
-std::optional<std::vector<std::byte>> craft_telemetry(const telemetry& r) {
-  std::vector<std::byte> body;                      // count is filled in by emit_record
-  nm::vector_sink sink{&body};
-  if (!nm::emit_record(r, sink, std::endian::big)) return std::nullopt;
-  auto out = nc::to_vector(nc::put_lit("\xAA\x55") + nc::put_bytes(body) +
-                           nc::put_le16(nm::crc16_modbus::compute(body)));
-  return out ? std::optional(*out) : std::nullopt;
+auto craft_telemetry(const telemetry& r) {          // the same shape on the write side
+  return nc::to_vector(nc::put_lit("\xAA\x55") +
+                       (nc::put_record(r, std::endian::big) | nc::with_crc<nm::crc16_modbus>(nc::put_le16)));
 }
 // [/snippet:record_crc]
 
@@ -554,9 +537,42 @@ static void test_record_crc() {
         back->value.samples.size() == 2 && back->value.samples[0] == -2);
   (*wire)[3] = std::byte{0};                          // flags: the timestamp vanishes, the CRC no longer fits
   CHECK(!nm::all_consuming(telemetry_frame)(nm::from(*wire)));
-  const telemetry no_ts{9, 0, std::nullopt, 0, {}};
+  const telemetry no_ts{9, 1, std::nullopt, 0, {}};  // flags bit 0 is cleared for you
   auto small = craft_telemetry(no_ts);
   CHECK(small && small->size() == 2 + 3 + 2 && nm::all_consuming(telemetry_frame)(nm::from(*small)));
+  CHECK(small && (*small)[3] == std::byte{0});
+  std::vector<std::byte> flipped = *craft_telemetry(r);
+  flipped[10] ^= std::byte{0x01};                     // one sample bit: only the CRC notices
+  CHECK(!nm::parse(telemetry_frame, flipped));
+
+  // parse(): the whole buffer, *r is the value; try_parse(): an optional
+  auto whole = nm::parse(telemetry_frame, *small);
+  CHECK(whole && whole->node == 9 && !whole->timestamp);
+  CHECK(nm::try_parse(telemetry_frame, *small).has_value());
+  std::vector<std::byte> trailing = *small;
+  trailing.push_back(std::byte{0});
+  CHECK(!nm::parse(telemetry_frame, trailing) && !nm::try_parse(telemetry_frame, trailing));
+  // pipe forms, and the same bytes into a fixed buffer, a streaming sink and a size count
+  auto piped = nm::preceded(nm::tag("\xAA\x55"),
+                            nm::parse_record<telemetry>(std::endian::big) |
+                                nm::with_crc<nm::crc16_modbus>(nm::le_u16));
+  const auto fresh = *craft_telemetry(r);             // *wire was corrupted above
+  CHECK(nm::parse(piped, fresh).has_value());
+  auto c = nc::put_lit("\xAA\x55") +
+           nc::with_crc(nc::put_record(r, std::endian::big), nc::put_le16,
+                        [](std::span<const std::byte> b) { return nm::crc16_modbus::compute(b); });
+  std::array<std::byte, 64> buf{};
+  nm::span_sink ss{buf};
+  CHECK(c.write(ss) && ss.used == fresh.size() && std::ranges::equal(ss.written(), fresh));
+  CHECK(nc::size_of(c) && *nc::size_of(c) == fresh.size());
+  std::array<std::byte, 8> tiny{};
+  nm::span_sink full{tiny};
+  CHECK(!c.write(full));                              // does not fit: an error, not a short frame
+  struct collect_sink {                               // a sink that cannot be patched in place
+    std::vector<std::byte> got;
+    bool put(const std::byte* q, std::size_t n) { got.insert(got.end(), q, q + n); return true; }
+  } cs;
+  CHECK(c.write(cs) && cs.got == fresh);
 }
 
 // [snippet:csv]
