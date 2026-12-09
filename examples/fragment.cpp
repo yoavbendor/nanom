@@ -63,7 +63,7 @@ int main() {
   for (std::size_t i = 0; i < frags.size(); ++i) {
     bspan wire = frags[i];
     auto h = nm::strct<nmproto::Ipv4>()(nm::from(wire));
-    EXPECT(h && nm::verify_computed<nmproto::Ipv4>(wire.first(20), nm::emit_ctx{wire.subspan(20)}));
+    EXPECT(h && nm::verify_computed<nmproto::Ipv4>(wire, nm::emit_ctx{wire.subspan(20)}));
     const auto& v = h->value;
     df::Ipv4Key key{v.src, v.dst, v.protocol, v.identification};
     auto r = table.add_fragment(key, i, std::uint32_t(v.frag_offset) * 8, v.flags & 1, wire.subspan(20));

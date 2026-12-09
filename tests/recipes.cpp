@@ -165,12 +165,11 @@ struct png_chunk {
   std::string_view type;
   nm::bytes data;
 };
-inline std::span<const std::byte> as_span(nm::bytes b) { return {b.data(), b.size()}; }
 
 auto chunk_parser = nm::flat_map(nm::be_u32, [](std::uint32_t n) {
   auto body = nm::verify(nm::seq(nm::take(4), nm::take(n), nm::be_u32), [](const auto& t) {
     auto& [type, data, crc] = t;
-    return crc == nm::crc32{}.update(as_span(type)).update(as_span(data)).value();
+    return crc == nm::crc32{}.update(type).update(data).value();
   });
   return nm::map(body, [](const auto& t) { return png_chunk{nm::as_str(std::get<0>(t)), std::get<1>(t)}; });
 });
@@ -218,7 +217,7 @@ auto craft_msg(std::string_view text) {   // header + payload, length and csum c
   return nc::to_vector(nc::put_lit(text) | nc::framed_by(msg_hdr{0xCAFE, 0, 0}));
 }
 bool msg_is_valid(std::span<const std::byte> wire) {   // reading side: check them
-  return nm::verify_computed<msg_hdr>(wire.first(6), nm::emit_ctx{wire.subspan(6)});
+  return nm::verify_computed<msg_hdr>(wire, nm::emit_ctx{wire.subspan(nm::wire_size_v<msg_hdr>)});
 }
 // [/snippet:computed]
 
@@ -234,7 +233,7 @@ static void test_computed() {
 // Negative testing: craft a valid frame, then break one field on purpose.
 std::vector<std::byte> craft_bad_checksum() {
   auto wire = *craft_msg("hello");
-  auto hdr = nm::overlay_mut<msg_hdr>(std::span(wire).first(6));
+  auto hdr = nm::overlay_mut<msg_hdr>(std::span(wire));
   (void)hdr->set<"csum">(0xDEAD);         // in place, nothing else changes
   return wire;                            // msg_is_valid(wire) == false
 }
@@ -455,7 +454,7 @@ auto craft_udp_ipv4(std::array<std::uint8_t, 4> src, std::array<std::uint8_t, 4>
 
 // Negative test: a datagram from craft_udp_ipv4 with its IPv4 checksum off by one, the rest intact.
 std::vector<std::byte> with_bad_ip_checksum(std::vector<std::byte> wire) {
-  auto ip = nm::overlay_mut<ipv4_header>(std::span(wire).first(20));
+  auto ip = nm::overlay_mut<ipv4_header>(std::span(wire));
   (void)ip->set<"checksum">(std::uint16_t(ip->get<"checksum">() + 1));   // patched in place
   return wire;
 }
@@ -472,7 +471,7 @@ nm::result<ipv4_packet> parse_ipv4(nm::input in) {
   if (h->value.version != 4 || hlen < 20 || total < hlen) return nm::make_err(in, "IPv4: version 4, IHL >= 5");
   auto header = nm::take(hlen)(in);                       // the whole header, options included
   if (!header) return nm::unexp(header.error());
-  if (!nm::inet::verify(std::span<const std::byte>(header->value.data(), hlen)))
+  if (!nm::inet::verify(header->value))
     return nm::make_err(in.advance(10), "IPv4 header checksum");
   auto payload = nm::take(total - hlen)(header->rest);   // bytes after total_length stay in rest
   if (!payload) return nm::unexp(payload.error());

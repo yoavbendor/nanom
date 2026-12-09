@@ -24,18 +24,13 @@ struct ihdr {                             // the image header, the first chunk's
 };
 NANOM_DESCRIBE(ihdr, width, height, bit_depth, color_type, compression, filter, interlace);
 
-std::span<const std::byte> as_span(nm::bytes b) {
-  return {reinterpret_cast<const std::byte*>(b.data()), b.size()};
-}
-
 // [length] then [type + data] (what the CRC covers) then [crc]
 auto png_chunk = nm::flat_map(nm::be_u32, [](std::uint32_t len) {
   auto covered_then_crc = nm::pair(nm::take(4 + std::size_t(len)), nm::be_u32);
-  auto crc_ok = [](const auto& p) { return nm::crc32::compute(as_span(p.first)) == p.second; };
+  auto crc_ok = [](const auto& p) { return nm::crc32::compute(p.first) == p.second; };
   // cut: once the length is read, a bad CRC is an error, not "no more chunks" for many0
   return nm::map(nm::cut(nm::context("chunk CRC", nm::verify(covered_then_crc, crc_ok))), [](const auto& p) {
-    auto td = as_span(p.first);
-    return chunk{std::string(nm::as_str(p.first).substr(0, 4)), {td.begin() + 4, td.end()}};
+    return chunk{std::string(nm::as_str(p.first).substr(0, 4)), {p.first.begin() + 4, p.first.end()}};
   });
 });
 auto png_file = nm::preceded(nm::tag("\x89PNG\r\n\x1a\n"), nm::all_consuming(nm::many0(png_chunk)));
