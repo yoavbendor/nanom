@@ -31,6 +31,8 @@ passing, so the tasks are known to be solvable.
 | final A | phases 1–6 | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
 | final B | + fixes from A | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-08-final-b/NOTES.md) |
 | final C | + IPv4/UDP, record + CRC, CSV recipes | 8/10 | 8/10 | 10/10 after a library fix | [notes](runs/2026-12-08-final-c/NOTES.md) |
+| Haiku baseline | before the review changes | 9/10 | 9/10 | 10/10 | [results](runs/2026-12-09-haiku-baseline/results.md) |
+| Haiku after | + `parse`/`try_parse`, `with_crc` both ways, `put_record`, `finite_double`, `llms-mini.txt` | 10/10 | 10/10 | 10/10 | [notes](runs/2026-12-09-haiku-after/NOTES.md) |
 
 One fresh agent per task, a mid-tier general-purpose coding model, no compiler for attempt 1. The
 notes also score *idiom* (how much of each solution is nanom) and list what is still open. In
