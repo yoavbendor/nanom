@@ -3,14 +3,16 @@
 
 The `llms.txt` standard (https://llmstxt.org) has two files: a curated index (`llms.txt`, committed by
 hand) and an *expanded* companion (`llms-full.txt`) that inlines the actual content so one HTTP GET
-gives a model the complete picture. This script builds the latter by concatenating the human prose
-(gotchas and recipes first, then README, cheat sheet, crafting, design) with the **amalgamated single-file source** (`nanom-single.hpp`, from
-tools/amalgamate.py) — architecture *and* full implementation, no directory crawl required.
+gives a model the complete picture. This script builds the latter by concatenating the usage prose
+(the SKILL first, then gotchas, recipes, README, cheat sheet, crafting, extending, design) with the
+**amalgamated single-file source** (`nanom-single.hpp`, from tools/amalgamate.py with `--with-writers`:
+read *and* write side, so `craft.hpp`, `record.hpp` and `checksum.hpp` are in it).
+Internal planning and benchmark notes are deliberately left out: they do not help a model write code.
 
 It is a generated artifact (gitignored); CI / the Pages build regenerate it so it never drifts.
 
 usage: python3 tools/gen_llms.py [--out llms-full.txt] [--single nanom-single.hpp]
-       (if --single is missing it is produced on the fly via tools/amalgamate.py)
+       (if --single is missing it is produced on the fly via tools/amalgamate.py --with-writers)
 """
 import argparse
 import pathlib
@@ -20,8 +22,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # (repo-relative path, human heading) pairs, in reading order.
 PROSE = [
-    # What an assistant needs first: the mistakes to avoid and tested, copy-ready code.
-    ("docs/GOTCHAS.md", "Gotchas (read first: the mistakes people and AIs make)"),
+    # What an assistant needs first: how to use nanom, the mistakes to avoid, and tested, copy-ready code.
+    ("skills/nanom/SKILL.md", "Skill: how to use nanom (read first)"),
+    ("docs/GOTCHAS.md", "Gotchas (the mistakes people and AIs make)"),
     ("docs/RECIPES.md", "Recipes: tested parse + craft snippets for common problems"),
     ("README.md", "README"),
     ("docs/CHEATSHEET.md", "Cheat sheet (nom name -> nanom name -> crafting counterpart)"),
@@ -29,9 +32,6 @@ PROSE = [
     ("docs/EXTENDING.md", "Extending nanom: your own parser, crafter, wire type, sink"),
     ("DESIGN.md", "DESIGN"),
     ("docs/EXTENSIONS.md", "Extension headers & protocol toolkit (arrow, record, wire_codec, testing, framing, debug)"),
-    ("docs/WRITERS.md", "Writing plan (Parquet, Lance, fixed-layout writers)"),
-    ("docs/PERF_NETWORK.md", "Network decode & crafting performance"),
-    ("docs/BENCH_RUST_NOM.md", "Benchmark: nanom vs stable Rust nom (streaming pcapng)"),
 ]
 
 
@@ -65,9 +65,9 @@ def main(argv) -> int:
         single = ROOT / single
     if not single.exists():
         print(f"amalgamating {single.name} via tools/amalgamate.py ...", file=sys.stderr)
-        subprocess.run([sys.executable, str(ROOT / "tools" / "amalgamate.py"), "--out", str(single)],
-                       check=True)
-    parts.append(section("Complete source — nanom-single.hpp (generated amalgamation)",
+        subprocess.run([sys.executable, str(ROOT / "tools" / "amalgamate.py"), "--with-writers",
+                        "--out", str(single)], check=True)
+    parts.append(section("Complete source — nanom-single.hpp (generated amalgamation, read + write side)",
                          "```cpp\n" + single.read_text().rstrip() + "\n```"))
 
     out = pathlib.Path(a.out)

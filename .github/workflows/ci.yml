@@ -278,7 +278,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: generate nanom-single.hpp
-        run: python3 tools/amalgamate.py --out nanom-single.hpp
+        run: python3 tools/amalgamate.py --with-writers --out nanom-single.hpp
       - name: compile + run the single-header tour (try/godbolt.cpp)
         run: |
           g++-13 -std=c++23 -Wall -Wextra -Werror -I . try/godbolt.cpp -o /tmp/tour
@@ -301,7 +301,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: size & complexity ratchet
-        run: python3 tools/metrics.py --check && python3 tools/metrics.py --top 5
+        run: python3 tools/metrics.py --check && python3 tools/metrics.py --check-readme && python3 tools/metrics.py --top 5
       - name: doc snippets are compiled code
         run: python3 tools/check_snippets.py
       - name: every read header has a writer or a reason (docs/SYMMETRY.md)

@@ -71,13 +71,15 @@ Five layers; take only what you use. Each header compiles on its own, and the re
 in the write side. Line counts are code lines (no comments or blanks), measured by
 [`tools/metrics.py`](tools/metrics.py); the [header map](docs/HEADERS.md) lists every header.
 
+<!-- metrics:begin -->
 | layer | you get | headers | code lines |
 |---|---|---:|---:|
-| **Core parser** | every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers | 6 | 3,031 |
-| **Structs & schemas** | `strct<T>()` / zero-copy `overlay<T>()`, Arrow / Avro / JSON / CSV, columnar `soa<T>`, Arrow C Data export, `explain<T>()` debugging, round-trip property tests | 9 | 2,562 |
-| **Write & craft** | write structs, a crafter for every parser, compose frames (`+`, `framed_by`, `prefixed_with`, `each`), computed lengths and checksums (or wrong ones on purpose), in-place patching, two-way variable-length records, CRCs, COBS/SLIP/HDLC | 7 | 2,558 |
-| **Data formats** | Thrift compact and protobuf (read + write), Parquet / Lance metadata, columnar page codecs, Snappy / LZ4, FSST | 15 | 4,249 |
-| **Domain modules** (optional) | JSONL layouts and AUTOSAR signals + E2E, `nanom_shark` (PCAP/PCAPNG, L2–L4, defrag, SOME/IP, gPTP, LLDP) | 32 | 6,125 |
+| **Core parser** | every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers | 5 | 3,020 |
+| **Structs & schemas** | `strct<T>()` / zero-copy `overlay<T>()`, Arrow / Avro / JSON / CSV, columnar `soa<T>`, Arrow C Data export, `explain<T>()` debugging, round-trip property tests | 9 | 2,555 |
+| **Write & craft** | write structs, a crafter for every parser, compose frames (`+`, `framed_by`, `prefixed_with`, `each`), computed lengths and checksums (or wrong ones on purpose), in-place patching, two-way variable-length records, CRCs, COBS/SLIP/HDLC | 7 | 2,828 |
+| **Data formats** | Thrift compact and protobuf (read + write), Parquet / Lance metadata, columnar page codecs, Snappy / LZ4, FSST | 15 | 4,291 |
+| **Domain modules** | (optional) JSONL layouts and AUTOSAR signals + E2E, `nanom_shark` (PCAP/PCAPNG, L2–L4, defrag, SOME/IP, gPTP, LLDP) | 37 | 6,570 |
+<!-- metrics:end -->
 
 The parser core is one header, [`nom.hpp`](include/nanom/nom.hpp); `#include <nanom/nanom.hpp>`
 gives you everything for reading, and `craft.hpp` / `emit.hpp` / `record.hpp` add writing.
