@@ -27,6 +27,59 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TASKS = ROOT / "eval" / "tasks"
 
+# Idiom: a rough automatic guess at how much of a solution is nanom. The hand-made judgement
+# (eval/runs/<run>/NOTES.md, "Idiom") stays the reference; this only approximates it.
+# Comments, #include lines and namespace-alias / using-namespace lines are ignored first.
+NANOM_USE = re.compile(r"\b(?:nanom|nm|nc)::(\w+)")       # one match per nanom identifier used
+CHECKSUM_ID = re.compile(r"^(?:inet|crc\w*|adler\w*|fletcher\w*)$")  # nanom/checksum.hpp names
+# Hand byte handling: a source line counts once if it matches any of these (line-based regexes).
+HAND_BYTE_LINE = (
+    r"push_back\(.*(?:<<|>>|\bstd::byte\b|\buint8_t\b)",  # push_back of a shifted or cast byte
+    r"<<\s*8\b",                                        # << 8
+    r">>\s*(?:8|16|24)\b",                              # >> 8, >> 16, >> 24
+    r"&\s*0[xX][fF]{2}\b",                              # & 0xff / & 0xFF
+    r"\bstd::byte\s*[({]",                              # std::byte(x) / std::byte{x}
+)
+
+
+def code_lines(source: str) -> list[str]:
+    """The source minus comments, #include lines and namespace-alias / using-namespace lines."""
+    text = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
+    out = []
+    for line in text.splitlines():
+        line = re.sub(r"//.*$", "", line)
+        if re.match(r"\s*(?:#\s*include\b|namespace\s+\w+\s*=|using\s+namespace\b)", line):
+            continue
+        out.append(line)
+    return out
+
+
+def idiom(source: str) -> dict:
+    """Rough idiom level for one solution file.
+
+    nanom_calls: nanom identifiers used (nm::, nc::, nanom::).
+    checksum_only: at least one checksum identifier, and every nanom identifier is a checksum
+      (inet, crc*, adler*, fletcher*) or `from` (the one call every solution makes to read input).
+    hand_bytes: source lines with hand byte handling (HAND_BYTE_LINE).
+    level: "none" (no nanom call), "nanom" (>= 5 calls and hand_bytes <= 1), "checksum-only",
+      otherwise "mixed".
+    """
+    lines = code_lines(source)
+    uses = NANOM_USE.findall("\n".join(lines))
+    checksum_only = any(CHECKSUM_ID.match(u) for u in uses) and all(
+        CHECKSUM_ID.match(u) or u == "from" for u in uses)
+    hand = sum(any(re.search(p, ln) for p in HAND_BYTE_LINE) for ln in lines)
+    if not uses:
+        level = "none"
+    elif len(uses) >= 5 and hand <= 1:
+        level = "nanom"
+    elif checksum_only:
+        level = "checksum-only"
+    else:
+        level = "mixed"
+    return {"level": level, "nanom_calls": len(uses), "checksum_only": checksum_only,
+            "hand_bytes": hand}
+
 
 def attempts(task_dir: pathlib.Path) -> list[pathlib.Path]:
     found = sorted(task_dir.glob("attempt*.hpp"), key=lambda p: int(re.sub(r"\D", "", p.stem) or 0))
@@ -62,9 +115,13 @@ def score(task: pathlib.Path, sol_dir: pathlib.Path, cxx: str) -> dict:
         return {"task": task.name, "missing": True}
     results = [run_one(task, t, cxx) for t in tries]
     solved_at = next((i + 1 for i, r in enumerate(results) if r["passed"]), None)
+    # idiom is scored on the LAST attempt that passed, or on attempt 1 if none passed
+    last_passed = max((i for i, r in enumerate(results) if r["passed"]), default=0)
+    idiom_src = tries[last_passed].read_text(errors="replace")
     return {"task": task.name, "kind": "craft" if "craft" in task.name or "two_way" in task.name else "parse",
             "first_compiled": results[0]["compiled"], "first_passed": results[0]["passed"],
-            "solved_at": solved_at, "attempts": results}
+            "solved_at": solved_at, "idiom_attempt": results[last_passed]["attempt"],
+            "idiom": idiom(idiom_src), "attempts": results}
 
 
 def main(argv) -> int:
@@ -85,24 +142,27 @@ def main(argv) -> int:
     first_p = sum(r["first_passed"] for r in scored)
     solved = sum(r["solved_at"] is not None for r in scored)
     if a.markdown:
-        print("| task | kind | attempt 1 compiles | attempt 1 passes | solved at |")
-        print("|---|---|:-:|:-:|:-:|")
+        print("| task | kind | attempt 1 compiles | attempt 1 passes | solved at | idiom |")
+        print("|---|---|:-:|:-:|:-:|---|")
     for r in rows:
         if r.get("missing"):
-            print(f"| {r['task']} | | missing | | |" if a.markdown else f"{r['task']:<24} missing")
+            print(f"| {r['task']} | | missing | | | |" if a.markdown else f"{r['task']:<24} missing")
             continue
         yes = lambda b: "yes" if b else "no"
+        idi = r["idiom"]["level"] + (f" ({r['idiom']['hand_bytes']})" if r["idiom"]["hand_bytes"] else "")
         if a.markdown:
             print(f"| {r['task']} | {r['kind']} | {yes(r['first_compiled'])} | {yes(r['first_passed'])} "
-                  f"| {r['solved_at'] or '-'} |")
+                  f"| {r['solved_at'] or '-'} | {idi} |")
         else:
             print(f"{r['task']:<24} {r['kind']:<6} compiled={yes(r['first_compiled']):<4} "
-                  f"passed={yes(r['first_passed']):<4} solved_at={r['solved_at'] or '-'}")
+                  f"passed={yes(r['first_passed']):<4} solved_at={r['solved_at'] or '-'} idiom={idi}")
             last = r["attempts"][-1]
             if not last["passed"]:
                 print("    ", last.get("first_error") or last.get("output"), *last.get("failed_checks", []))
     print(f"\n{len(scored)} tasks: attempt 1 compiled {first_c}, attempt 1 passed {first_p}, "
           f"solved {solved}")
+    thin = sum(r["idiom"]["level"] in ("checksum-only", "none") for r in scored)
+    print(f"checksum-only or none: {thin}/{len(scored)}")
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(rows, indent=1))
     return 0 if solved == len(scored) == len(tasks) else 1
