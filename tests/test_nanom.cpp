@@ -269,8 +269,15 @@ static void test_finite_numbers() {
   for (const char* s : {"inf", "-inf", "nan", "infinity"}) {
     CHECK(!nm::finite_double(in(s)));
     CHECK(!nm::finite_float(in(s)));
-    CHECK(nm::finite_double(in(s)).error().expected == std::string_view("a finite number"));
+    if (nm::double_(in(s)))  // libstdc++ parses inf/nan, finite_double then rejects them; libc++'s
+                             // fallback parser already rejects them in double_ itself
+      CHECK(nm::finite_double(in(s)).error().expected == std::string_view("a finite number"));
   }
+  // exact on every stdlib: libc++ has no floating from_chars, and its fallback must still round
+  // correctly (these two came out a few ulp off before)
+  CHECK(nm::double_(in("1.7976931348623157e308"))->value == std::numeric_limits<double>::max());
+  CHECK(nm::double_(in("1e300"))->value == 1e300);
+  CHECK(nm::double_(in("0.0000000000000000001234"))->value == 1.234e-19);  // zeros eat no digits
   // out of range: double_ already fails; float_ would round 1e39 to inf, finite_float fails
   CHECK(!nm::double_(in("1e999")) && !nm::finite_double(in("1e999")));
   CHECK(nm::float_(in("1e39"))->value == std::numeric_limits<float>::infinity());

@@ -74,7 +74,7 @@ in the write side. Line counts are code lines (no comments or blanks), measured 
 <!-- metrics:begin -->
 | layer | you get | headers | code lines |
 |---|---|---:|---:|
-| **Core parser** | every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers | 5 | 3,048 |
+| **Core parser** | every nom combinator under its nom name, binary + text numbers, bits, varints, streaming, runtime-composed parsers (`dyn<T>`), parsing across split buffers | 5 | 3,074 |
 | **Structs & schemas** | `strct<T>()` / zero-copy `overlay<T>()`, Arrow / Avro / JSON / CSV, columnar `soa<T>`, Arrow C Data export, `explain<T>()` debugging, round-trip property tests | 9 | 2,440 |
 | **Write & craft** | write structs, a crafter for every parser, compose frames (`+`, `framed_by`, `prefixed_with`, `each`), computed lengths and checksums (or wrong ones on purpose), in-place patching, two-way variable-length records, CRCs, COBS/SLIP/HDLC | 7 | 2,868 |
 | **Data formats** | Thrift compact and protobuf (read + write), Parquet / Lance metadata, columnar page codecs, Snappy / LZ4, FSST | 15 | 4,291 |

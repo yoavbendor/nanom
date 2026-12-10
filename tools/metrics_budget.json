@@ -94,8 +94,8 @@
    "cc": 22
   },
   "nanom/nom.hpp::from_chars_double": {
-   "lines": 40,
-   "cc": 31
+   "lines": 30,
+   "cc": 17
   },
   "nanom/protobuf.hpp::read_message": {
    "lines": 37,
