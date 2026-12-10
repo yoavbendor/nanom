@@ -396,7 +396,7 @@ jobs:
   # ---- portability check on macOS via Homebrew LLVM (AppleClang's C++23 is
   #      too old for nanom; advisory so it can never block main) -------------
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
