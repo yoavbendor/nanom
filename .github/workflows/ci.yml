@@ -36,6 +36,28 @@ jobs:
       - name: test
         run: ctest --test-dir build --output-on-failure -j
 
+  # ---- clang + libc++ on Linux: the macOS standard library, without a macOS runner ----
+  # libc++ differs from libstdc++ in ways that broke nanom unnoticed (no floating-point
+  # from_chars in LLVM 18, so double_ takes nanom's own parser; clang 18 cannot deduce through
+  # an alias template under libc++'s std::unexpected). Blocking, unlike the advisory macos job.
+  libcxx:
+    name: clang++-18 + libc++ / Debug
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: install compiler and libc++
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 libc++-18-dev libc++abi-18-dev
+      - name: configure
+        run: cmake -B build -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Debug
+             -DNANOM_WERROR=ON -DCMAKE_CXX_FLAGS=-stdlib=libc++
+             -DCMAKE_EXE_LINKER_FLAGS=-stdlib=libc++
+      - name: build
+        run: cmake --build build -j "$(getconf _NPROCESSORS_ONLN)"
+      - name: test
+        run: ctest --test-dir build --output-on-failure -j
+
   # ---- safety-first profile: enforced guards always on (matches library defaults) ----
   safety-first:
     name: safety-first (NANOM_GENERATION + NANOM_GUARD_VIEWS)
