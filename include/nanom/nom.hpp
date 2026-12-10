@@ -29,7 +29,9 @@
 #include "prelude.hpp"
 
 #include <atomic>
+#include <clocale>
 #include <cmath>
+#include <cstdlib>
 
 #if NANOM_GENERATION
 #include "generation.hpp"
@@ -45,7 +47,9 @@ namespace nanom {
 // [adv:expected] docs/ADVANCED_CPP.md#expected
 #if NANOM_HAS_STD_EXPECTED
 template <class T, class E> using expected = std::expected<T, E>;
-template <class E>          using unexpected = std::unexpected<E>;
+// A using-declaration, not an alias template: it keeps class template argument deduction, so
+// `unexpected(err)` compiles everywhere (clang 18 cannot deduce through an alias template).
+using std::unexpected;
 #else
 template <class E>
 class unexpected {
@@ -2249,44 +2253,78 @@ constexpr double scale10(double m, int e) {
   return m / pow10_exact[k];
 }
 
+// Correctly rounded conversion of an already-validated decimal [first, last) through the C
+// library's strtod (exact on glibc and Apple's libc). The text is copied with '.' replaced by the
+// locale's decimal point, so a program that called setlocale() still gets the same value.
+inline double strtod_exact(const char* first, const char* last) {
+  const char dp = *std::localeconv()->decimal_point;
+  const std::size_t n = std::size_t(last - first);
+  char small[64];
+  std::string big;
+  char* buf = small;
+  if (n >= sizeof small) { big.resize(n + 1); buf = big.data(); }
+  for (std::size_t i = 0; i < n; ++i) buf[i] = first[i] == '.' ? dp : first[i];
+  buf[n] = '\0';
+  return std::strtod(buf, nullptr);
+}
+
 // Portable std::from_chars(double) for stdlibs lacking it. Matches from_chars' general-format
 // grammar: optional leading '-', at least one decimal digit, optional '.', optional [eE][+-]?digits;
 // no leading '+' or whitespace. ptr points one past the last consumed character; result_out_of_range
-// on overflow/underflow to inf/0.
+// on overflow/underflow to inf/0. Exact: the fast path is taken only where one multiply/divide is
+// correctly rounded (significand <= 2^53, |exponent| <= 22); otherwise strtod_exact at run time.
+// In a constant expression the slow path scales in 10^22 steps and may be off by a few ulp.
+/// The optional exponent of a decimal at p ([eE][+-]?digits): adds it to exp10 and returns the
+/// position after it. A bare 'e' with no digits is not part of the number: p is returned unchanged.
+constexpr const char* eat_exponent(const char* p, const char* last, int& exp10) {
+  if (p == last || (*p != 'e' && *p != 'E')) return p;
+  const char* ep = p + 1;
+  bool eneg = false;
+  if (ep != last && (*ep == '+' || *ep == '-')) { eneg = (*ep == '-'); ++ep; }
+  if (ep == last || *ep < '0' || *ep > '9') return p;
+  int e = 0;
+  for (; ep != last && *ep >= '0' && *ep <= '9'; ++ep) e = e < 100000 ? e * 10 + (*ep - '0') : e;
+  exp10 += eneg ? -e : e;
+  return ep;
+}
+
+/// The magnitude of the decimal text [first, last) whose first 18 digits are mant * 10^exp10
+/// (`dropped`: more digits followed). One multiply/divide where that is exact, strtod otherwise.
+constexpr double decimal_value(std::uint64_t mant, int exp10, bool dropped, const char* first,
+                               const char* last) {
+  const bool fast_exact = !dropped && mant <= (std::uint64_t(1) << 53) && exp10 >= -22 && exp10 <= 22;
+  if consteval {
+    (void)fast_exact, (void)first, (void)last;
+    return scale10(double(mant), exp10);
+  } else {
+    return fast_exact ? scale10(double(mant), exp10) : strtod_exact(first, last);
+  }
+}
+
 constexpr std::from_chars_result from_chars_double(const char* first, const char* last, double& out) {
   const char* p = first;
   bool neg = false;
   if (p != last && *p == '-') { neg = true; ++p; }
+  const char* magnitude = p;
 
   std::uint64_t mant = 0;  // significand; digits capped so it can never overflow
   int  digits = 0;
   int  exp10  = 0;
   bool any    = false;
+  bool dropped = false;  // more than 18 digits: mant is not the exact significand
   auto eat = [&](bool fractional) {
     for (; p != last && *p >= '0' && *p <= '9'; ++p) {
       any = true;
       if (digits < 18) { mant = mant * 10 + std::uint64_t(*p - '0'); ++digits; if (fractional) --exp10; }
-      else if (!fractional) ++exp10;  // extra integer digits scale up; extra fraction digits drop
+      else { dropped = true; if (!fractional) ++exp10; }  // extra integer digits scale up
     }
   };
   eat(false);
   if (p != last && *p == '.') { ++p; eat(true); }
   if (!any) return {first, std::errc::invalid_argument};  // from_chars needs at least one digit
+  p = eat_exponent(p, last, exp10);
 
-  if (p != last && (*p == 'e' || *p == 'E')) {
-    const char* ep = p + 1;
-    bool eneg = false;
-    if (ep != last && (*ep == '+' || *ep == '-')) { eneg = (*ep == '-'); ++ep; }
-    if (ep != last && *ep >= '0' && *ep <= '9') {
-      int e = 0;
-      for (; ep != last && *ep >= '0' && *ep <= '9'; ++ep) e = e < 100000 ? e * 10 + (*ep - '0') : e;
-      exp10 += eneg ? -e : e;
-      p = ep;
-    }
-    // else: a bare 'e' with no exponent digits is not part of the number; leave p pointing at it.
-  }
-
-  double v = scale10(double(mant), exp10);
+  const double v = decimal_value(mant, exp10, dropped, magnitude, p);
   const bool overflow  = (v != 0.0 && v * 2.0 == v);  // v == +inf
   const bool underflow = (v == 0.0 && mant != 0);
   if (overflow || underflow) return {p, std::errc::result_out_of_range};
