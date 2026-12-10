@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796884647652,
+  "lastUpdate": 1796889143225,
   "repoUrl": "https://github.com/yoavbendor/nanom",
   "entries": {
     "nanom decode benchmarks": [
@@ -1583,6 +1583,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "bulk bulk-parallel",
             "value": 14.3,
+            "unit": "ns/pkt"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "119924118+yoavbendor@users.noreply.github.com",
+            "name": "yoavbendor",
+            "username": "yoavbendor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "acabbf7b4b061c1d99315cad0aa5cf5384d9509e",
+          "message": "Merge pull request #44 from yoavbendor/claude/sweet-clarke-wgur05\n\nCI: clang-18 + libc++ job on Linux",
+          "timestamp": "2026-12-10T09:46:37+02:00",
+          "tree_id": "77ac6e818ffca96add3a172650143d181a1265e4",
+          "url": "https://github.com/yoavbendor/nanom/commit/acabbf7b4b061c1d99315cad0aa5cf5384d9509e"
+        },
+        "date": 1796889141913,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "decode nanom-overlay",
+            "value": 25.1,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "decode nanom-strct",
+            "value": 55.2,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-serial",
+            "value": 32.4,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-parallel",
+            "value": 16,
             "unit": "ns/pkt"
           }
         ]
