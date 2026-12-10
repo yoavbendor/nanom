@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796815559406,
+  "lastUpdate": 1796884647652,
   "repoUrl": "https://github.com/yoavbendor/nanom",
   "entries": {
     "nanom decode benchmarks": [
@@ -1539,6 +1539,50 @@ window.BENCHMARK_DATA = {
           {
             "name": "bulk bulk-parallel",
             "value": 15.1,
+            "unit": "ns/pkt"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "119924118+yoavbendor@users.noreply.github.com",
+            "name": "yoavbendor",
+            "username": "yoavbendor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "23703a227d28326cc265b3c2a783e916b62060bf",
+          "message": "Merge pull request #43 from yoavbendor/claude/sweet-clarke-wgur05\n\nCI: macOS on macos-15, and the libc++ bugs it found",
+          "timestamp": "2026-12-10T08:32:03+02:00",
+          "tree_id": "d6b203427e3c82bfd699d3906cca7d60587db006",
+          "url": "https://github.com/yoavbendor/nanom/commit/23703a227d28326cc265b3c2a783e916b62060bf"
+        },
+        "date": 1796884646855,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "decode nanom-overlay",
+            "value": 20.8,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "decode nanom-strct",
+            "value": 44.9,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-serial",
+            "value": 22.6,
+            "unit": "ns/pkt"
+          },
+          {
+            "name": "bulk bulk-parallel",
+            "value": 14.3,
             "unit": "ns/pkt"
           }
         ]
