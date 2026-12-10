@@ -8915,7 +8915,7 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{char(in[0]), in.advance(1)};</div>
 <div class="line">}</div>
 <div class="ttc" id="anamespacenanom_html_a91c7985d0464f531b30c781da779abe9"><div class="ttname"><a href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">nanom::done</a></div><div class="ttdeci">done(T, input) -&gt; done&lt; T &gt;</div></div>
-<div class="ttc" id="anamespacenanom_html_a9641ef1c751b997f3fd186f0b5ad34e8"><div class="ttname"><a href="namespacenanom.html#a9641ef1c751b997f3fd186f0b5ad34e8">nanom::make_incomplete</a></div><div class="ttdeci">unexpected&lt; error &gt; make_incomplete(input at, std::size_t needed)</div><div class="ttdoc">Ran out of input: incomplete on streaming inputs (caller refills and retries), a plain backtrackable ...</div><div class="ttdef"><b>Definition</b> nom.hpp:580</div></div>
+<div class="ttc" id="anamespacenanom_html_a9641ef1c751b997f3fd186f0b5ad34e8"><div class="ttname"><a href="namespacenanom.html#a9641ef1c751b997f3fd186f0b5ad34e8">nanom::make_incomplete</a></div><div class="ttdeci">unexpected&lt; error &gt; make_incomplete(input at, std::size_t needed)</div><div class="ttdoc">Ran out of input: incomplete on streaming inputs (caller refills and retries), a plain backtrackable ...</div><div class="ttdef"><b>Definition</b> nom.hpp:584</div></div>
 </div><!-- fragment -->
 <p>anychar — any single char. </p>
 
@@ -8945,7 +8945,7 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(r.error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{std::bit_cast&lt;float&gt;(r-&gt;value), r-&gt;rest};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_a240215857a8180d01e7a8461dc51da46"><div class="ttname"><a href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">nanom::unexp</a></div><div class="ttdeci">unexpected&lt; error &gt; unexp(error e)</div><div class="ttdoc">Wrap an error for propagation between differently-typed results.</div><div class="ttdef"><b>Definition</b> nom.hpp:552</div></div>
+<div class="ttc" id="anamespacenanom_html_a240215857a8180d01e7a8461dc51da46"><div class="ttname"><a href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">nanom::unexp</a></div><div class="ttdeci">unexpected&lt; error &gt; unexp(error e)</div><div class="ttdoc">Wrap an error for propagation between differently-typed results.</div><div class="ttdef"><b>Definition</b> nom.hpp:556</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -9220,8 +9220,8 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!r) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(r.error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{<a class="code hl_function" href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">as_str</a>(r-&gt;value), r-&gt;rest};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_a737be5dc10ad953cf9c9a61d2aff1e75"><div class="ttname"><a href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">nanom::as_str</a></div><div class="ttdeci">std::string_view as_str(bytes b NANOM_LIFETIMEBOUND)</div><div class="ttdoc">View a span of raw bytes as text (zero-copy).</div><div class="ttdef"><b>Definition</b> nom.hpp:351</div></div>
-<div class="ttc" id="anamespacenanom_html_a7ca0909310aae808c07aaf0cebe3f2c2"><div class="ttname"><a href="namespacenanom.html#a7ca0909310aae808c07aaf0cebe3f2c2">nanom::tag</a></div><div class="ttdeci">constexpr auto tag()</div><div class="ttdoc">tag&lt;&quot;GET&quot;&gt;() — zero-overhead, stateless (sizeof == 1), constexpr compile-time tag.</div><div class="ttdef"><b>Definition</b> nom.hpp:672</div></div>
+<div class="ttc" id="anamespacenanom_html_a737be5dc10ad953cf9c9a61d2aff1e75"><div class="ttname"><a href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">nanom::as_str</a></div><div class="ttdeci">std::string_view as_str(bytes b NANOM_LIFETIMEBOUND)</div><div class="ttdoc">View a span of raw bytes as text (zero-copy).</div><div class="ttdef"><b>Definition</b> nom.hpp:355</div></div>
+<div class="ttc" id="anamespacenanom_html_a7ca0909310aae808c07aaf0cebe3f2c2"><div class="ttname"><a href="namespacenanom.html#a7ca0909310aae808c07aaf0cebe3f2c2">nanom::tag</a></div><div class="ttdeci">constexpr auto tag()</div><div class="ttdoc">tag&lt;&quot;GET&quot;&gt;() — zero-overhead, stateless (sizeof == 1), constexpr compile-time tag.</div><div class="ttdef"><b>Definition</b> nom.hpp:676</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -9326,7 +9326,7 @@ template&lt;std::signed_integral S&gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!in.empty()) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;end of input&quot;</span>);</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a91c7985d0464f531b30c781da779abe9">done</a>{unit{}, in};</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_a2226dbc1b8e47adc0f180242f80587e6"><div class="ttname"><a href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">nanom::make_err</a></div><div class="ttdeci">unexpected&lt; error &gt; make_err(input at, const char *expected)</div><div class="ttdoc">Build a recoverable error at the current position.</div><div class="ttdef"><b>Definition</b> nom.hpp:573</div></div>
+<div class="ttc" id="anamespacenanom_html_a2226dbc1b8e47adc0f180242f80587e6"><div class="ttname"><a href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">nanom::make_err</a></div><div class="ttdeci">unexpected&lt; error &gt; make_err(input at, const char *expected)</div><div class="ttdoc">Build a recoverable error at the current position.</div><div class="ttdef"><b>Definition</b> nom.hpp:577</div></div>
 </div><!-- fragment -->
 <p>eof — succeeds (with unit) only if all input is consumed. </p>
 
@@ -9438,7 +9438,7 @@ template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">
 <div class="line">  <span class="keywordflow">if</span> (!std::isfinite(r-&gt;value)) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;a finite number&quot;</span>);</div>
 <div class="line">  <span class="keywordflow">return</span> r;</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_af94ead8ae2b3f3ed9c70d76e5fed1eaf"><div class="ttname"><a href="namespacenanom.html#af94ead8ae2b3f3ed9c70d76e5fed1eaf">nanom::double_</a></div><div class="ttdeci">constexpr auto double_</div><div class="ttdoc">float_ / double_ — text floating point (&quot;3.14&quot;, &quot;-1e9&quot;). (nom: float/double)</div><div class="ttdef"><b>Definition</b> nom.hpp:2316</div></div>
+<div class="ttc" id="anamespacenanom_html_af94ead8ae2b3f3ed9c70d76e5fed1eaf"><div class="ttname"><a href="namespacenanom.html#af94ead8ae2b3f3ed9c70d76e5fed1eaf">nanom::double_</a></div><div class="ttdeci">constexpr auto double_</div><div class="ttdoc">float_ / double_ — text floating point (&quot;3.14&quot;, &quot;-1e9&quot;). (nom: float/double)</div><div class="ttdef"><b>Definition</b> nom.hpp:2354</div></div>
 </div><!-- fragment -->
 <p>Like double_, but inf and nan are errors (reported at the start of the number, as a malformed one is). </p>
 
@@ -9469,7 +9469,7 @@ template&lt;Described T, <a class="el" href="structnanom_1_1fixed__string.html">
 <div class="line">  <span class="keywordflow">if</span> (!std::isfinite(r-&gt;value)) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;a finite number&quot;</span>);</div>
 <div class="line">  <span class="keywordflow">return</span> r;</div>
 <div class="line">}</div>
-<div class="ttc" id="anamespacenanom_html_abe7881d609370cb82bcc15f22608a963"><div class="ttname"><a href="namespacenanom.html#abe7881d609370cb82bcc15f22608a963">nanom::float_</a></div><div class="ttdeci">constexpr auto float_</div><div class="ttdef"><b>Definition</b> nom.hpp:2326</div></div>
+<div class="ttc" id="anamespacenanom_html_abe7881d609370cb82bcc15f22608a963"><div class="ttname"><a href="namespacenanom.html#abe7881d609370cb82bcc15f22608a963">nanom::float_</a></div><div class="ttdeci">constexpr auto float_</div><div class="ttdef"><b>Definition</b> nom.hpp:2364</div></div>
 </div><!-- fragment -->
 <p>like float_, but inf and nan are errors. </p>
 <p>A value too large for float (e.g. "1e39") is also an error, since float_ would round it to inf. </p>
@@ -10200,7 +10200,7 @@ template&lt;class T &gt; </div>
 <div class="line">  }</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a2226dbc1b8e47adc0f180242f80587e6">make_err</a>(in, <span class="stringliteral">&quot;line ending&quot;</span>);</div>
 <div class="line">}</div>
-<div class="ttc" id="astructnanom_1_1done_html"><div class="ttname"><a href="structnanom_1_1done.html">nanom::done</a></div><div class="ttdoc">Successful parse: the produced value plus the un-consumed rest.</div><div class="ttdef"><b>Definition</b> nom.hpp:560</div></div>
+<div class="ttc" id="astructnanom_1_1done_html"><div class="ttname"><a href="structnanom_1_1done.html">nanom::done</a></div><div class="ttdoc">Successful parse: the produced value plus the un-consumed rest.</div><div class="ttdef"><b>Definition</b> nom.hpp:564</div></div>
 </div><!-- fragment -->
 <p>"\n" or "\r\n" </p>
 
@@ -10459,7 +10459,7 @@ template&lt;class T &gt; </div>
 <div class="line">                             0, detail::nmax, <span class="stringliteral">&quot;&quot;</span>);</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_class" href="classnanom_1_1expected.html">result&lt;std::string_view&gt;</a>{<a class="code hl_struct" href="structnanom_1_1done.html">done</a>{<a class="code hl_function" href="namespacenanom.html#a737be5dc10ad953cf9c9a61d2aff1e75">as_str</a>(r-&gt;value), r-&gt;rest}};</div>
 <div class="line">}</div>
-<div class="ttc" id="aclassnanom_1_1expected_html"><div class="ttname"><a href="classnanom_1_1expected.html">nanom::expected</a></div><div class="ttdoc">Just enough of std::expected for nanom's needs.</div><div class="ttdef"><b>Definition</b> nom.hpp:66</div></div>
+<div class="ttc" id="aclassnanom_1_1expected_html"><div class="ttname"><a href="classnanom_1_1expected.html">nanom::expected</a></div><div class="ttdoc">Just enough of std::expected for nanom's needs.</div><div class="ttdef"><b>Definition</b> nom.hpp:70</div></div>
 </div><!-- fragment -->
 </div>
 </div>
@@ -10743,7 +10743,7 @@ template&lt;class T &gt; </div>
 <div class="line">  <span class="keywordflow">if</span> (!detail::tc::skip_struct(c, p, in.last, 0)) <span class="keywordflow">return</span> <a class="code hl_function" href="namespacenanom.html#a240215857a8180d01e7a8461dc51da46">unexp</a>(c.to_error());</div>
 <div class="line">  <span class="keywordflow">return</span> <a class="code hl_struct" href="structnanom_1_1done.html">done</a>{<a class="code hl_struct" href="structnanom_1_1unit.html">unit</a>{}, in.advance(std::size_t(p - in.first))};</div>
 <div class="line">}</div>
-<div class="ttc" id="astructnanom_1_1unit_html"><div class="ttname"><a href="structnanom_1_1unit.html">nanom::unit</a></div><div class="ttdoc">value of parsers that produce nothing (eof, not_, tag ok…)</div><div class="ttdef"><b>Definition</b> nom.hpp:570</div></div>
+<div class="ttc" id="astructnanom_1_1unit_html"><div class="ttname"><a href="structnanom_1_1unit.html">nanom::unit</a></div><div class="ttdoc">value of parsers that produce nothing (eof, not_, tag ok…)</div><div class="ttdef"><b>Definition</b> nom.hpp:574</div></div>
 </div><!-- fragment -->
 <p>Skip one Thrift compact struct without decoding it (validates structure and limits). </p>
 
