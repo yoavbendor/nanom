@@ -39,6 +39,7 @@ Reproduce CI modes locally:
 ```sh
 cmake -B b -DNANOM_WERROR=ON                          # warnings are errors (CI default)
 cmake -B b -DNANOM_SANITIZER=address,undefined        # or =thread
+cmake -B b -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_CXX_FLAGS=-stdlib=libc++ -DCMAKE_EXE_LINKER_FLAGS=-stdlib=libc++   # libc++ (macOS stdlib)
 cmake -B b -DNANOM_BUILD_FUZZERS=ON -DCMAKE_CXX_COMPILER=clang++-18
 cmake -B b -DNANOM_CXX26_REFLECTION=ON -DCMAKE_CXX_COMPILER=<clang-p2996>/bin/clang++
 python3 bench/collect.py b                             # benchmark numbers as JSON
@@ -49,7 +50,7 @@ CI (`.github/workflows/`):
 
 | workflow | what it does |
 |---|---|
-| **ci** | full `ctest` across `{g++-13, g++-14, clang-18} × {Debug, Release}` with `-Werror`; safety-first, strict profile, ASan+UBSan and TSan runs; installed-package `find_package` consumer; the downstream repositories; each header compiles standalone; amalgamation + `llms-full.txt`; metrics and doc snippets; macOS, extra warnings, clang-tidy, coverage and C++26 reflection as advisory jobs |
+| **ci** | full `ctest` across `{g++-13, g++-14, clang-18} × {Debug, Release}` with `-Werror`, plus clang-18 with libc++ (the macOS standard library); safety-first, strict profile, ASan+UBSan and TSan runs; installed-package `find_package` consumer; the downstream repositories; each header compiles standalone; amalgamation + `llms-full.txt`; metrics and doc snippets; macOS, extra warnings, clang-tidy, coverage and C++26 reflection as advisory jobs |
 | **fuzz** | coverage-guided libFuzzer over the pcap scan + L2–L4 walk (ASan+UBSan), 2 min per push, 15 min nightly |
 | **bench** | Release benchmarks tracked over time with regression alerts |
 | **bench-rust** | nanom vs Rust nom on streaming pcapng, identical output asserted (advisory) |
